@@ -1,0 +1,23 @@
+{
+  "name": "structify-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Development tooling for Structify API",
+  "scripts": {
+    "commit": "cz",
+    "prepare": "lefthook install",
+    "commitlint": "commitlint"
+  },
+  "config": {
+    "commitizen": {
+      "path": "./node_modules/cz-customizable"
+    }
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.1.0",
+    "@commitlint/config-conventional": "^21.1.0",
+    "commitizen": "^4.3.2",
+    "cz-customizable": "^7.4.0",
+    "lefthook": "^2.1.9"
+  }
+}
