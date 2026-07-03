@@ -36,6 +36,7 @@ node_modules/
 
 ### Environment ###
 .env
+application-local.yaml
 application-local.yml
 
 ### Operating system ###
