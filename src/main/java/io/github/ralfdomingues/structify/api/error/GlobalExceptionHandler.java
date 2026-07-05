@@ -24,7 +24,7 @@ public class GlobalExceptionHandler {
 		return new RespostaErroApi(
 			HttpStatus.BAD_REQUEST.value(),
 			HttpStatus.BAD_REQUEST.getReasonPhrase(),
-			"Validacao falhou",
+			"Validação falhou",
 			campos
 		);
 	}
@@ -43,7 +43,7 @@ public class GlobalExceptionHandler {
 		return new RespostaErroApi(
 			HttpStatus.BAD_REQUEST.value(),
 			HttpStatus.BAD_REQUEST.getReasonPhrase(),
-			"Validacao falhou",
+			"Validação falhou",
 			campos
 		);
 	}

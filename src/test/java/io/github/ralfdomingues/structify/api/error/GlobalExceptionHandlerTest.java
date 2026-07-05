@@ -30,7 +30,7 @@ class GlobalExceptionHandlerTest {
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.status").value(400))
 			.andExpect(jsonPath("$.erro").value("Bad Request"))
-			.andExpect(jsonPath("$.mensagem").value("Validacao falhou"))
+			.andExpect(jsonPath("$.mensagem").value("Validação falhou"))
 			.andExpect(jsonPath("$.campos[0].mensagem").value("deve ser maior ou igual a 1"));
 	}
 
