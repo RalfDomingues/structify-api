@@ -1,0 +1,38 @@
+package io.github.ralfdomingues.structify.api.material;
+
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import io.github.ralfdomingues.structify.dominio.material.Material;
+import io.github.ralfdomingues.structify.service.material.MaterialService;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+@WebMvcTest(MaterialController.class)
+class MaterialControllerTest {
+
+	@Autowired
+	private MockMvc mockMvc;
+
+	@MockitoBean
+	private MaterialService materialService;
+
+	@Test
+	void deveListarMateriaisDisponiveis() throws Exception {
+		when(materialService.listarDisponiveis()).thenReturn(List.of(Material.BLOCO_CERAMICO, Material.BLOCO_CONCRETO));
+
+		mockMvc.perform(get("/api/materiais"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$[0].codigo").value("BLOCO_CERAMICO"))
+			.andExpect(jsonPath("$[0].nome").value("Bloco cerâmico"))
+			.andExpect(jsonPath("$[0].unidadeEstimativa").value("m³"))
+			.andExpect(jsonPath("$[0].percentualPerda").value(10.00))
+			.andExpect(jsonPath("$[1].codigo").value("BLOCO_CONCRETO"));
+	}
+}

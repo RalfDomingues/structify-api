@@ -23,9 +23,24 @@ public class AnaliseGeometricaController {
 		ResultadoAnaliseGeometrica resultado = analiseGeometricaService.analisar(
 			request.comprimento(),
 			request.altura(),
-			request.espessura()
+			request.espessura(),
+			request.codigoMaterial(),
+			request.aberturasNormalizadas()
+				.stream()
+				.map(AberturaRequest::paraDominio)
+				.toList()
 		);
 
-		return new AnaliseGeometricaResponse(resultado.area(), resultado.volume());
+		return new AnaliseGeometricaResponse(
+			resultado.area(),
+			resultado.volume(),
+			resultado.areaBruta(),
+			resultado.areaPortas(),
+			resultado.areaJanelas(),
+			resultado.areaAberturas(),
+			resultado.areaLiquida(),
+			resultado.memoriaCalculoAberturas(),
+			resultado.estimativaMaterial()
+		);
 	}
 }

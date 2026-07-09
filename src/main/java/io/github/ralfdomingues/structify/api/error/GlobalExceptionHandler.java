@@ -1,5 +1,7 @@
 package io.github.ralfdomingues.structify.api.error;
 
+import io.github.ralfdomingues.structify.dominio.analisegeometrica.AnaliseGeometricaInvalidaException;
+import io.github.ralfdomingues.structify.dominio.material.MaterialNaoEncontradoException;
 import jakarta.validation.ConstraintViolationException;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -26,6 +28,28 @@ public class GlobalExceptionHandler {
 			HttpStatus.BAD_REQUEST.getReasonPhrase(),
 			"Validação falhou",
 			campos
+		);
+	}
+
+	@ExceptionHandler(MaterialNaoEncontradoException.class)
+	@ResponseStatus(HttpStatus.BAD_REQUEST)
+	public RespostaErroApi tratarMaterialNaoEncontrado(MaterialNaoEncontradoException exception) {
+		return new RespostaErroApi(
+			HttpStatus.BAD_REQUEST.value(),
+			HttpStatus.BAD_REQUEST.getReasonPhrase(),
+			exception.getMessage(),
+			List.of()
+		);
+	}
+
+	@ExceptionHandler(AnaliseGeometricaInvalidaException.class)
+	@ResponseStatus(HttpStatus.BAD_REQUEST)
+	public RespostaErroApi tratarAnaliseGeometricaInvalida(AnaliseGeometricaInvalidaException exception) {
+		return new RespostaErroApi(
+			HttpStatus.BAD_REQUEST.value(),
+			HttpStatus.BAD_REQUEST.getReasonPhrase(),
+			exception.getMessage(),
+			List.of()
 		);
 	}
 

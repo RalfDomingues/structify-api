@@ -7,9 +7,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import io.github.ralfdomingues.structify.dominio.analisegeometrica.Abertura;
+import io.github.ralfdomingues.structify.dominio.analisegeometrica.AnaliseGeometricaInvalidaException;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.ResultadoAnaliseGeometrica;
+import io.github.ralfdomingues.structify.dominio.analisegeometrica.TipoAbertura;
+import io.github.ralfdomingues.structify.dominio.estimativa.EstimativaMaterial;
+import io.github.ralfdomingues.structify.dominio.material.MaterialNaoEncontradoException;
 import io.github.ralfdomingues.structify.service.analisegeometrica.AnaliseGeometricaService;
 import java.math.BigDecimal;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -31,10 +37,26 @@ class AnaliseGeometricaControllerTest {
 		when(analiseGeometricaService.analisar(
 			eq(new BigDecimal("4.00")),
 			eq(new BigDecimal("3.00")),
-			eq(new BigDecimal("0.15"))
+			eq(new BigDecimal("0.15")),
+			eq("BLOCO_CERAMICO"),
+			eq(List.of())
 		)).thenReturn(new ResultadoAnaliseGeometrica(
 			new BigDecimal("12.00"),
-			new BigDecimal("1.80")
+			new BigDecimal("1.80"),
+			new BigDecimal("12.00"),
+			BigDecimal.ZERO,
+			BigDecimal.ZERO,
+			BigDecimal.ZERO,
+			new BigDecimal("12.00"),
+			"área total de aberturas = largura x altura x quantidade; área líquida = área bruta - área total de aberturas",
+			new EstimativaMaterial(
+				"BLOCO_CERAMICO",
+				"Bloco cerâmico",
+				new BigDecimal("1.9800"),
+				"m³",
+				new BigDecimal("10.00"),
+				"volume da parede x (1 + percentual de perda)"
+			)
 		));
 
 		mockMvc.perform(post("/api/analises-geometricas")
@@ -43,12 +65,74 @@ class AnaliseGeometricaControllerTest {
 					{
 					  "comprimento": 4.00,
 					  "altura": 3.00,
-					  "espessura": 0.15
+					  "espessura": 0.15,
+					  "codigoMaterial": "BLOCO_CERAMICO"
 					}
 					"""))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.area").value(12.00))
-			.andExpect(jsonPath("$.volume").value(1.80));
+			.andExpect(jsonPath("$.volume").value(1.80))
+			.andExpect(jsonPath("$.areaBruta").value(12.00))
+			.andExpect(jsonPath("$.areaAberturas").value(0))
+			.andExpect(jsonPath("$.areaLiquida").value(12.00))
+			.andExpect(jsonPath("$.estimativaMaterial.codigoMaterial").value("BLOCO_CERAMICO"))
+			.andExpect(jsonPath("$.estimativaMaterial.quantidade").value(1.9800))
+			.andExpect(jsonPath("$.estimativaMaterial.unidade").value("m³"));
+	}
+
+	@Test
+	void deveRetornarAnaliseGeometricaComAberturasQuandoRequestForValido() throws Exception {
+		List<Abertura> aberturas = List.of(
+			new Abertura(TipoAbertura.PORTA, new BigDecimal("0.80"), new BigDecimal("2.10"), 1),
+			new Abertura(TipoAbertura.JANELA, new BigDecimal("1.20"), new BigDecimal("1.00"), 2)
+		);
+		when(analiseGeometricaService.analisar(
+			eq(new BigDecimal("4.00")),
+			eq(new BigDecimal("3.00")),
+			eq(new BigDecimal("0.15")),
+			eq("BLOCO_CERAMICO"),
+			eq(aberturas)
+		)).thenReturn(new ResultadoAnaliseGeometrica(
+			new BigDecimal("12.00"),
+			new BigDecimal("1.188000"),
+			new BigDecimal("12.00"),
+			new BigDecimal("1.6800"),
+			new BigDecimal("2.4000"),
+			new BigDecimal("4.0800"),
+			new BigDecimal("7.9200"),
+			"área total de aberturas = largura x altura x quantidade; área líquida = área bruta - área total de aberturas",
+			new EstimativaMaterial(
+				"BLOCO_CERAMICO",
+				"Bloco cerâmico",
+				new BigDecimal("1.3068"),
+				"m³",
+				new BigDecimal("10.00"),
+				"volume da parede x (1 + percentual de perda)"
+			)
+		));
+
+		mockMvc.perform(post("/api/analises-geometricas")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{
+					  "comprimento": 4.00,
+					  "altura": 3.00,
+					  "espessura": 0.15,
+					  "codigoMaterial": "BLOCO_CERAMICO",
+					  "aberturas": [
+					    { "tipo": "PORTA", "largura": 0.80, "altura": 2.10, "quantidade": 1 },
+					    { "tipo": "JANELA", "largura": 1.20, "altura": 1.00, "quantidade": 2 }
+					  ]
+					}
+					"""))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.areaBruta").value(12.00))
+			.andExpect(jsonPath("$.areaPortas").value(1.6800))
+			.andExpect(jsonPath("$.areaJanelas").value(2.4000))
+			.andExpect(jsonPath("$.areaAberturas").value(4.0800))
+			.andExpect(jsonPath("$.areaLiquida").value(7.9200))
+			.andExpect(jsonPath("$.estimativaMaterial.quantidade").value(1.3068))
+			.andExpect(jsonPath("$.memoriaCalculoAberturas").value("área total de aberturas = largura x altura x quantidade; área líquida = área bruta - área total de aberturas"));
 	}
 
 	@Test
@@ -58,12 +142,13 @@ class AnaliseGeometricaControllerTest {
 				.content("""
 					{
 					  "altura": 3.00,
-					  "espessura": 0.15
+					  "espessura": 0.15,
+					  "codigoMaterial": "BLOCO_CERAMICO"
 					}
 					"""))
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.campos[0].campo").value("comprimento"))
-			.andExpect(jsonPath("$.campos[0].mensagem").value("comprimento e obrigatorio"));
+			.andExpect(jsonPath("$.campos[0].mensagem").value("comprimento é obrigatório"));
 
 		verifyNoInteractions(analiseGeometricaService);
 	}
@@ -75,12 +160,13 @@ class AnaliseGeometricaControllerTest {
 				.content("""
 					{
 					  "comprimento": 4.00,
-					  "espessura": 0.15
+					  "espessura": 0.15,
+					  "codigoMaterial": "BLOCO_CERAMICO"
 					}
 					"""))
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.campos[0].campo").value("altura"))
-			.andExpect(jsonPath("$.campos[0].mensagem").value("altura e obrigatoria"));
+			.andExpect(jsonPath("$.campos[0].mensagem").value("altura é obrigatória"));
 
 		verifyNoInteractions(analiseGeometricaService);
 	}
@@ -92,12 +178,13 @@ class AnaliseGeometricaControllerTest {
 				.content("""
 					{
 					  "comprimento": 4.00,
-					  "altura": 3.00
+					  "altura": 3.00,
+					  "codigoMaterial": "BLOCO_CERAMICO"
 					}
 					"""))
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.campos[0].campo").value("espessura"))
-			.andExpect(jsonPath("$.campos[0].mensagem").value("espessura e obrigatoria"));
+			.andExpect(jsonPath("$.campos[0].mensagem").value("espessura é obrigatória"));
 
 		verifyNoInteractions(analiseGeometricaService);
 	}
@@ -110,7 +197,8 @@ class AnaliseGeometricaControllerTest {
 					{
 					  "comprimento": 0,
 					  "altura": 3.00,
-					  "espessura": 0.15
+					  "espessura": 0.15,
+					  "codigoMaterial": "BLOCO_CERAMICO"
 					}
 					"""))
 			.andExpect(status().isBadRequest())
@@ -128,7 +216,8 @@ class AnaliseGeometricaControllerTest {
 					{
 					  "comprimento": 4.00,
 					  "altura": 0,
-					  "espessura": 0.15
+					  "espessura": 0.15,
+					  "codigoMaterial": "BLOCO_CERAMICO"
 					}
 					"""))
 			.andExpect(status().isBadRequest())
@@ -146,7 +235,8 @@ class AnaliseGeometricaControllerTest {
 					{
 					  "comprimento": 4.00,
 					  "altura": 3.00,
-					  "espessura": 0
+					  "espessura": 0,
+					  "codigoMaterial": "BLOCO_CERAMICO"
 					}
 					"""))
 			.andExpect(status().isBadRequest())
@@ -154,5 +244,96 @@ class AnaliseGeometricaControllerTest {
 			.andExpect(jsonPath("$.campos[0].mensagem").value("espessura deve ser maior que zero"));
 
 		verifyNoInteractions(analiseGeometricaService);
+	}
+
+	@Test
+	void deveRetornarErroQuandoMaterialNaoForInformado() throws Exception {
+		mockMvc.perform(post("/api/analises-geometricas")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{
+					  "comprimento": 4.00,
+					  "altura": 3.00,
+					  "espessura": 0.15
+					}
+					"""))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.campos[0].campo").value("codigoMaterial"))
+			.andExpect(jsonPath("$.campos[0].mensagem").value("material é obrigatório"));
+
+		verifyNoInteractions(analiseGeometricaService);
+	}
+
+	@Test
+	void deveRetornarErroQuandoMaterialNaoExistir() throws Exception {
+		when(analiseGeometricaService.analisar(
+			eq(new BigDecimal("4.00")),
+			eq(new BigDecimal("3.00")),
+			eq(new BigDecimal("0.15")),
+			eq("MATERIAL_INVALIDO"),
+			eq(List.of())
+		)).thenThrow(new MaterialNaoEncontradoException("MATERIAL_INVALIDO"));
+
+		mockMvc.perform(post("/api/analises-geometricas")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{
+					  "comprimento": 4.00,
+					  "altura": 3.00,
+					  "espessura": 0.15,
+					  "codigoMaterial": "MATERIAL_INVALIDO"
+					}
+					"""))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.mensagem").value("Material não encontrado: MATERIAL_INVALIDO"));
+	}
+
+	@Test
+	void deveRetornarErroQuandoAberturaTiverQuantidadeInvalida() throws Exception {
+		mockMvc.perform(post("/api/analises-geometricas")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{
+					  "comprimento": 4.00,
+					  "altura": 3.00,
+					  "espessura": 0.15,
+					  "codigoMaterial": "BLOCO_CERAMICO",
+					  "aberturas": [
+					    { "tipo": "PORTA", "largura": 0.80, "altura": 2.10, "quantidade": 0 }
+					  ]
+					}
+					"""))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.campos[0].campo").value("aberturas[0].quantidade"))
+			.andExpect(jsonPath("$.campos[0].mensagem").value("quantidade da abertura deve ser maior que zero"));
+
+		verifyNoInteractions(analiseGeometricaService);
+	}
+
+	@Test
+	void deveRetornarErroQuandoAreaDasAberturasForMaiorQueAreaDaParede() throws Exception {
+		when(analiseGeometricaService.analisar(
+			eq(new BigDecimal("2.00")),
+			eq(new BigDecimal("2.00")),
+			eq(new BigDecimal("0.15")),
+			eq("BLOCO_CERAMICO"),
+			eq(List.of(new Abertura(TipoAbertura.PORTA, new BigDecimal("3.00"), new BigDecimal("2.00"), 1)))
+		)).thenThrow(new AnaliseGeometricaInvalidaException("A área total de aberturas não pode ser maior que a área da parede"));
+
+		mockMvc.perform(post("/api/analises-geometricas")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{
+					  "comprimento": 2.00,
+					  "altura": 2.00,
+					  "espessura": 0.15,
+					  "codigoMaterial": "BLOCO_CERAMICO",
+					  "aberturas": [
+					    { "tipo": "PORTA", "largura": 3.00, "altura": 2.00, "quantidade": 1 }
+					  ]
+					}
+					"""))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.mensagem").value("A área total de aberturas não pode ser maior que a área da parede"));
 	}
 }
