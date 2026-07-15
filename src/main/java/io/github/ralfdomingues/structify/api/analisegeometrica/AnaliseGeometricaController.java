@@ -40,7 +40,8 @@ public class AnaliseGeometricaController {
 			resultado.areaAberturas(),
 			resultado.areaLiquida(),
 			resultado.memoriaCalculoAberturas(),
-			resultado.estimativaMaterial()
+			resultado.estimativaMaterial(),
+			resultado.resultadosRegrasTecnicas()
 		);
 	}
 }
