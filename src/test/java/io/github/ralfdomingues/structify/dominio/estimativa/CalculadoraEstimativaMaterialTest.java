@@ -6,6 +6,8 @@ import io.github.ralfdomingues.structify.dominio.analisegeometrica.Parede;
 import io.github.ralfdomingues.structify.dominio.material.Material;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class CalculadoraEstimativaMaterialTest {
 
@@ -53,5 +55,40 @@ class CalculadoraEstimativaMaterialTest {
 		EstimativaMaterial estimativa = calculadora.estimar(parede, Material.BLOCO_CERAMICO);
 
 		assertThat(estimativa.quantidade()).isEqualByComparingTo("1.3575");
+	}
+
+	@ParameterizedTest
+	@CsvSource({
+		"0.0000, 0.0000",
+		"1.0000, 1.1000",
+		"2.5000, 2.7500"
+	})
+	void deveAplicarFatorMatematicoDeDezPorCentoAoVolume(
+		String volume,
+		String quantidadeEsperada
+	) {
+		EstimativaMaterial estimativa = calculadora.estimar(
+			new BigDecimal(volume),
+			Material.BLOCO_CERAMICO
+		);
+
+		assertThat(estimativa.quantidade()).isEqualByComparingTo(quantidadeEsperada);
+	}
+
+	@Test
+	void deveManterEstimativaProporcionalAoVolume() {
+		EstimativaMaterial estimativaUmMetroCubico = calculadora.estimar(
+			new BigDecimal("1.0000"),
+			Material.BLOCO_CONCRETO
+		);
+		EstimativaMaterial estimativaDoisMetrosCubicos = calculadora.estimar(
+			new BigDecimal("2.0000"),
+			Material.BLOCO_CONCRETO
+		);
+
+		assertThat(estimativaDoisMetrosCubicos.quantidade())
+			.isEqualByComparingTo(
+				estimativaUmMetroCubico.quantidade().multiply(new BigDecimal("2"))
+			);
 	}
 }

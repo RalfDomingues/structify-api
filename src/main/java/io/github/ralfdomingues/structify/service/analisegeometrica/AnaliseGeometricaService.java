@@ -8,6 +8,7 @@ import io.github.ralfdomingues.structify.dominio.analisegeometrica.Parede;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.ResultadoAnaliseGeometrica;
 import io.github.ralfdomingues.structify.dominio.material.Material;
 import io.github.ralfdomingues.structify.dominio.material.MaterialNaoEncontradoException;
+import io.github.ralfdomingues.structify.dominio.regratecnica.RegraCargaLinearParede;
 import java.math.BigDecimal;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Service;
 public class AnaliseGeometricaService {
 
 	private final CalculadoraEstimativaMaterial calculadoraEstimativaMaterial = new CalculadoraEstimativaMaterial();
+	private final RegraCargaLinearParede regraCargaLinearParede = new RegraCargaLinearParede();
 
 	public ResultadoAnaliseGeometrica analisar(
 		BigDecimal comprimento,
@@ -58,7 +60,8 @@ public class AnaliseGeometricaService {
 			areaAberturas,
 			areaLiquida,
 			"área total de aberturas = largura x altura x quantidade; área líquida = área bruta - área total de aberturas",
-			estimativaMaterial
+			estimativaMaterial,
+			List.of(regraCargaLinearParede.avaliar(parede, material))
 		);
 	}
 }

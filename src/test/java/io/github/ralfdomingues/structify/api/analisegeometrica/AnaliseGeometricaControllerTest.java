@@ -13,6 +13,8 @@ import io.github.ralfdomingues.structify.dominio.analisegeometrica.ResultadoAnal
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.TipoAbertura;
 import io.github.ralfdomingues.structify.dominio.estimativa.EstimativaMaterial;
 import io.github.ralfdomingues.structify.dominio.material.MaterialNaoEncontradoException;
+import io.github.ralfdomingues.structify.dominio.regratecnica.NivelResultadoRegra;
+import io.github.ralfdomingues.structify.dominio.regratecnica.ResultadoRegraTecnica;
 import io.github.ralfdomingues.structify.service.analisegeometrica.AnaliseGeometricaService;
 import java.math.BigDecimal;
 import java.util.List;
@@ -78,6 +80,64 @@ class AnaliseGeometricaControllerTest {
 			.andExpect(jsonPath("$.estimativaMaterial.codigoMaterial").value("BLOCO_CERAMICO"))
 			.andExpect(jsonPath("$.estimativaMaterial.quantidade").value(1.9800))
 			.andExpect(jsonPath("$.estimativaMaterial.unidade").value("m³"));
+	}
+
+	@Test
+	void deveRetornarResultadoRastreavelDaRegraTecnica() throws Exception {
+		when(analiseGeometricaService.analisar(
+			eq(new BigDecimal("4.00")),
+			eq(new BigDecimal("2.80")),
+			eq(new BigDecimal("0.13")),
+			eq("BLOCO_CERAMICO"),
+			eq(List.of())
+		)).thenReturn(new ResultadoAnaliseGeometrica(
+			new BigDecimal("11.20"),
+			new BigDecimal("1.456"),
+			new BigDecimal("11.20"),
+			BigDecimal.ZERO,
+			BigDecimal.ZERO,
+			BigDecimal.ZERO,
+			new BigDecimal("11.20"),
+			"memoria geometrica",
+			new EstimativaMaterial(
+				"BLOCO_CERAMICO",
+				"Bloco cerâmico",
+				new BigDecimal("1.6016"),
+				"m3",
+				new BigDecimal("10.00"),
+				"memoria da estimativa"
+			),
+			List.of(new ResultadoRegraTecnica(
+				"CARGA_LINEAR_PAREDE_001",
+				"Carga linear preliminar da parede sobre viga",
+				NivelResultadoRegra.INFORMACAO,
+				true,
+				"Carga linear preliminar calculada.",
+				new BigDecimal("616.00"),
+				"kgf/m",
+				"q_PAR = q_p x H_p = 220 kgf/m2 x 2.80 m",
+				"Melo (2013), cap. 3, p. 31, Equação 13 e Tabela 8",
+				"Não dimensiona a viga."
+			))
+		));
+
+		mockMvc.perform(post("/api/analises-geometricas")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{
+					  "comprimento": 4.00,
+					  "altura": 2.80,
+					  "espessura": 0.13,
+					  "codigoMaterial": "BLOCO_CERAMICO"
+					}
+					"""))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.resultadosRegrasTecnicas[0].codigoRegra").value("CARGA_LINEAR_PAREDE_001"))
+			.andExpect(jsonPath("$.resultadosRegrasTecnicas[0].nivel").value("INFORMACAO"))
+			.andExpect(jsonPath("$.resultadosRegrasTecnicas[0].aplicavel").value(true))
+			.andExpect(jsonPath("$.resultadosRegrasTecnicas[0].valor").value(616.00))
+			.andExpect(jsonPath("$.resultadosRegrasTecnicas[0].unidade").value("kgf/m"))
+			.andExpect(jsonPath("$.resultadosRegrasTecnicas[0].fonte").value("Melo (2013), cap. 3, p. 31, Equação 13 e Tabela 8"));
 	}
 
 	@Test

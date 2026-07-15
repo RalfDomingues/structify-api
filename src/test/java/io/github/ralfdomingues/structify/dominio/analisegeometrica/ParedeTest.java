@@ -66,4 +66,55 @@ class ParedeTest {
 		assertThat(parede.calcularAreaLiquida(aberturas)).isEqualByComparingTo("7.9200");
 		assertThat(parede.calcularVolumeLiquido(aberturas)).isEqualByComparingTo("1.188000");
 	}
+
+	@Test
+	void devePreservarAreaEVolumeQuandoNaoHaAberturas() {
+		Parede parede = new Parede(
+			new BigDecimal("5.00"),
+			new BigDecimal("2.80"),
+			new BigDecimal("0.14")
+		);
+
+		assertThat(parede.calcularAreaAberturas(List.of())).isEqualByComparingTo(BigDecimal.ZERO);
+		assertThat(parede.calcularAreaLiquida(List.of())).isEqualByComparingTo(parede.calcularArea());
+		assertThat(parede.calcularVolumeLiquido(List.of())).isEqualByComparingTo(parede.calcularVolume());
+	}
+
+	@Test
+	void deveRespeitarIdentidadesDeDecomposicaoDasAreas() {
+		Parede parede = new Parede(
+			new BigDecimal("6.00"),
+			new BigDecimal("3.00"),
+			new BigDecimal("0.12")
+		);
+		List<Abertura> aberturas = List.of(
+			new Abertura(TipoAbertura.PORTA, new BigDecimal("0.90"), new BigDecimal("2.10"), 2),
+			new Abertura(TipoAbertura.JANELA, new BigDecimal("1.50"), new BigDecimal("1.20"), 1)
+		);
+
+		BigDecimal areaPortas = parede.calcularAreaPortas(aberturas);
+		BigDecimal areaJanelas = parede.calcularAreaJanelas(aberturas);
+		BigDecimal areaAberturas = parede.calcularAreaAberturas(aberturas);
+		BigDecimal areaLiquida = parede.calcularAreaLiquida(aberturas);
+
+		assertThat(areaPortas.add(areaJanelas)).isEqualByComparingTo(areaAberturas);
+		assertThat(areaLiquida.add(areaAberturas)).isEqualByComparingTo(parede.calcularArea());
+	}
+
+	@Test
+	void deveManterVolumeProporcionalAEspessura() {
+		Parede paredeFina = new Parede(
+			new BigDecimal("4.00"),
+			new BigDecimal("3.00"),
+			new BigDecimal("0.10")
+		);
+		Parede paredeComEspessuraDobrada = new Parede(
+			new BigDecimal("4.00"),
+			new BigDecimal("3.00"),
+			new BigDecimal("0.20")
+		);
+
+		assertThat(paredeComEspessuraDobrada.calcularVolume())
+			.isEqualByComparingTo(paredeFina.calcularVolume().multiply(new BigDecimal("2")));
+	}
 }

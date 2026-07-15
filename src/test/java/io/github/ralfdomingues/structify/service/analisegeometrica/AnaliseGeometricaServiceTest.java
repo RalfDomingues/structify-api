@@ -31,6 +31,26 @@ class AnaliseGeometricaServiceTest {
 		assertThat(resultado.areaAberturas()).isEqualByComparingTo("0.00");
 		assertThat(resultado.areaLiquida()).isEqualByComparingTo("12.00");
 		assertThat(resultado.estimativaMaterial().quantidade()).isEqualByComparingTo("1.9800");
+		assertThat(resultado.resultadosRegrasTecnicas()).singleElement().satisfies(regra -> {
+			assertThat(regra.codigoRegra()).isEqualTo("CARGA_LINEAR_PAREDE_001");
+			assertThat(regra.aplicavel()).isFalse();
+		});
+	}
+
+	@Test
+	void deveIncluirCargaLinearPreliminarQuandoConfiguracaoForCoberta() {
+		ResultadoAnaliseGeometrica resultado = analiseGeometricaService.analisar(
+			new BigDecimal("4.00"),
+			new BigDecimal("2.80"),
+			new BigDecimal("0.13"),
+			"BLOCO_CERAMICO"
+		);
+
+		assertThat(resultado.resultadosRegrasTecnicas()).singleElement().satisfies(regra -> {
+			assertThat(regra.aplicavel()).isTrue();
+			assertThat(regra.valor()).isEqualByComparingTo("616.00");
+			assertThat(regra.memoriaCalculo()).contains("220", "2.80");
+		});
 	}
 
 	@Test

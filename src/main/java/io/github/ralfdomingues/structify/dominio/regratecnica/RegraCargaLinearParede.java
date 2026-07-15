@@ -1,0 +1,79 @@
+package io.github.ralfdomingues.structify.dominio.regratecnica;
+
+import io.github.ralfdomingues.structify.dominio.analisegeometrica.Parede;
+import io.github.ralfdomingues.structify.dominio.material.Material;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.Map;
+
+/**
+ * Calcula a carga linear preliminar de uma parede apoiada sobre viga.
+ *
+ * Fonte: MELO (2013), cap. 3, página impressa 31 (página 39 do PDF),
+ * Equação 13 e Tabela 8, adaptada de Giongo (2007).
+ *
+ * Limitação: usa apenas as combinações de material e espessura publicadas na
+ * tabela. Não desconta aberturas e não dimensiona ou verifica a viga.
+ */
+public class RegraCargaLinearParede {
+
+	public static final String CODIGO = "CARGA_LINEAR_PAREDE_001";
+	private static final String NOME = "Carga linear preliminar da parede sobre viga";
+	private static final String FONTE = "Melo (2013), cap. 3, p. 31, Equação 13 e Tabela 8";
+	private static final String LIMITACOES = "Estimativa preliminar para parede apoiada sobre viga; não desconta aberturas, não dimensiona a viga e não comprova conformidade normativa.";
+	private static final Map<ChaveCarga, BigDecimal> CARGAS_POR_AREA = Map.of(
+		new ChaveCarga(Material.BLOCO_CERAMICO, new BigDecimal("0.13")), new BigDecimal("220"),
+		new ChaveCarga(Material.BLOCO_CERAMICO, new BigDecimal("0.23")), new BigDecimal("320"),
+		new ChaveCarga(Material.BLOCO_CONCRETO, new BigDecimal("0.13")), new BigDecimal("220"),
+		new ChaveCarga(Material.BLOCO_CONCRETO, new BigDecimal("0.23")), new BigDecimal("350")
+	);
+
+	public ResultadoRegraTecnica avaliar(Parede parede, Material material) {
+		BigDecimal cargaPorArea = localizarCargaPorArea(material, parede.espessura());
+
+		if (cargaPorArea == null) {
+			return new ResultadoRegraTecnica(
+				CODIGO,
+				NOME,
+				NivelResultadoRegra.ALERTA,
+				false,
+				"A carga linear não foi calculada porque a fonte cobre apenas paredes de 13 cm ou 23 cm para o material selecionado.",
+				null,
+				"kgf/m",
+				null,
+				FONTE,
+				LIMITACOES
+			);
+		}
+
+		BigDecimal cargaLinear = cargaPorArea
+			.multiply(parede.altura())
+			.setScale(2, RoundingMode.HALF_UP);
+
+		return new ResultadoRegraTecnica(
+			CODIGO,
+			NOME,
+			NivelResultadoRegra.INFORMACAO,
+			true,
+			"Carga linear preliminar calculada para a combinação coberta pela fonte.",
+			cargaLinear,
+			"kgf/m",
+			"q_PAR = q_p x H_p = " + cargaPorArea.toPlainString() + " kgf/m2 x " + parede.altura().toPlainString() + " m",
+			FONTE,
+			LIMITACOES
+		);
+	}
+
+	private BigDecimal localizarCargaPorArea(Material material, BigDecimal espessura) {
+		return CARGAS_POR_AREA.entrySet()
+			.stream()
+			.filter(entry -> entry.getKey().material() == material)
+			.filter(entry -> entry.getKey().espessura().compareTo(espessura) == 0)
+			.map(Map.Entry::getValue)
+			.findFirst()
+			.orElse(null);
+	}
+
+	private record ChaveCarga(Material material, BigDecimal espessura) {
+	}
+}
