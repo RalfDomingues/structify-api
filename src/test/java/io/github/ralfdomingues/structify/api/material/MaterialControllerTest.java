@@ -25,13 +25,16 @@ class MaterialControllerTest {
 
 	@Test
 	void deveListarMateriaisDisponiveis() throws Exception {
-		when(materialService.listarDisponiveis()).thenReturn(List.of(Material.BLOCO_CERAMICO, Material.BLOCO_CONCRETO));
+		when(materialService.listarDisponiveis()).thenReturn(List.of(Material.BLOCO_CERAMICO, Material.BLOCO_CONCRETO, Material.TABUA_E_MATA_JUNTA));
 
 		mockMvc.perform(get("/api/materiais"))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$[0].codigo").value("BLOCO_CERAMICO"))
 			.andExpect(jsonPath("$[0].nome").value("Bloco cerâmico"))
 			.andExpect(jsonPath("$[0].unidadeEstimativa").value("m³"))
+			.andExpect(jsonPath("$[0].sistemaConstrutivo").value("ALVENARIA"))
+			.andExpect(jsonPath("$[2].codigo").value("TABUA_E_MATA_JUNTA"))
+			.andExpect(jsonPath("$[2].sistemaConstrutivo").value("TABUA_E_MATA_JUNTA"))
 			.andExpect(jsonPath("$[0].percentualPerda").value(10.00))
 			.andExpect(jsonPath("$[1].codigo").value("BLOCO_CONCRETO"));
 	}

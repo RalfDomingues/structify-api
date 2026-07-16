@@ -1,6 +1,7 @@
 package io.github.ralfdomingues.structify.dominio.analisegeometrica;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -116,5 +117,35 @@ class ParedeTest {
 
 		assertThat(paredeComEspessuraDobrada.calcularVolume())
 			.isEqualByComparingTo(paredeFina.calcularVolume().multiply(new BigDecimal("2")));
+	}
+
+	@Test
+	void deveRejeitarAberturaMaiorQueAParede() {
+		Parede parede = new Parede(new BigDecimal("1.00"), new BigDecimal("1.00"), new BigDecimal("0.13"));
+
+		assertThatThrownBy(() -> parede.validarEncaixeAberturas(List.of(
+			new Abertura(TipoAbertura.JANELA, new BigDecimal("2.00"), new BigDecimal("0.80"), 1)
+		)))
+			.isInstanceOf(AnaliseGeometricaInvalidaException.class)
+			.hasMessage("A largura de uma abertura não pode ser maior que o comprimento da parede");
+
+		assertThatThrownBy(() -> parede.validarEncaixeAberturas(List.of(
+			new Abertura(TipoAbertura.PORTA, new BigDecimal("0.80"), new BigDecimal("2.00"), 1)
+		)))
+			.isInstanceOf(AnaliseGeometricaInvalidaException.class)
+			.hasMessage("A altura de uma abertura não pode ser maior que a altura da parede");
+	}
+
+	@Test
+	void deveRejeitarAberturasQueNaoCabemLadoALado() {
+		Parede parede = new Parede(new BigDecimal("1.00"), new BigDecimal("2.50"), new BigDecimal("0.13"));
+		List<Abertura> aberturas = List.of(
+			new Abertura(TipoAbertura.PORTA, new BigDecimal("0.80"), new BigDecimal("2.10"), 1),
+			new Abertura(TipoAbertura.JANELA, new BigDecimal("0.50"), new BigDecimal("1.00"), 1)
+		);
+
+		assertThatThrownBy(() -> parede.validarEncaixeAberturas(aberturas))
+			.isInstanceOf(AnaliseGeometricaInvalidaException.class)
+			.hasMessage("As aberturas entram em conflito: a soma das larguras não pode ser maior que o comprimento da parede");
 	}
 }

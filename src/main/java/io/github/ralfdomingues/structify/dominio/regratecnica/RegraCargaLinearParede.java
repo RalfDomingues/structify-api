@@ -29,6 +29,21 @@ public class RegraCargaLinearParede {
 	);
 
 	public ResultadoRegraTecnica avaliar(Parede parede, Material material) {
+		if (material == Material.TABUA_E_MATA_JUNTA) {
+			return new ResultadoRegraTecnica(
+				"ESCOPO_MADEIRA_001",
+				"Escopo preliminar da parede de madeira",
+				NivelResultadoRegra.ATENCAO,
+				false,
+				"O modelo considera quadro estrutural, montantes, peças horizontais, tábuas verticais e mata-juntas. Ainda não realiza verificação estrutural dos componentes.",
+				null,
+				"",
+				null,
+				"Escopo do MVP definido para o sistema construtivo de tábua e mata-junta",
+				"Espaçamento, seções, ligações, contraventamento e resistência dependem de validação técnica. Light wood frame permanece fora desta fase."
+			);
+		}
+
 		BigDecimal cargaPorArea = localizarCargaPorArea(material, parede.espessura());
 
 		if (cargaPorArea == null) {

@@ -36,6 +36,7 @@ public class AnaliseGeometricaService {
 		List<Abertura> aberturas
 	) {
 		Parede parede = new Parede(comprimento, altura, espessura);
+		parede.validarEncaixeAberturas(aberturas);
 		Material material = Material.buscarPorCodigo(codigoMaterial)
 			.orElseThrow(() -> new MaterialNaoEncontradoException(codigoMaterial));
 		BigDecimal areaBruta = parede.calcularArea();
@@ -49,7 +50,9 @@ public class AnaliseGeometricaService {
 		}
 
 		BigDecimal volumeLiquido = parede.calcularVolumeLiquido(aberturas);
-		EstimativaMaterial estimativaMaterial = calculadoraEstimativaMaterial.estimar(volumeLiquido, material);
+		EstimativaMaterial estimativaMaterial = material.sistemaConstrutivo() == io.github.ralfdomingues.structify.dominio.material.SistemaConstrutivo.TABUA_E_MATA_JUNTA
+			? calculadoraEstimativaMaterial.estimarMadeira(areaLiquida, comprimento, altura, material)
+			: calculadoraEstimativaMaterial.estimar(volumeLiquido, material);
 
 		return new ResultadoAnaliseGeometrica(
 			areaBruta,
