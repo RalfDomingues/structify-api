@@ -11,30 +11,42 @@ public enum Material {
 		"BLOCO_CERAMICO",
 		"Bloco cerâmico",
 		"m³",
-		new BigDecimal("10.00")
+		new BigDecimal("10.00"),
+		SistemaConstrutivo.ALVENARIA
 	),
 	BLOCO_CONCRETO(
 		"BLOCO_CONCRETO",
 		"Bloco de concreto",
 		"m³",
-		new BigDecimal("8.00")
+		new BigDecimal("8.00"),
+		SistemaConstrutivo.ALVENARIA
+	),
+	TABUA_E_MATA_JUNTA(
+		"TABUA_E_MATA_JUNTA",
+		"Parede de tábuas e mata-juntas",
+		"m²",
+		new BigDecimal("10.00"),
+		SistemaConstrutivo.TABUA_E_MATA_JUNTA
 	);
 
 	private final String codigo;
 	private final String nome;
 	private final String unidadeEstimativa;
 	private final BigDecimal percentualPerda;
+	private final SistemaConstrutivo sistemaConstrutivo;
 
 	Material(
 		String codigo,
 		String nome,
 		String unidadeEstimativa,
-		BigDecimal percentualPerda
+		BigDecimal percentualPerda,
+		SistemaConstrutivo sistemaConstrutivo
 	) {
 		this.codigo = codigo;
 		this.nome = nome;
 		this.unidadeEstimativa = unidadeEstimativa;
 		this.percentualPerda = percentualPerda;
+		this.sistemaConstrutivo = sistemaConstrutivo;
 	}
 
 	public static List<Material> listarDisponiveis() {
@@ -62,5 +74,9 @@ public enum Material {
 
 	public BigDecimal percentualPerda() {
 		return percentualPerda;
+	}
+
+	public SistemaConstrutivo sistemaConstrutivo() {
+		return sistemaConstrutivo;
 	}
 }

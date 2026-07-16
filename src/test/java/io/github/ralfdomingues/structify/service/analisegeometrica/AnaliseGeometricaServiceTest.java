@@ -8,6 +8,7 @@ import io.github.ralfdomingues.structify.dominio.analisegeometrica.AnaliseGeomet
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.ResultadoAnaliseGeometrica;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.TipoAbertura;
 import io.github.ralfdomingues.structify.dominio.material.MaterialNaoEncontradoException;
+import io.github.ralfdomingues.structify.dominio.regratecnica.NivelResultadoRegra;
 import java.math.BigDecimal;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -89,7 +90,7 @@ class AnaliseGeometricaServiceTest {
 	}
 
 	@Test
-	void deveLancarExcecaoQuandoAreaDasAberturasForMaiorQueAreaDaParede() {
+	void deveLancarExcecaoQuandoAberturaForMaiorQueParede() {
 		assertThatThrownBy(() -> analiseGeometricaService.analisar(
 			new BigDecimal("2.00"),
 			new BigDecimal("2.00"),
@@ -98,6 +99,23 @@ class AnaliseGeometricaServiceTest {
 			List.of(new Abertura(TipoAbertura.PORTA, new BigDecimal("3.00"), new BigDecimal("2.00"), 1))
 		))
 			.isInstanceOf(AnaliseGeometricaInvalidaException.class)
-			.hasMessage("A área total de aberturas não pode ser maior que a área da parede");
+			.hasMessage("A largura de uma abertura não pode ser maior que o comprimento da parede");
+	}
+
+	@Test
+	void deveAnalisarParedeDeTabuasEMataJuntasComAbertura() {
+		ResultadoAnaliseGeometrica resultado = analiseGeometricaService.analisar(
+			new BigDecimal("4.00"),
+			new BigDecimal("3.00"),
+			new BigDecimal("0.10"),
+			"TABUA_E_MATA_JUNTA",
+			List.of(new Abertura(TipoAbertura.PORTA, new BigDecimal("1.00"), new BigDecimal("2.00"), 1))
+		);
+
+		assertThat(resultado.areaLiquida()).isEqualByComparingTo("10.0000");
+		assertThat(resultado.estimativaMaterial().quantidade()).isEqualByComparingTo("11.0000");
+		assertThat(resultado.estimativaMaterial().componentes()).hasSize(4);
+		assertThat(resultado.resultadosRegrasTecnicas().getFirst().codigoRegra()).isEqualTo("ESCOPO_MADEIRA_001");
+		assertThat(resultado.resultadosRegrasTecnicas().getFirst().nivel()).isEqualTo(NivelResultadoRegra.ATENCAO);
 	}
 }

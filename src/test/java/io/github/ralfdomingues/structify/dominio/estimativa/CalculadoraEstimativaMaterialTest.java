@@ -14,6 +14,20 @@ class CalculadoraEstimativaMaterialTest {
 	private final CalculadoraEstimativaMaterial calculadora = new CalculadoraEstimativaMaterial();
 
 	@Test
+	void deveEstimarComponentesDaParedeDeTabuasEMataJuntas() {
+		Parede parede = new Parede(new BigDecimal("4.00"), new BigDecimal("3.00"), new BigDecimal("0.10"));
+
+		EstimativaMaterial estimativa = calculadora.estimar(parede, Material.TABUA_E_MATA_JUNTA);
+
+		assertThat(estimativa.quantidade()).isEqualByComparingTo("13.2000");
+		assertThat(estimativa.unidade()).isEqualTo("m²");
+		assertThat(estimativa.componentes()).hasSize(4);
+		assertThat(estimativa.componentes().get(1).quantidade()).isEqualByComparingTo("26.40");
+		assertThat(estimativa.componentes().get(2).quantidade()).isEqualByComparingTo("8.80");
+		assertThat(estimativa.componentes().get(3).quantidade()).isEqualByComparingTo("62.70");
+	}
+
+	@Test
 	void deveCalcularEstimativaComPercentualDePerda() {
 		Parede parede = new Parede(
 			new BigDecimal("4.00"),

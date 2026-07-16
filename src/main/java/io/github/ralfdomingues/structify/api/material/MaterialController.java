@@ -29,6 +29,7 @@ public class MaterialController {
 		return new MaterialResponse(
 			material.codigo(),
 			material.nome(),
+			material.sistemaConstrutivo().name(),
 			material.unidadeEstimativa(),
 			material.percentualPerda()
 		);

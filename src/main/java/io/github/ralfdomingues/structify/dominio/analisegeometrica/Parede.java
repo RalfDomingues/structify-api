@@ -35,6 +35,32 @@ public record Parede(BigDecimal comprimento, BigDecimal altura, BigDecimal espes
 		return calcularAreaLiquida(aberturas).multiply(espessura);
 	}
 
+	public void validarEncaixeAberturas(List<Abertura> aberturas) {
+		for (Abertura abertura : aberturas) {
+			if (abertura.largura().compareTo(comprimento) > 0) {
+				throw new AnaliseGeometricaInvalidaException(
+					"A largura de uma abertura não pode ser maior que o comprimento da parede"
+				);
+			}
+
+			if (abertura.altura().compareTo(altura) > 0) {
+				throw new AnaliseGeometricaInvalidaException(
+					"A altura de uma abertura não pode ser maior que a altura da parede"
+				);
+			}
+		}
+
+		BigDecimal larguraTotal = aberturas.stream()
+			.map(abertura -> abertura.largura().multiply(BigDecimal.valueOf(abertura.quantidade())))
+			.reduce(BigDecimal.ZERO, BigDecimal::add);
+
+		if (larguraTotal.compareTo(comprimento) > 0) {
+			throw new AnaliseGeometricaInvalidaException(
+				"As aberturas entram em conflito: a soma das larguras não pode ser maior que o comprimento da parede"
+			);
+		}
+	}
+
 	private BigDecimal calcularAreaPorTipo(List<Abertura> aberturas, TipoAbertura tipo) {
 		return aberturas.stream()
 			.filter(abertura -> abertura.tipo() == tipo)
