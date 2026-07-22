@@ -9,16 +9,16 @@ public enum Material {
 
 	BLOCO_CERAMICO(
 		"BLOCO_CERAMICO",
-		"Bloco cerâmico",
-		"m³",
-		new BigDecimal("10.00"),
+		"Bloco cerâmico 9 x 19 x 19 cm",
+		"un",
+		BigDecimal.ZERO,
 		SistemaConstrutivo.ALVENARIA
 	),
 	BLOCO_CONCRETO(
 		"BLOCO_CONCRETO",
-		"Bloco de concreto",
-		"m³",
-		new BigDecimal("8.00"),
+		"Bloco de concreto 9 x 19 x 39 cm",
+		"un",
+		BigDecimal.ZERO,
 		SistemaConstrutivo.ALVENARIA
 	),
 	TABUA_E_MATA_JUNTA(
