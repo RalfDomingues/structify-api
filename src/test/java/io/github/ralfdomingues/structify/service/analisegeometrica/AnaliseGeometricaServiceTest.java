@@ -22,16 +22,18 @@ class AnaliseGeometricaServiceTest {
 		ResultadoAnaliseGeometrica resultado = analiseGeometricaService.analisar(
 			new BigDecimal("4.00"),
 			new BigDecimal("3.00"),
-			new BigDecimal("0.15"),
+			new BigDecimal("0.09"),
 			"BLOCO_CERAMICO"
 		);
 
 		assertThat(resultado.area()).isEqualByComparingTo("12.00");
-		assertThat(resultado.volume()).isEqualByComparingTo("1.80");
+		assertThat(resultado.volume()).isEqualByComparingTo("1.08");
 		assertThat(resultado.areaBruta()).isEqualByComparingTo("12.00");
 		assertThat(resultado.areaAberturas()).isEqualByComparingTo("0.00");
 		assertThat(resultado.areaLiquida()).isEqualByComparingTo("12.00");
-		assertThat(resultado.estimativaMaterial().quantidade()).isEqualByComparingTo("1.9800");
+		assertThat(resultado.estimativaMaterial().quantidade()).isEqualByComparingTo("336");
+		assertThat(resultado.estimativaMaterial().componentes()).hasSize(2);
+		assertThat(resultado.estimativaMaterial().componentes().get(1).quantidade()).isEqualByComparingTo("0.1176");
 		assertThat(resultado.resultadosRegrasTecnicas()).singleElement().satisfies(regra -> {
 			assertThat(regra.codigoRegra()).isEqualTo("CARGA_LINEAR_PAREDE_001");
 			assertThat(regra.aplicavel()).isFalse();
@@ -39,18 +41,18 @@ class AnaliseGeometricaServiceTest {
 	}
 
 	@Test
-	void deveIncluirCargaLinearPreliminarQuandoConfiguracaoForCoberta() {
+	void deveInformarQuandoCargaLinearNaoCobrirOBlocoControladoDeNoveCentimetros() {
 		ResultadoAnaliseGeometrica resultado = analiseGeometricaService.analisar(
 			new BigDecimal("4.00"),
 			new BigDecimal("2.80"),
-			new BigDecimal("0.13"),
+			new BigDecimal("0.09"),
 			"BLOCO_CERAMICO"
 		);
 
 		assertThat(resultado.resultadosRegrasTecnicas()).singleElement().satisfies(regra -> {
-			assertThat(regra.aplicavel()).isTrue();
-			assertThat(regra.valor()).isEqualByComparingTo("616.00");
-			assertThat(regra.memoriaCalculo()).contains("220", "2.80");
+			assertThat(regra.aplicavel()).isFalse();
+			assertThat(regra.valor()).isNull();
+			assertThat(regra.mensagem()).contains("13 cm ou 23 cm");
 		});
 	}
 
@@ -59,7 +61,7 @@ class AnaliseGeometricaServiceTest {
 		ResultadoAnaliseGeometrica resultado = analiseGeometricaService.analisar(
 			new BigDecimal("4.00"),
 			new BigDecimal("3.00"),
-			new BigDecimal("0.15"),
+			new BigDecimal("0.09"),
 			"BLOCO_CERAMICO",
 			List.of(
 				new Abertura(TipoAbertura.PORTA, new BigDecimal("0.80"), new BigDecimal("2.10"), 1),
@@ -72,8 +74,9 @@ class AnaliseGeometricaServiceTest {
 		assertThat(resultado.areaJanelas()).isEqualByComparingTo("2.4000");
 		assertThat(resultado.areaAberturas()).isEqualByComparingTo("4.0800");
 		assertThat(resultado.areaLiquida()).isEqualByComparingTo("7.9200");
-		assertThat(resultado.volume()).isEqualByComparingTo("1.188000");
-		assertThat(resultado.estimativaMaterial().quantidade()).isEqualByComparingTo("1.3068");
+		assertThat(resultado.volume()).isEqualByComparingTo("0.712800");
+		assertThat(resultado.estimativaMaterial().quantidade()).isEqualByComparingTo("225");
+		assertThat(resultado.estimativaMaterial().componentes().get(1).quantidade()).isEqualByComparingTo("0.0776");
 		assertThat(resultado.memoriaCalculoAberturas()).contains("área líquida = área bruta - área total de aberturas");
 	}
 

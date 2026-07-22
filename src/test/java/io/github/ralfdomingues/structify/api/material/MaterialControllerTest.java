@@ -30,12 +30,12 @@ class MaterialControllerTest {
 		mockMvc.perform(get("/api/materiais"))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$[0].codigo").value("BLOCO_CERAMICO"))
-			.andExpect(jsonPath("$[0].nome").value("Bloco cerâmico"))
-			.andExpect(jsonPath("$[0].unidadeEstimativa").value("m³"))
+			.andExpect(jsonPath("$[0].nome").value("Bloco cerâmico 9 x 19 x 19 cm"))
+			.andExpect(jsonPath("$[0].unidadeEstimativa").value("un"))
 			.andExpect(jsonPath("$[0].sistemaConstrutivo").value("ALVENARIA"))
 			.andExpect(jsonPath("$[2].codigo").value("TABUA_E_MATA_JUNTA"))
 			.andExpect(jsonPath("$[2].sistemaConstrutivo").value("TABUA_E_MATA_JUNTA"))
-			.andExpect(jsonPath("$[0].percentualPerda").value(10.00))
+			.andExpect(jsonPath("$[0].percentualPerda").value(0))
 			.andExpect(jsonPath("$[1].codigo").value("BLOCO_CONCRETO"));
 	}
 }

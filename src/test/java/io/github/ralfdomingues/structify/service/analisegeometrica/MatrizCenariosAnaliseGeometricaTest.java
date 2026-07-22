@@ -19,7 +19,8 @@ class MatrizCenariosAnaliseGeometricaTest {
 
 	private static final BigDecimal COMPRIMENTO = new BigDecimal("8.00");
 	private static final BigDecimal ALTURA = new BigDecimal("3.00");
-	private static final BigDecimal ESPESSURA = new BigDecimal("0.13");
+	private static final BigDecimal ESPESSURA_ALVENARIA = new BigDecimal("0.09");
+	private static final BigDecimal ESPESSURA_MADEIRA = new BigDecimal("0.13");
 	private final AnaliseGeometricaService service = new AnaliseGeometricaService();
 
 	@ParameterizedTest(name = "{0} - {1}")
@@ -39,7 +40,7 @@ class MatrizCenariosAnaliseGeometricaTest {
 		ResultadoAnaliseGeometrica resultado = service.analisar(
 			COMPRIMENTO,
 			ALTURA,
-			ESPESSURA,
+			material.equals("TABUA_E_MATA_JUNTA") ? ESPESSURA_MADEIRA : ESPESSURA_ALVENARIA,
 			material,
 			aberturas
 		);
@@ -49,7 +50,10 @@ class MatrizCenariosAnaliseGeometricaTest {
 		assertThat(resultado.areaJanelas()).isEqualByComparingTo(areaJanelas);
 		assertThat(resultado.areaAberturas()).isEqualByComparingTo(areaAberturas);
 		assertThat(resultado.areaLiquida()).isEqualByComparingTo(areaLiquida);
-		assertThat(resultado.volume()).isEqualByComparingTo(volume);
+		BigDecimal volumeEsperado = material.equals("TABUA_E_MATA_JUNTA")
+			? new BigDecimal(volume)
+			: new BigDecimal(areaLiquida).multiply(ESPESSURA_ALVENARIA);
+		assertThat(resultado.volume()).isEqualByComparingTo(volumeEsperado);
 		assertThat(resultado.estimativaMaterial().codigoMaterial()).isEqualTo(material);
 		assertThat(resultado.estimativaMaterial().quantidade()).isEqualByComparingTo(estimativa);
 		assertThat(resultado.estimativaMaterial().unidade()).isEqualTo(unidade);
@@ -60,7 +64,7 @@ class MatrizCenariosAnaliseGeometricaTest {
 		ResultadoAnaliseGeometrica resultado = service.analisar(
 			new BigDecimal("4.00"),
 			new BigDecimal("3.00"),
-			ESPESSURA,
+			ESPESSURA_ALVENARIA,
 			"BLOCO_CERAMICO",
 			List.of(
 				porta("0.80", "2.10", 2),
@@ -77,7 +81,7 @@ class MatrizCenariosAnaliseGeometricaTest {
 		assertThatThrownBy(() -> service.analisar(
 			new BigDecimal("24.00"),
 			new BigDecimal("24.00"),
-			ESPESSURA,
+			ESPESSURA_ALVENARIA,
 			"BLOCO_CERAMICO",
 			List.of(
 				porta("1.00", "24.00", 1),
@@ -100,7 +104,7 @@ class MatrizCenariosAnaliseGeometricaTest {
 		assertThatThrownBy(() -> service.analisar(
 			comprimento,
 			altura,
-			ESPESSURA,
+			ESPESSURA_ALVENARIA,
 			"BLOCO_CONCRETO",
 			aberturas
 		))
@@ -111,12 +115,12 @@ class MatrizCenariosAnaliseGeometricaTest {
 
 	private static Stream<Arguments> cenariosValidosPorMaterial() {
 		return Stream.of(
-			cenario("sem aberturas", List.of(), "0", "0", "0", "24.00", "3.1200", "3.4320", "3.3696", "26.4000"),
-			cenario("uma porta", List.of(porta("0.80", "2.10", 1)), "1.6800", "0", "1.6800", "22.3200", "2.901600", "3.1918", "3.1337", "24.5520"),
-			cenario("uma janela", List.of(janela("1.20", "1.00", 1)), "0", "1.2000", "1.2000", "22.8000", "2.964000", "3.2604", "3.2011", "25.0800"),
-			cenario("uma porta e uma janela", List.of(porta("0.80", "2.10", 1), janela("1.20", "1.00", 1)), "1.6800", "1.2000", "2.8800", "21.1200", "2.745600", "3.0202", "2.9652", "23.2320"),
-			cenario("varias portas e janelas", List.of(porta("0.80", "2.10", 2), janela("1.20", "1.00", 2)), "3.3600", "2.4000", "5.7600", "18.2400", "2.371200", "2.6083", "2.5609", "20.0640"),
-			cenario("portas de tamanhos diferentes", List.of(porta("0.80", "2.10", 1), porta("1.20", "2.40", 1)), "4.5600", "0", "4.5600", "19.4400", "2.527200", "2.7799", "2.7294", "21.3840")
+			cenario("sem aberturas", List.of(), "0", "0", "0", "24.00", "3.1200", "671", "321", "26.4000"),
+			cenario("uma porta", List.of(porta("0.80", "2.10", 1)), "1.6800", "0", "1.6800", "22.3200", "2.901600", "632", "304", "24.5520"),
+			cenario("uma janela", List.of(janela("1.20", "1.00", 1)), "0", "1.2000", "1.2000", "22.8000", "2.964000", "646", "311", "25.0800"),
+			cenario("uma porta e uma janela", List.of(porta("0.80", "2.10", 1), janela("1.20", "1.00", 1)), "1.6800", "1.2000", "2.8800", "21.1200", "2.745600", "598", "288", "23.2320"),
+			cenario("varias portas e janelas", List.of(porta("0.80", "2.10", 2), janela("1.20", "1.00", 2)), "3.3600", "2.4000", "5.7600", "18.2400", "2.371200", "517", "249", "20.0640"),
+			cenario("portas de tamanhos diferentes", List.of(porta("0.80", "2.10", 1), porta("1.20", "2.40", 1)), "4.5600", "0", "4.5600", "19.4400", "2.527200", "551", "265", "21.3840")
 		).flatMap(stream -> stream);
 	}
 
@@ -133,8 +137,8 @@ class MatrizCenariosAnaliseGeometricaTest {
 		String estimativaMadeira
 	) {
 		return Stream.of(
-			Arguments.of(nome, "BLOCO_CERAMICO", aberturas, areaPortas, areaJanelas, areaAberturas, areaLiquida, volume, estimativaCeramico, "m³"),
-			Arguments.of(nome, "BLOCO_CONCRETO", aberturas, areaPortas, areaJanelas, areaAberturas, areaLiquida, volume, estimativaConcreto, "m³"),
+			Arguments.of(nome, "BLOCO_CERAMICO", aberturas, areaPortas, areaJanelas, areaAberturas, areaLiquida, volume, estimativaCeramico, "un"),
+			Arguments.of(nome, "BLOCO_CONCRETO", aberturas, areaPortas, areaJanelas, areaAberturas, areaLiquida, volume, estimativaConcreto, "un"),
 			Arguments.of(nome, "TABUA_E_MATA_JUNTA", aberturas, areaPortas, areaJanelas, areaAberturas, areaLiquida, volume, estimativaMadeira, "m²")
 		);
 	}
