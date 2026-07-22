@@ -28,6 +28,10 @@ class RegraCargaLinearParedeTest {
 		assertThat(resultado.valor()).isEqualByComparingTo("616.00");
 		assertThat(resultado.unidade()).isEqualTo("kgf/m");
 		assertThat(resultado.fonte()).contains("p. 31", "Tabela 8");
+		assertThat(resultado.versao()).isEqualTo("1.0.0");
+		assertThat(resultado.interpretacao()).contains("ação permanente linear", "não é", "dimensionamento");
+		assertThat(resultado.motivoAplicabilidade()).contains("coeficiente explícito");
+		assertThat(resultado.referenciaAtualRelacionada()).contains("NBR 6120:2019", "NBR 6118:2023", "não substituem");
 	}
 
 	@Test
@@ -72,6 +76,8 @@ class RegraCargaLinearParedeTest {
 		assertThat(resultado.nivel()).isEqualTo(NivelResultadoRegra.ALERTA);
 		assertThat(resultado.valor()).isNull();
 		assertThat(resultado.mensagem()).contains("13 cm", "23 cm");
+		assertThat(resultado.interpretacao()).contains("não consta", "tabela histórica");
+		assertThat(resultado.motivoAplicabilidade()).contains("não corresponde exatamente");
 	}
 
 	@Test

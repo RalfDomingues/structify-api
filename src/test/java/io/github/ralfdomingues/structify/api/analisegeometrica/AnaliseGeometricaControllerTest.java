@@ -117,7 +117,11 @@ class AnaliseGeometricaControllerTest {
 				"kgf/m",
 				"q_PAR = q_p x H_p = 220 kgf/m2 x 2.80 m",
 				"Melo (2013), cap. 3, p. 31, Equação 13 e Tabela 8",
-				"Não dimensiona a viga."
+				"Não dimensiona a viga.",
+				"1.0.0",
+				"Interpretação preliminar.",
+				"Combinação coberta pela fonte.",
+				"ABNT NBR 6120:2019 e ABNT NBR 6118:2023."
 			))
 		));
 
@@ -137,7 +141,10 @@ class AnaliseGeometricaControllerTest {
 			.andExpect(jsonPath("$.resultadosRegrasTecnicas[0].aplicavel").value(true))
 			.andExpect(jsonPath("$.resultadosRegrasTecnicas[0].valor").value(616.00))
 			.andExpect(jsonPath("$.resultadosRegrasTecnicas[0].unidade").value("kgf/m"))
-			.andExpect(jsonPath("$.resultadosRegrasTecnicas[0].fonte").value("Melo (2013), cap. 3, p. 31, Equação 13 e Tabela 8"));
+			.andExpect(jsonPath("$.resultadosRegrasTecnicas[0].fonte").value("Melo (2013), cap. 3, p. 31, Equação 13 e Tabela 8"))
+			.andExpect(jsonPath("$.resultadosRegrasTecnicas[0].versao").value("1.0.0"))
+			.andExpect(jsonPath("$.resultadosRegrasTecnicas[0].interpretacao").value("Interpretação preliminar."))
+			.andExpect(jsonPath("$.resultadosRegrasTecnicas[0].motivoAplicabilidade").value("Combinação coberta pela fonte."));
 	}
 
 	@Test

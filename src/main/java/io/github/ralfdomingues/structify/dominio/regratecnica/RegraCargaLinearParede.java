@@ -18,9 +18,11 @@ import java.util.Map;
 public class RegraCargaLinearParede {
 
 	public static final String CODIGO = "CARGA_LINEAR_PAREDE_001";
+	public static final String VERSAO = "1.0.0";
 	private static final String NOME = "Carga linear preliminar da parede sobre viga";
-	private static final String FONTE = "Melo (2013), cap. 3, p. 31, Equação 13 e Tabela 8";
-	private static final String LIMITACOES = "Estimativa preliminar para parede apoiada sobre viga; não desconta aberturas, não dimensiona a viga e não comprova conformidade normativa.";
+	private static final String FONTE = "Melo (2013), cap. 3, p. 31, Equação 13 e Tabela 8, adaptada de Giongo (2007)";
+	private static final String REFERENCIA_ATUAL = "ABNT NBR 6120:2019 (ações em edificações) e ABNT NBR 6118:2023 (estruturas de concreto). Essas edições atuais são relacionadas ao tema, mas não substituem nem validam automaticamente os coeficientes históricos usados pela regra.";
+	private static final String LIMITACOES = "Não desconta aberturas ou revestimentos, não dimensiona nem verifica a parede ou a viga e não comprova conformidade normativa.";
 	private static final Map<ChaveCarga, BigDecimal> CARGAS_POR_AREA = Map.of(
 		new ChaveCarga(Material.BLOCO_CERAMICO, new BigDecimal("0.13")), new BigDecimal("220"),
 		new ChaveCarga(Material.BLOCO_CERAMICO, new BigDecimal("0.23")), new BigDecimal("320"),
@@ -40,7 +42,11 @@ public class RegraCargaLinearParede {
 				"",
 				null,
 				"Escopo do MVP definido para o sistema construtivo de tábua e mata-junta",
-				"Espaçamento, seções, ligações, contraventamento e resistência dependem de validação técnica. Light wood frame permanece fora desta fase."
+				"Espaçamento, seções, ligações, contraventamento e resistência dependem de validação técnica. Light wood frame permanece fora desta fase.",
+				"1.0.0",
+				"O resultado descreve somente o alcance atual da composição de madeira; não é uma verificação estrutural.",
+				"A regra de carga linear usa uma tabela exclusiva de alvenaria e, portanto, não é aplicável ao sistema de madeira.",
+				"ABNT NBR 7190-1:2022 e ABNT NBR 16936:2023 são referências atuais relacionadas, mas o modelo tradicional não foi verificado integralmente por elas."
 			);
 		}
 
@@ -57,7 +63,11 @@ public class RegraCargaLinearParede {
 				"kgf/m",
 				null,
 				FONTE,
-				LIMITACOES
+				LIMITACOES,
+				VERSAO,
+				"A ausência de valor evita extrapolar ou interpolar uma combinação que não consta na tabela histórica.",
+				"A combinação de material e espessura informada não corresponde exatamente a 13 cm ou 23 cm na tabela.",
+				REFERENCIA_ATUAL
 			);
 		}
 
@@ -75,7 +85,11 @@ public class RegraCargaLinearParede {
 			"kgf/m",
 			"q_PAR = q_p x H_p = " + cargaPorArea.toPlainString() + " kgf/m2 x " + parede.altura().toPlainString() + " m",
 			FONTE,
-			LIMITACOES
+			LIMITACOES,
+			VERSAO,
+			"O valor representa apenas uma ação permanente linear preliminar da parede sobre uma eventual viga; não é capacidade resistente nem dimensionamento.",
+			"A combinação de material e espessura possui coeficiente explícito na Tabela 8 reproduzida por Melo (2013).",
+			REFERENCIA_ATUAL
 		);
 	}
 
