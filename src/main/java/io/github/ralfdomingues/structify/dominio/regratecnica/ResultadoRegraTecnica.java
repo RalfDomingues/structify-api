@@ -12,6 +12,10 @@ public record ResultadoRegraTecnica(
 	String unidade,
 	String memoriaCalculo,
 	String fonte,
-	String limitacoes
+	String limitacoes,
+	String versao,
+	String interpretacao,
+	String motivoAplicabilidade,
+	String referenciaAtualRelacionada
 ) {
 }
