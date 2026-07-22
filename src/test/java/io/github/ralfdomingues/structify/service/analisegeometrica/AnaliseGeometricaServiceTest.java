@@ -117,7 +117,15 @@ class AnaliseGeometricaServiceTest {
 
 		assertThat(resultado.areaLiquida()).isEqualByComparingTo("10.0000");
 		assertThat(resultado.estimativaMaterial().quantidade()).isEqualByComparingTo("11.0000");
-		assertThat(resultado.estimativaMaterial().componentes()).hasSize(4);
+		assertThat(resultado.estimativaMaterial().componentes()).hasSize(6);
+		assertThat(resultado.estimativaMaterial().componentes()).anySatisfy(componente -> {
+			assertThat(componente.componente()).isEqualTo("Mata-juntas de 6 cm");
+			assertThat(componente.quantidade()).isEqualByComparingTo("50.60");
+		});
+		assertThat(resultado.estimativaMaterial().componentes()).anySatisfy(componente -> {
+			assertThat(componente.componente()).isEqualTo("Caibros para enquadramento dos vãos");
+			assertThat(componente.quantidade()).isEqualByComparingTo("5.50");
+		});
 		assertThat(resultado.resultadosRegrasTecnicas().getFirst().codigoRegra()).isEqualTo("ESCOPO_MADEIRA_001");
 		assertThat(resultado.resultadosRegrasTecnicas().getFirst().nivel()).isEqualTo(NivelResultadoRegra.ATENCAO);
 	}

@@ -1,6 +1,7 @@
 package io.github.ralfdomingues.structify.dominio.estimativa;
 
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.Parede;
+import io.github.ralfdomingues.structify.dominio.analisegeometrica.Abertura;
 import io.github.ralfdomingues.structify.dominio.material.Material;
 import io.github.ralfdomingues.structify.dominio.material.SistemaConstrutivo;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.AnaliseGeometricaInvalidaException;
@@ -10,46 +11,18 @@ import java.util.List;
 
 public class CalculadoraEstimativaMaterial {
 
-	private static final BigDecimal CEM = new BigDecimal("100");
-	private static final BigDecimal ESPACAMENTO_MONTANTES = new BigDecimal("0.60");
-	private static final BigDecimal MODULO_TABUA = new BigDecimal("0.20");
 	private static final BigDecimal ESPESSURA_ALVENARIA_CONTROLADA = new BigDecimal("0.09");
+	private final ComposicaoMadeiraTradicional composicaoMadeira = new ComposicaoMadeiraTradicional();
 
 	public EstimativaMaterial estimar(Parede parede, Material material) {
 		if (material.sistemaConstrutivo() == SistemaConstrutivo.TABUA_E_MATA_JUNTA) {
-			return estimarMadeira(parede.calcularArea(), parede.comprimento(), parede.altura(), material);
+			return estimarMadeira(parede, List.of(), material);
 		}
 		return estimarAlvenaria(parede.calcularArea(), parede.espessura(), false, material);
 	}
 
-	public EstimativaMaterial estimarMadeira(
-		BigDecimal areaLiquida,
-		BigDecimal comprimento,
-		BigDecimal altura,
-		Material material
-	) {
-		BigDecimal fatorPerda = fatorPerda(material);
-		BigDecimal areaTabuas = areaLiquida.multiply(fatorPerda).setScale(4, RoundingMode.HALF_UP);
-		BigDecimal quantidadeMontantes = comprimento.divide(ESPACAMENTO_MONTANTES, 0, RoundingMode.CEILING).add(BigDecimal.ONE);
-		BigDecimal metrosMontantes = quantidadeMontantes.multiply(altura).multiply(fatorPerda).setScale(2, RoundingMode.HALF_UP);
-		BigDecimal metrosHorizontais = comprimento.multiply(new BigDecimal("2")).multiply(fatorPerda).setScale(2, RoundingMode.HALF_UP);
-		BigDecimal quantidadeMataJuntas = comprimento.divide(MODULO_TABUA, 0, RoundingMode.CEILING).subtract(BigDecimal.ONE).max(BigDecimal.ZERO);
-		BigDecimal metrosMataJuntas = quantidadeMataJuntas.multiply(altura).multiply(fatorPerda).setScale(2, RoundingMode.HALF_UP);
-
-		return new EstimativaMaterial(
-			material.codigo(),
-			material.nome(),
-			areaTabuas,
-			material.unidadeEstimativa(),
-			material.percentualPerda(),
-			"área líquida de fechamento x (1 + percentual de perda)",
-			List.of(
-				new EstimativaComponente("Tábuas verticais de fechamento", areaTabuas, "m²", "área líquida x fator de perda"),
-				new EstimativaComponente("Montantes verticais", metrosMontantes, "m lineares", quantidadeMontantes.toPlainString() + " montantes x altura x fator de perda; espaçamento preliminar de 0,60 m"),
-				new EstimativaComponente("Peças horizontais inferior e superior", metrosHorizontais, "m lineares", "2 x comprimento x fator de perda"),
-				new EstimativaComponente("Mata-juntas", metrosMataJuntas, "m lineares", quantidadeMataJuntas.toPlainString() + " juntas x altura x fator de perda; módulo preliminar de tábua de 0,20 m")
-			)
-		);
+	public EstimativaMaterial estimarMadeira(Parede parede, List<Abertura> aberturas, Material material) {
+		return composicaoMadeira.estimar(parede, aberturas, material);
 	}
 
 	public EstimativaMaterial estimarAlvenaria(
@@ -96,7 +69,4 @@ public class CalculadoraEstimativaMaterial {
 		);
 	}
 
-	private BigDecimal fatorPerda(Material material) {
-		return BigDecimal.ONE.add(material.percentualPerda().divide(CEM, 4, RoundingMode.HALF_UP));
-	}
 }

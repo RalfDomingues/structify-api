@@ -57,5 +57,7 @@ A API abre em `http://localhost:8080`. O health check e `GET /api/health`.
 - Cada abertura deve caber nas dimensoes da parede; como nao ha posicionamento livre, a soma das larguras considerando as quantidades deve caber no comprimento.
 - Resultados preliminares; nao substituem projeto executivo ou verificacao profissional.
 - A carga linear cobre apenas combinacoes registradas de alvenaria com 13 cm ou 23 cm.
-- Madeira representa tabua e mata-junta, nao light wood frame.
-- As estimativas de madeira nao verificam secoes, ligacoes, contraventamento ou resistencia.
+- Madeira representa a variante controlada de tabua e mata-junta do norte do Parana, com tabuas de 22 cm e mata-juntas de 6 cm; nao representa light wood frame.
+- O espacamento de 0,60 m entre esteios e a perda de 10% sao hipoteses preliminares ainda sujeitas a validacao tecnica.
+- Portas e janelas descontam fechamento e trechos de mata-juntas e acrescentam caibros de enquadramento; os quadros principais nao sao descontados.
+- As estimativas de madeira nao verificam secoes, ligacoes, contraventamento, estabilidade ou resistencia.

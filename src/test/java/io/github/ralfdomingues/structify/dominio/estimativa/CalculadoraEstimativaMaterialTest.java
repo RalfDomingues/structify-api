@@ -23,10 +23,12 @@ class CalculadoraEstimativaMaterialTest {
 
 		assertThat(estimativa.quantidade()).isEqualByComparingTo("13.2000");
 		assertThat(estimativa.unidade()).isEqualTo("m²");
-		assertThat(estimativa.componentes()).hasSize(4);
-		assertThat(estimativa.componentes().get(1).quantidade()).isEqualByComparingTo("26.40");
-		assertThat(estimativa.componentes().get(2).quantidade()).isEqualByComparingTo("8.80");
-		assertThat(estimativa.componentes().get(3).quantidade()).isEqualByComparingTo("62.70");
+		assertThat(estimativa.componentes()).hasSize(5);
+		assertThat(estimativa.componentes().get(1).quantidade()).isEqualByComparingTo("20");
+		assertThat(estimativa.componentes().get(2).quantidade()).isEqualByComparingTo("26.40");
+		assertThat(estimativa.componentes().get(3).quantidade()).isEqualByComparingTo("8.80");
+		assertThat(estimativa.componentes().get(4).quantidade()).isEqualByComparingTo("59.40");
+		assertThat(estimativa.memoriaCalculo()).contains("norte do Paraná", "Zani (2013)", "não dimensiona");
 	}
 
 	@ParameterizedTest

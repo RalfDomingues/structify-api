@@ -51,7 +51,7 @@ public class AnaliseGeometricaService {
 
 		BigDecimal volumeLiquido = parede.calcularVolumeLiquido(aberturas);
 		EstimativaMaterial estimativaMaterial = material.sistemaConstrutivo() == io.github.ralfdomingues.structify.dominio.material.SistemaConstrutivo.TABUA_E_MATA_JUNTA
-			? calculadoraEstimativaMaterial.estimarMadeira(areaLiquida, comprimento, altura, material)
+			? calculadoraEstimativaMaterial.estimarMadeira(parede, aberturas, material)
 			: calculadoraEstimativaMaterial.estimarAlvenaria(areaLiquida, espessura, !aberturas.isEmpty(), material);
 
 		return new ResultadoAnaliseGeometrica(
