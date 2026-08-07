@@ -21,26 +21,29 @@ class CalculadoraEstimativaMaterialTest {
 
 		EstimativaMaterial estimativa = calculadora.estimar(parede, Material.TABUA_E_MATA_JUNTA);
 
-		assertThat(estimativa.quantidade()).isEqualByComparingTo("13.2000");
+		assertThat(estimativa.quantidade()).isEqualByComparingTo("26.4000");
 		assertThat(estimativa.unidade()).isEqualTo("m²");
 		assertThat(estimativa.componentes()).hasSize(5);
-		assertThat(estimativa.componentes().get(1).quantidade()).isEqualByComparingTo("20");
-		assertThat(estimativa.componentes().get(2).quantidade()).isEqualByComparingTo("26.40");
-		assertThat(estimativa.componentes().get(3).quantidade()).isEqualByComparingTo("8.80");
-		assertThat(estimativa.componentes().get(4).quantidade()).isEqualByComparingTo("59.40");
+		assertThat(estimativa.componentes().get(1).quantidade()).isEqualByComparingTo("40");
+		assertThat(estimativa.componentes().get(2).quantidade()).isEqualByComparingTo("9");
+		assertThat(estimativa.componentes().get(3).quantidade()).isEqualByComparingTo("3");
+		assertThat(estimativa.componentes().get(4).quantidade()).isEqualByComparingTo("40");
+		assertThat(estimativa.componentes().subList(2, 5)).allSatisfy(componente ->
+			assertThat(componente.unidade()).isEqualTo("un")
+		);
 		assertThat(estimativa.memoriaCalculo()).contains("norte do Paraná", "Zani (2013)", "não dimensiona");
 	}
 
 	@ParameterizedTest
 	@CsvSource({
-		"BLOCO_CERAMICO, 5.00, false, 140, 0.0490, 87495",
-		"BLOCO_CERAMICO, 6.00, false, 168, 0.0588, 87503",
-		"BLOCO_CERAMICO, 5.00, true, 142, 0.0490, 87511",
-		"BLOCO_CERAMICO, 6.00, true, 170, 0.0588, 87519",
-		"BLOCO_CONCRETO, 5.00, false, 67, 0.0440, 87447",
-		"BLOCO_CONCRETO, 6.00, false, 81, 0.0528, 87453",
-		"BLOCO_CONCRETO, 5.00, true, 68, 0.0440, 87459",
-		"BLOCO_CONCRETO, 6.00, true, 82, 0.0528, 87465"
+		"BLOCO_CERAMICO, 5.00, false, 140, 49.0, 87495",
+		"BLOCO_CERAMICO, 6.00, false, 168, 58.8, 87503",
+		"BLOCO_CERAMICO, 5.00, true, 142, 49.0, 87511",
+		"BLOCO_CERAMICO, 6.00, true, 170, 58.8, 87519",
+		"BLOCO_CONCRETO, 5.00, false, 67, 44.0, 87447",
+		"BLOCO_CONCRETO, 6.00, false, 81, 52.8, 87453",
+		"BLOCO_CONCRETO, 5.00, true, 68, 44.0, 87459",
+		"BLOCO_CONCRETO, 6.00, true, 82, 52.8, 87465"
 	})
 	void deveSelecionarComposicaoSinapiPorMaterialAreaEVaos(
 		Material material,
@@ -62,6 +65,8 @@ class CalculadoraEstimativaMaterialTest {
 		assertThat(estimativa.percentualPerda()).isEqualByComparingTo(BigDecimal.ZERO);
 		assertThat(estimativa.componentes()).hasSize(2);
 		assertThat(estimativa.componentes().get(1).quantidade()).isEqualByComparingTo(argamassa);
+		assertThat(estimativa.componentes().get(1).unidade()).isEqualTo("L");
+		assertThat(estimativa.componentes().get(1).memoriaCalculo()).contains("m³ totais", "cimento, cal e areia");
 		assertThat(estimativa.memoriaCalculo()).contains(codigoSinapi);
 		assertThat(estimativa.componentes().getFirst().memoriaCalculo()).contains("já considera perdas");
 	}

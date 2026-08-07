@@ -109,7 +109,7 @@ class AnaliseGeometricaControllerTest {
 			),
 			List.of(new ResultadoRegraTecnica(
 				"CARGA_LINEAR_PAREDE_001",
-				"Carga linear preliminar da parede sobre viga",
+				"Ação linear preliminar da parede sobre eventual viga",
 				NivelResultadoRegra.INFORMACAO,
 				true,
 				"Carga linear preliminar calculada.",

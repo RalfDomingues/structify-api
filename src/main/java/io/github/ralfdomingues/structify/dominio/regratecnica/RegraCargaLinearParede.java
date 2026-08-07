@@ -19,7 +19,7 @@ public class RegraCargaLinearParede {
 
 	public static final String CODIGO = "CARGA_LINEAR_PAREDE_001";
 	public static final String VERSAO = "1.0.0";
-	private static final String NOME = "Carga linear preliminar da parede sobre viga";
+	private static final String NOME = "Ação linear preliminar da parede sobre eventual viga";
 	private static final String FONTE = "Melo (2013), cap. 3, p. 31, Equação 13 e Tabela 8, adaptada de Giongo (2007)";
 	private static final String REFERENCIA_ATUAL = "ABNT NBR 6120:2019 (ações em edificações) e ABNT NBR 6118:2023 (estruturas de concreto). Essas edições atuais são relacionadas ao tema, mas não substituem nem validam automaticamente os coeficientes históricos usados pela regra.";
 	private static final String LIMITACOES = "Não desconta aberturas ou revestimentos, não dimensiona nem verifica a parede ou a viga e não comprova conformidade normativa.";
@@ -37,12 +37,12 @@ public class RegraCargaLinearParede {
 				"Escopo preliminar da parede de madeira",
 				NivelResultadoRegra.ATENCAO,
 				false,
-				"O modelo considera quadro estrutural, montantes, peças horizontais, tábuas verticais e mata-juntas. Ainda não realiza verificação estrutural dos componentes.",
+				"O modelo considera uma armação autoportante com configuração fixa e fechamento em tábuas nas duas faces. Ainda não realiza verificação estrutural dos componentes.",
 				null,
 				"",
 				null,
-				"Escopo do MVP definido para o sistema construtivo de tábua e mata-junta",
-				"Espaçamento, seções, ligações, contraventamento e resistência dependem de validação técnica. Light wood frame permanece fora desta fase.",
+				"Escopo do MVP definido para vedação simplificada de madeira; respostas da supervisora registradas em 06/08/2026",
+				"Usa valores fixos para fins quantitativos e considera fechamento em duas faces. Não verifica seções, ligações, contraventamento ou resistência. Light Wood Frame está fora do escopo.",
 				"1.0.0",
 				"O resultado descreve somente o alcance atual da composição de madeira; não é uma verificação estrutural.",
 				"A regra de carga linear usa uma tabela exclusiva de alvenaria e, portanto, não é aplicável ao sistema de madeira.",

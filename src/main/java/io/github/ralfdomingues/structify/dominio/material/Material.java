@@ -23,7 +23,7 @@ public enum Material {
 	),
 	TABUA_E_MATA_JUNTA(
 		"TABUA_E_MATA_JUNTA",
-		"Parede de tábuas e mata-juntas",
+		"Vedação simplificada de madeira em duas faces",
 		"m²",
 		new BigDecimal("10.00"),
 		SistemaConstrutivo.TABUA_E_MATA_JUNTA

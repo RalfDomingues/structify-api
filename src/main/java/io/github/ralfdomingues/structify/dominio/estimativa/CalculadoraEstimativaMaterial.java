@@ -12,6 +12,7 @@ import java.util.List;
 public class CalculadoraEstimativaMaterial {
 
 	private static final BigDecimal ESPESSURA_ALVENARIA_CONTROLADA = new BigDecimal("0.09");
+	private static final BigDecimal LITROS_POR_METRO_CUBICO = new BigDecimal("1000");
 	private final ComposicaoMadeiraTradicional composicaoMadeira = new ComposicaoMadeiraTradicional();
 
 	public EstimativaMaterial estimar(Parede parede, Material material) {
@@ -43,6 +44,9 @@ public class CalculadoraEstimativaMaterial {
 		BigDecimal argamassa = areaLiquida
 			.multiply(composicao.argamassaPorMetroQuadrado())
 			.setScale(4, RoundingMode.HALF_UP);
+		BigDecimal argamassaLitros = argamassa
+			.multiply(LITROS_POR_METRO_CUBICO)
+			.stripTrailingZeros();
 		String referencia = "SINAPI " + composicao.codigoSinapi() + ", Caderno Alvenaria de vedação - Lote 1, p. " + composicao.paginaImpressa();
 
 		return new EstimativaMaterial(
@@ -61,9 +65,9 @@ public class CalculadoraEstimativaMaterial {
 				),
 				new EstimativaComponente(
 					"Argamassa de assentamento 1:2:8",
-					argamassa,
-					"m³",
-					"área líquida x " + composicao.argamassaPorMetroQuadrado().toPlainString() + " m³/m². Preparo em betoneira e junta média real de 10 mm. " + referencia
+					argamassaLitros,
+					"L",
+					argamassa.toPlainString() + " m³ totais = " + argamassaLitros.toPlainString() + " L; área líquida x " + composicao.argamassaPorMetroQuadrado().toPlainString() + " m³/m². Argamassa de assentamento 1:2:8 (cimento, cal e areia), preparada em betoneira, com junta média real de 10 mm; não é concreto e não utiliza pedra/brita. " + referencia
 				)
 			)
 		);

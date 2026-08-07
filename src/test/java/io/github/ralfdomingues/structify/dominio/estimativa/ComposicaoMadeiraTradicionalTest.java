@@ -20,9 +20,9 @@ class ComposicaoMadeiraTradicionalTest {
 
 		EstimativaMaterial estimativa = composicao.estimar(parede, List.of(), Material.TABUA_E_MATA_JUNTA);
 
-		assertThat(componente(estimativa, "Tábuas equivalentes de 22 cm").quantidade()).isEqualByComparingTo("1");
-		assertThat(componente(estimativa, "Esteios verticais").quantidade()).isEqualByComparingTo("6.60");
-		assertThat(componente(estimativa, "Mata-juntas de 6 cm").quantidade()).isEqualByComparingTo("0.00");
+		assertThat(componente(estimativa, "Tábuas equivalentes de 22 cm").quantidade()).isEqualByComparingTo("2");
+		assertThat(componente(estimativa, "Esteios verticais").quantidade()).isEqualByComparingTo("3");
+		assertThat(componente(estimativa, "Mata-juntas de 6 cm").quantidade()).isEqualByComparingTo("0");
 	}
 
 	@Test
@@ -36,9 +36,9 @@ class ComposicaoMadeiraTradicionalTest {
 
 		assertThat(estimativa.quantidade()).isEqualByComparingTo("0.0000");
 		assertThat(componente(estimativa, "Tábuas equivalentes de 22 cm").quantidade()).isEqualByComparingTo("0");
-		assertThat(componente(estimativa, "Mata-juntas de 6 cm").quantidade()).isEqualByComparingTo("0.00");
+		assertThat(componente(estimativa, "Mata-juntas de 6 cm").quantidade()).isEqualByComparingTo("0");
 		assertThat(componente(estimativa, "Caibros para enquadramento dos vãos").quantidade())
-			.isEqualByComparingTo("15.40");
+			.isEqualByComparingTo("6");
 	}
 
 	@Test
@@ -51,12 +51,13 @@ class ComposicaoMadeiraTradicionalTest {
 
 		EstimativaMaterial estimativa = composicao.estimar(parede, aberturas, Material.TABUA_E_MATA_JUNTA);
 
-		assertThat(estimativa.quantidade()).isEqualByComparingTo("8.7120");
-		assertThat(componente(estimativa, "Mata-juntas de 6 cm").quantidade()).isEqualByComparingTo("40.37");
+		assertThat(estimativa.quantidade()).isEqualByComparingTo("17.4240");
+		assertThat(componente(estimativa, "Tábuas equivalentes de 22 cm").quantidade()).isEqualByComparingTo("27");
+		assertThat(componente(estimativa, "Mata-juntas de 6 cm").quantidade()).isEqualByComparingTo("27");
 		assertThat(componente(estimativa, "Caibros para enquadramento dos vãos").quantidade())
-			.isEqualByComparingTo("15.18");
+			.isEqualByComparingTo("6");
 		assertThat(componente(estimativa, "Quadros inferior e superior").quantidade())
-			.isEqualByComparingTo("8.80");
+			.isEqualByComparingTo("3");
 	}
 
 	private EstimativaComponente componente(EstimativaMaterial estimativa, String nome) {
