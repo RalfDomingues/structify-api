@@ -56,7 +56,7 @@ A API abre em `http://localhost:8080`. O health check é `GET /api/health`.
 - A argamassa controlada usa traço 1:2:8, preparo em betoneira e junta média real de 10 mm.
 - Cada abertura deve caber nas dimensões da parede; como não há posicionamento livre, a soma das larguras considerando as quantidades deve caber no comprimento.
 - Resultados preliminares; não substituem projeto executivo ou verificação profissional.
-- A carga linear cobre apenas combinações registradas de alvenaria com 13 cm ou 23 cm.
+- A ação linear usa pesos por área da ABNT NBR 6120:2019 para espessuras discretas de alvenaria não estrutural. Correspondências exatas são preferidas; nos demais casos usa a referência mais próxima, limitando valores externos à menor ou maior espessura disponível e sem interpolar coeficientes.
 - Cada resultado técnico informa código, versão, aplicabilidade, interpretação, fonte histórica, referências atuais relacionadas e limitações. As referências atuais não validam automaticamente os coeficientes históricos.
 - Madeira representa a variante controlada de tábua e mata-junta do norte do Paraná, com tábuas de 22 cm e mata-juntas de 6 cm; não representa Light Wood Frame.
 - O espaçamento de 0,60 m entre esteios e a perda de 10% são hipóteses preliminares ainda sujeitas à validação técnica.

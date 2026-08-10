@@ -4,7 +4,6 @@ import io.github.ralfdomingues.structify.dominio.analisegeometrica.Parede;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.Abertura;
 import io.github.ralfdomingues.structify.dominio.material.Material;
 import io.github.ralfdomingues.structify.dominio.material.SistemaConstrutivo;
-import io.github.ralfdomingues.structify.dominio.analisegeometrica.AnaliseGeometricaInvalidaException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
@@ -23,7 +22,18 @@ public class CalculadoraEstimativaMaterial {
 	}
 
 	public EstimativaMaterial estimarMadeira(Parede parede, List<Abertura> aberturas, Material material) {
-		return composicaoMadeira.estimar(parede, aberturas, material);
+		EstimativaMaterial estimativa = composicaoMadeira.estimar(parede, aberturas, material);
+		if (parede.espessura().compareTo(material.espessuraNominalMetros()) == 0) {
+			return estimativa;
+		}
+
+		return new EstimativaMaterial(
+			estimativa.codigoMaterial(), estimativa.nomeMaterial(), estimativa.quantidade(), estimativa.unidade(),
+			estimativa.percentualPerda(), estimativa.memoriaCalculo(), estimativa.componentes(), true, "",
+			"A espessura informada altera o volume geométrico, mas não redimensiona a composição fixa de madeira. " +
+			"Os quantitativos continuam baseados na vedação nominal de " +
+			material.espessuraNominalMetros().multiply(new BigDecimal("100")).stripTrailingZeros().toPlainString() + " cm."
+		);
 	}
 
 	public EstimativaMaterial estimarAlvenaria(
@@ -32,12 +42,6 @@ public class CalculadoraEstimativaMaterial {
 		boolean comVaos,
 		Material material
 	) {
-		if (espessura.compareTo(ESPESSURA_ALVENARIA_CONTROLADA) != 0) {
-			throw new AnaliseGeometricaInvalidaException(
-				"A composição de alvenaria selecionada utiliza bloco de 9 cm. Informe espessura de 9 cm para receber os quantitativos SINAPI."
-			);
-		}
-
 		ComposicaoAlvenariaSinapi composicao = ComposicaoAlvenariaSinapi.selecionar(material, areaLiquida, comVaos);
 		BigDecimal blocosCalculados = areaLiquida.multiply(composicao.blocosPorMetroQuadrado());
 		BigDecimal blocosInteiros = blocosCalculados.setScale(0, RoundingMode.CEILING);
@@ -48,6 +52,11 @@ public class CalculadoraEstimativaMaterial {
 			.multiply(LITROS_POR_METRO_CUBICO)
 			.stripTrailingZeros();
 		String referencia = "SINAPI " + composicao.codigoSinapi() + ", Caderno Alvenaria de vedação - Lote 1, p. " + composicao.paginaImpressa();
+		boolean espessuraCompativel = espessura.compareTo(ESPESSURA_ALVENARIA_CONTROLADA) == 0;
+		String aviso = espessuraCompativel ? "" :
+			"Estimativa teórica para uma camada do produto selecionado, que possui 9 cm de espessura nominal. " +
+			"A espessura geométrica informada foi " + espessura.stripTrailingZeros().toPlainString() +
+			" m; o sistema não presume parede dupla, revestimento ou outro arranjo construtivo.";
 
 		return new EstimativaMaterial(
 			material.codigo(),
@@ -69,7 +78,10 @@ public class CalculadoraEstimativaMaterial {
 					"L",
 					argamassa.toPlainString() + " m³ totais = " + argamassaLitros.toPlainString() + " L; área líquida x " + composicao.argamassaPorMetroQuadrado().toPlainString() + " m³/m². Argamassa de assentamento 1:2:8 (cimento, cal e areia), preparada em betoneira, com junta média real de 10 mm; não é concreto e não utiliza pedra/brita. " + referencia
 				)
-			)
+			),
+			true,
+			"",
+			aviso
 		);
 	}
 

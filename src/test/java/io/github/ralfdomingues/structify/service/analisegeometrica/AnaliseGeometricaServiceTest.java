@@ -37,7 +37,8 @@ class AnaliseGeometricaServiceTest {
 		assertThat(resultado.estimativaMaterial().componentes().get(1).unidade()).isEqualTo("L");
 		assertThat(resultado.resultadosRegrasTecnicas()).singleElement().satisfies(regra -> {
 			assertThat(regra.codigoRegra()).isEqualTo("CARGA_LINEAR_PAREDE_001");
-			assertThat(regra.aplicavel()).isFalse();
+			assertThat(regra.aplicavel()).isTrue();
+			assertThat(regra.valor()).isEqualByComparingTo("2.10");
 		});
 	}
 
@@ -51,9 +52,30 @@ class AnaliseGeometricaServiceTest {
 		);
 
 		assertThat(resultado.resultadosRegrasTecnicas()).singleElement().satisfies(regra -> {
-			assertThat(regra.aplicavel()).isFalse();
-			assertThat(regra.valor()).isNull();
-			assertThat(regra.mensagem()).contains("13 cm ou 23 cm");
+			assertThat(regra.aplicavel()).isTrue();
+			assertThat(regra.nivel()).isEqualTo(NivelResultadoRegra.INFORMACAO);
+			assertThat(regra.valor()).isEqualByComparingTo("1.96");
+			assertThat(regra.mensagem()).contains("NBR 6120");
+		});
+	}
+
+	@Test
+	void deveCalcularEquivalenciaSinapiEAvisarDivergenciaDaEspessura() {
+		ResultadoAnaliseGeometrica resultado = analiseGeometricaService.analisar(
+			new BigDecimal("8.00"),
+			new BigDecimal("2.80"),
+			new BigDecimal("0.14"),
+			"BLOCO_CERAMICO"
+		);
+
+		assertThat(resultado.areaLiquida()).isEqualByComparingTo("22.40");
+		assertThat(resultado.volume()).isEqualByComparingTo("3.1360");
+		assertThat(resultado.estimativaMaterial().aplicavel()).isTrue();
+		assertThat(resultado.estimativaMaterial().quantidade()).isPositive();
+		assertThat(resultado.estimativaMaterial().aviso()).contains("uma camada", "9 cm", "0.14 m");
+		assertThat(resultado.resultadosRegrasTecnicas()).singleElement().satisfies(regra -> {
+			assertThat(regra.aplicavel()).isTrue();
+			assertThat(regra.valor()).isEqualByComparingTo("3.08");
 		});
 	}
 
@@ -128,7 +150,22 @@ class AnaliseGeometricaServiceTest {
 			assertThat(componente.componente()).isEqualTo("Caibros para enquadramento dos vãos");
 			assertThat(componente.quantidade()).isEqualByComparingTo("2");
 		});
-		assertThat(resultado.resultadosRegrasTecnicas().getFirst().codigoRegra()).isEqualTo("ESCOPO_MADEIRA_001");
-		assertThat(resultado.resultadosRegrasTecnicas().getFirst().nivel()).isEqualTo(NivelResultadoRegra.ATENCAO);
+		assertThat(resultado.resultadosRegrasTecnicas().getFirst().codigoRegra()).isEqualTo("CARGA_LINEAR_MADEIRA_001");
+		assertThat(resultado.resultadosRegrasTecnicas().getFirst().nivel()).isEqualTo(NivelResultadoRegra.INFORMACAO);
+		assertThat(resultado.resultadosRegrasTecnicas().getFirst().aplicavel()).isTrue();
+		assertThat(resultado.resultadosRegrasTecnicas().getFirst().valor()).isEqualByComparingTo("1.57");
+	}
+
+	@Test
+	void deveExplicarQueEspessuraLivreNaoRedimensionaComposicaoDeMadeira() {
+		ResultadoAnaliseGeometrica resultado = analiseGeometricaService.analisar(
+			new BigDecimal("8.00"), new BigDecimal("2.80"), new BigDecimal("0.20"),
+			"TABUA_E_MATA_JUNTA", List.of()
+		);
+
+		assertThat(resultado.estimativaMaterial().aplicavel()).isTrue();
+		assertThat(resultado.estimativaMaterial().componentes()).isNotEmpty();
+		assertThat(resultado.estimativaMaterial().aviso())
+			.contains("volume geométrico", "não redimensiona", "10 cm");
 	}
 }

@@ -1,9 +1,7 @@
 package io.github.ralfdomingues.structify.dominio.estimativa;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import io.github.ralfdomingues.structify.dominio.analisegeometrica.AnaliseGeometricaInvalidaException;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.Parede;
 import io.github.ralfdomingues.structify.dominio.material.Material;
 import java.math.BigDecimal;
@@ -85,14 +83,17 @@ class CalculadoraEstimativaMaterialTest {
 	}
 
 	@Test
-	void deveRejeitarEspessuraIncompativelComBlocoControlado() {
-		assertThatThrownBy(() -> calculadora.estimarAlvenaria(
+	void deveCalcularEquivalenciaDoProdutoSemOcultarQuantitativoPorDivergenciaDeEspessura() {
+		EstimativaMaterial estimativa = calculadora.estimarAlvenaria(
 			new BigDecimal("12.00"),
 			new BigDecimal("0.13"),
 			false,
 			Material.BLOCO_CERAMICO
-		))
-			.isInstanceOf(AnaliseGeometricaInvalidaException.class)
-			.hasMessageContaining("bloco de 9 cm");
+		);
+
+		assertThat(estimativa.aplicavel()).isTrue();
+		assertThat(estimativa.quantidade()).isEqualByComparingTo("336");
+		assertThat(estimativa.componentes()).hasSize(2);
+		assertThat(estimativa.aviso()).contains("Estimativa teórica", "9 cm", "0.13 m", "não presume parede dupla");
 	}
 }

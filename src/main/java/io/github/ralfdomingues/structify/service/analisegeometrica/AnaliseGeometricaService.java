@@ -64,7 +64,7 @@ public class AnaliseGeometricaService {
 			areaLiquida,
 			"área total de aberturas = largura x altura x quantidade; área líquida = área bruta - área total de aberturas",
 			estimativaMaterial,
-			List.of(regraCargaLinearParede.avaliar(parede, material))
+			List.of(regraCargaLinearParede.avaliar(parede, material, aberturas))
 		);
 	}
 }

@@ -7,6 +7,7 @@ public record MaterialResponse(
 	String nome,
 	String sistemaConstrutivo,
 	String unidadeEstimativa,
-	BigDecimal percentualPerda
+	BigDecimal percentualPerda,
+	BigDecimal espessuraNominalMetros
 ) {
 }

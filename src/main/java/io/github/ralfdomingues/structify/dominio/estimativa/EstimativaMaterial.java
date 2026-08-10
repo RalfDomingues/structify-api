@@ -10,8 +10,23 @@ public record EstimativaMaterial(
 	String unidade,
 	BigDecimal percentualPerda,
 	String memoriaCalculo,
-	List<EstimativaComponente> componentes
+	List<EstimativaComponente> componentes,
+	boolean aplicavel,
+	String motivoNaoAplicabilidade,
+	String aviso
 ) {
+	public EstimativaMaterial(
+		String codigoMaterial,
+		String nomeMaterial,
+		BigDecimal quantidade,
+		String unidade,
+		BigDecimal percentualPerda,
+		String memoriaCalculo,
+		List<EstimativaComponente> componentes
+	) {
+		this(codigoMaterial, nomeMaterial, quantidade, unidade, percentualPerda, memoriaCalculo, componentes, true, "", "");
+	}
+
 	public EstimativaMaterial(
 		String codigoMaterial,
 		String nomeMaterial,
@@ -20,6 +35,6 @@ public record EstimativaMaterial(
 		BigDecimal percentualPerda,
 		String memoriaCalculo
 	) {
-		this(codigoMaterial, nomeMaterial, quantidade, unidade, percentualPerda, memoriaCalculo, List.of());
+		this(codigoMaterial, nomeMaterial, quantidade, unidade, percentualPerda, memoriaCalculo, List.of(), true, "", "");
 	}
 }
