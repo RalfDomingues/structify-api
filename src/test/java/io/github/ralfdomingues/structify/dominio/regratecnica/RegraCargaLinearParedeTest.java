@@ -3,106 +3,148 @@ package io.github.ralfdomingues.structify.dominio.regratecnica;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.Parede;
+import io.github.ralfdomingues.structify.dominio.analisegeometrica.Abertura;
+import io.github.ralfdomingues.structify.dominio.analisegeometrica.TipoAbertura;
 import io.github.ralfdomingues.structify.dominio.material.Material;
 import java.math.BigDecimal;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class RegraCargaLinearParedeTest {
-
 	private final RegraCargaLinearParede regra = new RegraCargaLinearParede();
 
 	@Test
-	void deveReproduzirExemploNumericoDaFonteParaTijoloFurado() {
-		Parede parede = new Parede(
-			new BigDecimal("4.00"),
-			new BigDecimal("2.80"),
-			new BigDecimal("0.13")
-		);
-
-		ResultadoRegraTecnica resultado = regra.avaliar(parede, Material.BLOCO_CERAMICO);
-
+	void deveCalcularBlocoCeramicoDeNoveCentimetrosPelaNbr6120() {
+		ResultadoRegraTecnica resultado = regra.avaliar(
+			new Parede(new BigDecimal("4.00"), new BigDecimal("2.80"), new BigDecimal("0.09")), Material.BLOCO_CERAMICO);
 		assertThat(resultado.aplicavel()).isTrue();
 		assertThat(resultado.nivel()).isEqualTo(NivelResultadoRegra.INFORMACAO);
-		assertThat(resultado.valor()).isEqualByComparingTo("616.00");
-		assertThat(resultado.unidade()).isEqualTo("kgf/m");
-		assertThat(resultado.fonte()).contains("p. 31", "Tabela 8");
-		assertThat(resultado.versao()).isEqualTo("1.0.0");
+		assertThat(resultado.valor()).isEqualByComparingTo("1.96");
+		assertThat(resultado.unidade()).isEqualTo("kN/m");
+		assertThat(resultado.fonte()).contains("NBR 6120:2019", "Tabela 2", "p. 11");
+		assertThat(resultado.versao()).isEqualTo("2.2.0");
 		assertThat(resultado.interpretacao()).contains("ação permanente linear", "não é", "dimensionamento");
-		assertThat(resultado.motivoAplicabilidade()).contains("coeficiente explícito");
-		assertThat(resultado.referenciaAtualRelacionada()).contains("NBR 6120:2019", "NBR 6118:2023", "não substituem");
+		assertThat(resultado.motivoAplicabilidade()).contains("peso por área explícito");
+		assertThat(resultado.referenciaAtualRelacionada()).contains("Melo (2013)", "Errata 1:2019");
 	}
 
 	@Test
 	void deveCalcularCargaDeBlocoDeConcretoComValorDaTabela() {
-		Parede parede = new Parede(
-			new BigDecimal("5.00"),
-			new BigDecimal("3.00"),
-			new BigDecimal("0.23")
+		ResultadoRegraTecnica resultado = regra.avaliar(
+			new Parede(new BigDecimal("5.00"), new BigDecimal("3.00"), new BigDecimal("0.09")), Material.BLOCO_CONCRETO);
+		assertThat(resultado.valor()).isEqualByComparingTo("3.30");
+	}
+
+	@Test
+	void deveCalcularAcaoLinearMediaDaFachadaDeMadeiraPelosComponentesInstalados() {
+		Parede parede = new Parede(new BigDecimal("8.00"), new BigDecimal("2.80"), new BigDecimal("0.20"));
+		List<Abertura> aberturas = List.of(
+			new Abertura(TipoAbertura.PORTA, new BigDecimal("0.90"), new BigDecimal("2.10"), 1),
+			new Abertura(TipoAbertura.JANELA, new BigDecimal("1.20"), new BigDecimal("1.20"), 2)
 		);
 
-		ResultadoRegraTecnica resultado = regra.avaliar(parede, Material.BLOCO_CONCRETO);
+		ResultadoRegraTecnica resultado = regra.avaliar(parede, Material.TABUA_E_MATA_JUNTA, aberturas);
 
-		assertThat(resultado.valor()).isEqualByComparingTo("1050.00");
+		assertThat(resultado.codigoRegra()).isEqualTo("CARGA_LINEAR_MADEIRA_001");
+		assertThat(resultado.aplicavel()).isTrue();
+		assertThat(resultado.valor()).isEqualByComparingTo("1.41");
+		assertThat(resultado.unidade()).isEqualTo("kN/m");
+		assertThat(resultado.memoriaCalculo()).contains("V total instalado", "7,65 kN/m³", "perda de compra");
+		assertThat(resultado.fonte()).contains("NBR 6120:2019", "Zani (2013)", "LPF/SFB");
+		assertThat(resultado.limitacoes()).contains("concentrações nos esteios", "não de resistência");
 	}
 
 	@Test
 	void deveManterCargaLinearProporcionalAAltura() {
 		ResultadoRegraTecnica resultadoDoisMetros = regra.avaliar(
-			new Parede(new BigDecimal("4"), new BigDecimal("2"), new BigDecimal("0.13")),
-			Material.BLOCO_CERAMICO
-		);
+			new Parede(new BigDecimal("4"), new BigDecimal("2"), new BigDecimal("0.09")), Material.BLOCO_CERAMICO);
 		ResultadoRegraTecnica resultadoQuatroMetros = regra.avaliar(
-			new Parede(new BigDecimal("4"), new BigDecimal("4"), new BigDecimal("0.13")),
-			Material.BLOCO_CERAMICO
-		);
-
+			new Parede(new BigDecimal("4"), new BigDecimal("4"), new BigDecimal("0.09")), Material.BLOCO_CERAMICO);
 		assertThat(resultadoQuatroMetros.valor())
 			.isEqualByComparingTo(resultadoDoisMetros.valor().multiply(new BigDecimal("2")));
 	}
 
 	@Test
-	void deveGerarAlertaSemExtrapolarEspessuraNaoCoberta() {
-		Parede parede = new Parede(
-			new BigDecimal("4.00"),
-			new BigDecimal("2.80"),
-			new BigDecimal("0.15")
-		);
+	void deveSelecionarReferenciaMaisProximaMesmoQuandoDiferencaSuperaUmCentimetro() {
+		ResultadoRegraTecnica resultado = regra.avaliar(
+			new Parede(new BigDecimal("4.00"), new BigDecimal("2.80"), new BigDecimal("0.16")), Material.BLOCO_CERAMICO);
+		assertThat(resultado.aplicavel()).isTrue();
+		assertThat(resultado.nivel()).isEqualTo(NivelResultadoRegra.ATENCAO);
+		assertThat(resultado.valor()).isEqualByComparingTo("3.08");
+		assertThat(resultado.memoriaCalculo()).contains("16 cm", "14 cm", "diferença = 2 cm");
+	}
 
-		ResultadoRegraTecnica resultado = regra.avaliar(parede, Material.BLOCO_CERAMICO);
+	@Test
+	void deveUsarDezenoveCentimetrosComoReferenciaParaParedeDeConcretoDeVinte() {
+		ResultadoRegraTecnica resultado = regra.avaliar(
+			new Parede(new BigDecimal("8.00"), new BigDecimal("2.80"), new BigDecimal("0.20")), Material.BLOCO_CONCRETO);
 
-		assertThat(resultado.aplicavel()).isFalse();
-		assertThat(resultado.nivel()).isEqualTo(NivelResultadoRegra.ALERTA);
-		assertThat(resultado.valor()).isNull();
-		assertThat(resultado.mensagem()).contains("13 cm", "23 cm");
-		assertThat(resultado.interpretacao()).contains("não consta", "tabela histórica");
-		assertThat(resultado.motivoAplicabilidade()).contains("não corresponde exatamente");
+		assertThat(resultado.aplicavel()).isTrue();
+		assertThat(resultado.nivel()).isEqualTo(NivelResultadoRegra.ATENCAO);
+		assertThat(resultado.valor()).isEqualByComparingTo("5.04");
+		assertThat(resultado.mensagem()).contains("aproximada", "mais próxima");
+		assertThat(resultado.memoriaCalculo()).contains("20 cm", "19 cm", "diferença = 1 cm");
+		assertThat(resultado.motivoAplicabilidade()).contains("20 cm", "19 cm", "limite correspondente");
+	}
+
+	@Test
+	void deveFixarDezenoveCentimetrosAcimaDoMaiorValorPublicado() {
+		ResultadoRegraTecnica resultado = regra.avaliar(
+			new Parede(new BigDecimal("8.00"), new BigDecimal("2.80"), new BigDecimal("0.50")), Material.BLOCO_CONCRETO);
+
+		assertThat(resultado.aplicavel()).isTrue();
+		assertThat(resultado.valor()).isEqualByComparingTo("5.04");
+		assertThat(resultado.memoriaCalculo()).contains("50 cm", "19 cm", "diferença = 31 cm");
+	}
+
+	@Test
+	void deveFixarSeisVirgulaCincoNoConcretoAbaixoDoMenorValorPublicado() {
+		ResultadoRegraTecnica resultado = regra.avaliar(
+			new Parede(new BigDecimal("8.00"), new BigDecimal("2.80"), new BigDecimal("0.04")), Material.BLOCO_CONCRETO);
+
+		assertThat(resultado.aplicavel()).isTrue();
+		assertThat(resultado.valor()).isEqualByComparingTo("2.80");
+		assertThat(resultado.memoriaCalculo()).contains("4 cm", "6,5 cm", "diferença = 2,5 cm");
+	}
+
+	@ParameterizedTest
+	@org.junit.jupiter.params.provider.CsvSource(value = {
+		"0.07; 6,5 cm", "0.085; 9 cm", "0.12; 11,5 cm", "0.138; 14 cm", "0.30; 19 cm"
+	}, delimiter = ';')
+	void deveSelecionarReferenciaMaisProximaNoConcreto(String espessura, String referenciaEsperada) {
+		ResultadoRegraTecnica resultado = regra.avaliar(
+			new Parede(new BigDecimal("4"), new BigDecimal("2.8"), new BigDecimal(espessura)), Material.BLOCO_CONCRETO);
+
+		assertThat(resultado.aplicavel()).isTrue();
+		assertThat(resultado.memoriaCalculo()).contains("espessura de referência = " + referenciaEsperada);
+	}
+
+	@Test
+	void deveUsarQuatorzeCentimetrosComoReferenciaParaParedeCeramicaDeTrezeVirgulaOito() {
+		ResultadoRegraTecnica resultado = regra.avaliar(
+			new Parede(new BigDecimal("8.00"), new BigDecimal("2.80"), new BigDecimal("0.138")), Material.BLOCO_CERAMICO);
+
+		assertThat(resultado.aplicavel()).isTrue();
+		assertThat(resultado.nivel()).isEqualTo(NivelResultadoRegra.ATENCAO);
+		assertThat(resultado.valor()).isEqualByComparingTo("3.08");
+		assertThat(resultado.memoriaCalculo()).contains("13,8 cm", "14 cm", "diferença = 0,2 cm");
 	}
 
 	@Test
 	void deveAceitarEspessuraEquivalenteComEscalaDiferente() {
-		Parede parede = new Parede(
-			new BigDecimal("4.00"),
-			new BigDecimal("3.00"),
-			new BigDecimal("0.1300")
-		);
-
-		assertThat(regra.avaliar(parede, Material.BLOCO_CERAMICO).aplicavel()).isTrue();
+		ResultadoRegraTecnica resultado = regra.avaliar(
+			new Parede(new BigDecimal("4.00"), new BigDecimal("3.00"), new BigDecimal("0.0900")), Material.BLOCO_CERAMICO);
+		assertThat(resultado.aplicavel()).isTrue();
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"0.1299", "0.1301", "0.2299", "0.2301"})
-	void deveRejeitarValoresImediatamenteForaDasEspessurasPublicadas(String espessura) {
-		Parede parede = new Parede(
-			new BigDecimal("4.00"),
-			new BigDecimal("3.00"),
-			new BigDecimal(espessura)
-		);
-
-		ResultadoRegraTecnica resultado = regra.avaliar(parede, Material.BLOCO_CERAMICO);
-
-		assertThat(resultado.aplicavel()).isFalse();
-		assertThat(resultado.nivel()).isEqualTo(NivelResultadoRegra.ALERTA);
+	@ValueSource(strings = {"0.0899", "0.0901", "0.1399", "0.1401"})
+	void deveAproximarValoresImediatamenteForaDasEspessurasPublicadas(String espessura) {
+		ResultadoRegraTecnica resultado = regra.avaliar(
+			new Parede(new BigDecimal("4.00"), new BigDecimal("3.00"), new BigDecimal(espessura)), Material.BLOCO_CERAMICO);
+		assertThat(resultado.aplicavel()).isTrue();
+		assertThat(resultado.nivel()).isEqualTo(NivelResultadoRegra.ATENCAO);
 	}
 }

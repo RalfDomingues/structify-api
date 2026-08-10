@@ -109,16 +109,16 @@ class AnaliseGeometricaControllerTest {
 			),
 			List.of(new ResultadoRegraTecnica(
 				"CARGA_LINEAR_PAREDE_001",
-				"Carga linear preliminar da parede sobre viga",
+				"Ação linear preliminar da parede sobre eventual viga",
 				NivelResultadoRegra.INFORMACAO,
 				true,
 				"Carga linear preliminar calculada.",
-				new BigDecimal("616.00"),
-				"kgf/m",
-				"q_PAR = q_p x H_p = 220 kgf/m2 x 2.80 m",
-				"Melo (2013), cap. 3, p. 31, Equação 13 e Tabela 8",
+				new BigDecimal("1.96"),
+				"kN/m",
+				"q_PAR = q_p x H_p = 0.7 kN/m² x 2.80 m",
+				"ABNT NBR 6120:2019, Tabela 2 — Alvenarias, p. 11",
 				"Não dimensiona a viga.",
-				"1.0.0",
+				"2.0.0",
 				"Interpretação preliminar.",
 				"Combinação coberta pela fonte.",
 				"ABNT NBR 6120:2019 e ABNT NBR 6118:2023."
@@ -139,10 +139,10 @@ class AnaliseGeometricaControllerTest {
 			.andExpect(jsonPath("$.resultadosRegrasTecnicas[0].codigoRegra").value("CARGA_LINEAR_PAREDE_001"))
 			.andExpect(jsonPath("$.resultadosRegrasTecnicas[0].nivel").value("INFORMACAO"))
 			.andExpect(jsonPath("$.resultadosRegrasTecnicas[0].aplicavel").value(true))
-			.andExpect(jsonPath("$.resultadosRegrasTecnicas[0].valor").value(616.00))
-			.andExpect(jsonPath("$.resultadosRegrasTecnicas[0].unidade").value("kgf/m"))
-			.andExpect(jsonPath("$.resultadosRegrasTecnicas[0].fonte").value("Melo (2013), cap. 3, p. 31, Equação 13 e Tabela 8"))
-			.andExpect(jsonPath("$.resultadosRegrasTecnicas[0].versao").value("1.0.0"))
+			.andExpect(jsonPath("$.resultadosRegrasTecnicas[0].valor").value(1.96))
+			.andExpect(jsonPath("$.resultadosRegrasTecnicas[0].unidade").value("kN/m"))
+			.andExpect(jsonPath("$.resultadosRegrasTecnicas[0].fonte").value("ABNT NBR 6120:2019, Tabela 2 — Alvenarias, p. 11"))
+			.andExpect(jsonPath("$.resultadosRegrasTecnicas[0].versao").value("2.0.0"))
 			.andExpect(jsonPath("$.resultadosRegrasTecnicas[0].interpretacao").value("Interpretação preliminar."))
 			.andExpect(jsonPath("$.resultadosRegrasTecnicas[0].motivoAplicabilidade").value("Combinação coberta pela fonte."));
 	}

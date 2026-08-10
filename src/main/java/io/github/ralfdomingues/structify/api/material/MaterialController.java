@@ -31,7 +31,8 @@ public class MaterialController {
 			material.nome(),
 			material.sistemaConstrutivo().name(),
 			material.unidadeEstimativa(),
-			material.percentualPerda()
+			material.percentualPerda(),
+			material.espessuraNominalMetros()
 		);
 	}
 }

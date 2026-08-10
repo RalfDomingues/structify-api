@@ -36,6 +36,8 @@ class MaterialControllerTest {
 			.andExpect(jsonPath("$[2].codigo").value("TABUA_E_MATA_JUNTA"))
 			.andExpect(jsonPath("$[2].sistemaConstrutivo").value("TABUA_E_MATA_JUNTA"))
 			.andExpect(jsonPath("$[0].percentualPerda").value(0))
+			.andExpect(jsonPath("$[0].espessuraNominalMetros").value(0.09))
+			.andExpect(jsonPath("$[2].espessuraNominalMetros").value(0.10))
 			.andExpect(jsonPath("$[1].codigo").value("BLOCO_CONCRETO"));
 	}
 }

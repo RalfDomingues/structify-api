@@ -12,6 +12,7 @@ public enum Material {
 		"Bloco cerâmico 9 x 19 x 19 cm",
 		"un",
 		BigDecimal.ZERO,
+		new BigDecimal("0.09"),
 		SistemaConstrutivo.ALVENARIA
 	),
 	BLOCO_CONCRETO(
@@ -19,13 +20,15 @@ public enum Material {
 		"Bloco de concreto 9 x 19 x 39 cm",
 		"un",
 		BigDecimal.ZERO,
+		new BigDecimal("0.09"),
 		SistemaConstrutivo.ALVENARIA
 	),
 	TABUA_E_MATA_JUNTA(
 		"TABUA_E_MATA_JUNTA",
-		"Parede de tábuas e mata-juntas",
+		"Vedação simplificada de madeira em duas faces",
 		"m²",
 		new BigDecimal("10.00"),
+		new BigDecimal("0.10"),
 		SistemaConstrutivo.TABUA_E_MATA_JUNTA
 	);
 
@@ -33,6 +36,7 @@ public enum Material {
 	private final String nome;
 	private final String unidadeEstimativa;
 	private final BigDecimal percentualPerda;
+	private final BigDecimal espessuraNominalMetros;
 	private final SistemaConstrutivo sistemaConstrutivo;
 
 	Material(
@@ -40,12 +44,14 @@ public enum Material {
 		String nome,
 		String unidadeEstimativa,
 		BigDecimal percentualPerda,
+		BigDecimal espessuraNominalMetros,
 		SistemaConstrutivo sistemaConstrutivo
 	) {
 		this.codigo = codigo;
 		this.nome = nome;
 		this.unidadeEstimativa = unidadeEstimativa;
 		this.percentualPerda = percentualPerda;
+		this.espessuraNominalMetros = espessuraNominalMetros;
 		this.sistemaConstrutivo = sistemaConstrutivo;
 	}
 
@@ -74,6 +80,10 @@ public enum Material {
 
 	public BigDecimal percentualPerda() {
 		return percentualPerda;
+	}
+
+	public BigDecimal espessuraNominalMetros() {
+		return espessuraNominalMetros;
 	}
 
 	public SistemaConstrutivo sistemaConstrutivo() {
