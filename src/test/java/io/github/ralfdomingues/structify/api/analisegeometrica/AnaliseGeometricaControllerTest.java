@@ -16,6 +16,8 @@ import io.github.ralfdomingues.structify.dominio.material.MaterialNaoEncontradoE
 import io.github.ralfdomingues.structify.dominio.regratecnica.NivelResultadoRegra;
 import io.github.ralfdomingues.structify.dominio.regratecnica.ResultadoRegraTecnica;
 import io.github.ralfdomingues.structify.service.analisegeometrica.AnaliseGeometricaService;
+import io.github.ralfdomingues.structify.dominio.viga.EntradaViga;
+import io.github.ralfdomingues.structify.dominio.viga.ResultadoViga;
 import java.math.BigDecimal;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -33,6 +35,38 @@ class AnaliseGeometricaControllerTest {
 
 	@MockitoBean
 	private AnaliseGeometricaService analiseGeometricaService;
+
+	@Test
+	void deveReceberEDevolverPreDimensionamentoDaViga() throws Exception {
+		EntradaViga entrada = new EntradaViga(new BigDecimal("4.00"), new BigDecimal("0.12"),
+			new BigDecimal("25"), null, null, null);
+		ResultadoViga viga = new ResultadoViga(
+			"VIGA-GEO-001", "VIGA-CARGA-001", new BigDecimal("4.00"), new BigDecimal("0.12"),
+			new BigDecimal("0.40"), new BigDecimal("0.40"), new BigDecimal("25"), List.of(),
+			new BigDecimal("3.16"), new BigDecimal("6.32"), new BigDecimal("6.32"),
+			new BigDecimal("6.32"), new BigDecimal("6.32"), "NAO_VERIFICADO", "memória", "fontes", "limitações"
+		);
+		when(analiseGeometricaService.analisar(
+			eq(new BigDecimal("4.00")), eq(new BigDecimal("2.80")), eq(new BigDecimal("0.09")),
+			eq("BLOCO_CERAMICO"), eq(List.of()), eq(entrada)
+		)).thenReturn(new ResultadoAnaliseGeometrica(
+			new BigDecimal("11.2"), new BigDecimal("1.008"), new BigDecimal("11.2"),
+			BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, new BigDecimal("11.2"), "memória",
+			new EstimativaMaterial("BLOCO_CERAMICO", "Bloco cerâmico", BigDecimal.ONE, "un", BigDecimal.ZERO, "memória"),
+			List.of(), viga
+		));
+
+		mockMvc.perform(post("/api/analises-geometricas")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"comprimento":4.00,"altura":2.80,"espessura":0.09,"codigoMaterial":"BLOCO_CERAMICO",
+					 "viga":{"vao":4.00,"largura":0.12,"fck":25}}
+					"""))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.resultadoViga.codigoRegraGeometrica").value("VIGA-GEO-001"))
+			.andExpect(jsonPath("$.resultadoViga.alturaAdotada").value(0.40))
+			.andExpect(jsonPath("$.resultadoViga.estadoVerificacaoEstrutural").value("NAO_VERIFICADO"));
+	}
 
 	@Test
 	void deveRetornarAnaliseGeometricaQuandoRequestForValido() throws Exception {

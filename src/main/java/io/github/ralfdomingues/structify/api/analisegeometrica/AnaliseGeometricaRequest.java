@@ -22,7 +22,10 @@ public record AnaliseGeometricaRequest(
 	@NotBlank(message = "material é obrigatório")
 	String codigoMaterial,
 
-	List<@jakarta.validation.Valid AberturaRequest> aberturas
+	List<@jakarta.validation.Valid AberturaRequest> aberturas,
+
+	@jakarta.validation.Valid
+	VigaRequest viga
 ) {
 
 	public List<AberturaRequest> aberturasNormalizadas() {

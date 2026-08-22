@@ -27,7 +27,7 @@ public enum Material {
 		"TABUA_E_MATA_JUNTA",
 		"Vedação simplificada de madeira em duas faces",
 		"m²",
-		new BigDecimal("10.00"),
+		BigDecimal.ZERO,
 		new BigDecimal("0.10"),
 		SistemaConstrutivo.TABUA_E_MATA_JUNTA
 	);

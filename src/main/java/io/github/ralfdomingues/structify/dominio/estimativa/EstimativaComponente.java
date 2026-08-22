@@ -6,6 +6,10 @@ public record EstimativaComponente(
 	String componente,
 	BigDecimal quantidade,
 	String unidade,
-	String memoriaCalculo
+	String memoriaCalculo,
+	String metodoPerda,
+	BigDecimal percentualPerda,
+	String fontePerda,
+	String incidenciaPerda
 ) {
 }
