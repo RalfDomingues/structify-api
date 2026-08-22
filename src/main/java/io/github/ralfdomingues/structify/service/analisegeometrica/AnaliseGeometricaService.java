@@ -11,6 +11,9 @@ import io.github.ralfdomingues.structify.dominio.material.MaterialNaoEncontradoE
 import io.github.ralfdomingues.structify.dominio.regratecnica.RegraCargaLinearParede;
 import java.math.BigDecimal;
 import java.util.List;
+import io.github.ralfdomingues.structify.dominio.viga.CalculadoraVigaBiapoiada;
+import io.github.ralfdomingues.structify.dominio.viga.EntradaViga;
+import io.github.ralfdomingues.structify.dominio.viga.ResultadoViga;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -18,6 +21,7 @@ public class AnaliseGeometricaService {
 
 	private final CalculadoraEstimativaMaterial calculadoraEstimativaMaterial = new CalculadoraEstimativaMaterial();
 	private final RegraCargaLinearParede regraCargaLinearParede = new RegraCargaLinearParede();
+	private final CalculadoraVigaBiapoiada calculadoraViga = new CalculadoraVigaBiapoiada();
 
 	public ResultadoAnaliseGeometrica analisar(
 		BigDecimal comprimento,
@@ -34,6 +38,13 @@ public class AnaliseGeometricaService {
 		BigDecimal espessura,
 		String codigoMaterial,
 		List<Abertura> aberturas
+	) {
+		return analisar(comprimento, altura, espessura, codigoMaterial, aberturas, null);
+	}
+
+	public ResultadoAnaliseGeometrica analisar(
+		BigDecimal comprimento, BigDecimal altura, BigDecimal espessura, String codigoMaterial,
+		List<Abertura> aberturas, EntradaViga entradaViga
 	) {
 		Parede parede = new Parede(comprimento, altura, espessura);
 		parede.validarEncaixeAberturas(aberturas);
@@ -54,6 +65,12 @@ public class AnaliseGeometricaService {
 			? calculadoraEstimativaMaterial.estimarMadeira(parede, aberturas, material)
 			: calculadoraEstimativaMaterial.estimarAlvenaria(areaLiquida, espessura, !aberturas.isEmpty(), material);
 
+		List<io.github.ralfdomingues.structify.dominio.regratecnica.ResultadoRegraTecnica> resultadosRegras =
+			List.of(regraCargaLinearParede.avaliar(parede, material, aberturas));
+		ResultadoViga resultadoViga = entradaViga == null || resultadosRegras.getFirst().valor() == null
+			? null
+			: calculadoraViga.calcular(entradaViga, resultadosRegras.getFirst().valor());
+
 		return new ResultadoAnaliseGeometrica(
 			areaBruta,
 			volumeLiquido,
@@ -64,7 +81,8 @@ public class AnaliseGeometricaService {
 			areaLiquida,
 			"área total de aberturas = largura x altura x quantidade; área líquida = área bruta - área total de aberturas",
 			estimativaMaterial,
-			List.of(regraCargaLinearParede.avaliar(parede, material, aberturas))
+			resultadosRegras,
+			resultadoViga
 		);
 	}
 }

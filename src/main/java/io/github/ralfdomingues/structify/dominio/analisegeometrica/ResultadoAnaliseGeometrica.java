@@ -4,6 +4,7 @@ import io.github.ralfdomingues.structify.dominio.estimativa.EstimativaMaterial;
 import io.github.ralfdomingues.structify.dominio.regratecnica.ResultadoRegraTecnica;
 import java.math.BigDecimal;
 import java.util.List;
+import io.github.ralfdomingues.structify.dominio.viga.ResultadoViga;
 
 public record ResultadoAnaliseGeometrica(
 	BigDecimal area,
@@ -15,8 +16,19 @@ public record ResultadoAnaliseGeometrica(
 	BigDecimal areaLiquida,
 	String memoriaCalculoAberturas,
 	EstimativaMaterial estimativaMaterial,
-	List<ResultadoRegraTecnica> resultadosRegrasTecnicas
+	List<ResultadoRegraTecnica> resultadosRegrasTecnicas,
+	ResultadoViga resultadoViga
 ) {
+	public ResultadoAnaliseGeometrica(
+		BigDecimal area, BigDecimal volume, BigDecimal areaBruta, BigDecimal areaPortas,
+		BigDecimal areaJanelas, BigDecimal areaAberturas, BigDecimal areaLiquida,
+		String memoriaCalculoAberturas, EstimativaMaterial estimativaMaterial,
+		List<ResultadoRegraTecnica> resultadosRegrasTecnicas
+	) {
+		this(area, volume, areaBruta, areaPortas, areaJanelas, areaAberturas, areaLiquida,
+			memoriaCalculoAberturas, estimativaMaterial, resultadosRegrasTecnicas, null);
+	}
+
 	public ResultadoAnaliseGeometrica(
 		BigDecimal area,
 		BigDecimal volume,
@@ -38,7 +50,8 @@ public record ResultadoAnaliseGeometrica(
 			areaLiquida,
 			memoriaCalculoAberturas,
 			estimativaMaterial,
-			List.of()
+			List.of(),
+			null
 		);
 	}
 }

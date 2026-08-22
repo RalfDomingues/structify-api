@@ -139,21 +139,22 @@ class AnaliseGeometricaServiceTest {
 		);
 
 		assertThat(resultado.areaLiquida()).isEqualByComparingTo("10.0000");
-		assertThat(resultado.estimativaMaterial().quantidade()).isEqualByComparingTo("22.0000");
+		assertThat(resultado.estimativaMaterial().quantidade()).isEqualByComparingTo("10.0000");
 		assertThat(resultado.estimativaMaterial().componentes()).hasSize(6);
 		assertThat(resultado.estimativaMaterial().componentes()).anySatisfy(componente -> {
 			assertThat(componente.componente()).isEqualTo("Mata-juntas de 6 cm");
-			assertThat(componente.quantidade()).isEqualByComparingTo("34");
-			assertThat(componente.memoriaCalculo()).contains("101.20 m lineares / 3.00 m por peça");
+			assertThat(componente.quantidade()).isEqualByComparingTo("31");
+			assertThat(componente.memoriaCalculo()).contains("92.00 m lineares / 3.00 m por peça");
 		});
 		assertThat(resultado.estimativaMaterial().componentes()).anySatisfy(componente -> {
 			assertThat(componente.componente()).isEqualTo("Caibros para enquadramento dos vãos");
 			assertThat(componente.quantidade()).isEqualByComparingTo("2");
 		});
-		assertThat(resultado.resultadosRegrasTecnicas().getFirst().codigoRegra()).isEqualTo("CARGA_LINEAR_MADEIRA_001");
-		assertThat(resultado.resultadosRegrasTecnicas().getFirst().nivel()).isEqualTo(NivelResultadoRegra.INFORMACAO);
-		assertThat(resultado.resultadosRegrasTecnicas().getFirst().aplicavel()).isTrue();
-		assertThat(resultado.resultadosRegrasTecnicas().getFirst().valor()).isEqualByComparingTo("1.57");
+		assertThat(resultado.resultadosRegrasTecnicas()).singleElement().satisfies(regra -> {
+			assertThat(regra.codigoRegra()).isEqualTo("CARGA_LINEAR_MADEIRA_001");
+			assertThat(regra.aplicavel()).isTrue();
+			assertThat(regra.valor()).isEqualByComparingTo("1.15");
+		});
 	}
 
 	@Test

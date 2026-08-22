@@ -3,6 +3,7 @@ package io.github.ralfdomingues.structify.api.analisegeometrica;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.ResultadoAnaliseGeometrica;
 import io.github.ralfdomingues.structify.service.analisegeometrica.AnaliseGeometricaService;
 import jakarta.validation.Valid;
+import io.github.ralfdomingues.structify.dominio.viga.EntradaViga;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -20,16 +21,24 @@ public class AnaliseGeometricaController {
 
 	@PostMapping
 	public AnaliseGeometricaResponse analisar(@Valid @RequestBody AnaliseGeometricaRequest request) {
-		ResultadoAnaliseGeometrica resultado = analiseGeometricaService.analisar(
-			request.comprimento(),
-			request.altura(),
-			request.espessura(),
-			request.codigoMaterial(),
-			request.aberturasNormalizadas()
+		var aberturas = request.aberturasNormalizadas()
 				.stream()
 				.map(AberturaRequest::paraDominio)
-				.toList()
-		);
+				.toList();
+		ResultadoAnaliseGeometrica resultado;
+		if (request.viga() == null) {
+			resultado = analiseGeometricaService.analisar(
+				request.comprimento(), request.altura(), request.espessura(), request.codigoMaterial(), aberturas);
+		} else {
+			resultado = analiseGeometricaService.analisar(
+				request.comprimento(), request.altura(), request.espessura(), request.codigoMaterial(), aberturas,
+				new EntradaViga(
+				request.viga().vao(), request.viga().largura(), request.viga().fck(),
+				request.viga().cargaLajePorArea(), request.viga().areaInfluenciaLaje(),
+				request.viga().cargaAdicionalLinear()
+			)
+			);
+		}
 
 		return new AnaliseGeometricaResponse(
 			resultado.area(),
@@ -41,7 +50,8 @@ public class AnaliseGeometricaController {
 			resultado.areaLiquida(),
 			resultado.memoriaCalculoAberturas(),
 			resultado.estimativaMaterial(),
-			resultado.resultadosRegrasTecnicas()
+			resultado.resultadosRegrasTecnicas(),
+			resultado.resultadoViga()
 		);
 	}
 }

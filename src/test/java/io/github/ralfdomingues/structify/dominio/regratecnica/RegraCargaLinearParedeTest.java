@@ -24,10 +24,12 @@ class RegraCargaLinearParedeTest {
 		assertThat(resultado.valor()).isEqualByComparingTo("1.96");
 		assertThat(resultado.unidade()).isEqualTo("kN/m");
 		assertThat(resultado.fonte()).contains("NBR 6120:2019", "Tabela 2", "p. 11");
-		assertThat(resultado.versao()).isEqualTo("2.2.0");
+		assertThat(resultado.versao()).isEqualTo("2.3.0");
 		assertThat(resultado.interpretacao()).contains("ação permanente linear", "não é", "dimensionamento");
 		assertThat(resultado.motivoAplicabilidade()).contains("peso por área explícito");
 		assertThat(resultado.referenciaAtualRelacionada()).contains("Melo (2013)", "Errata 1:2019");
+		assertThat(resultado.estadoVerificacaoEstrutural()).isEqualTo("NÃO VERIFICADO");
+		assertThat(resultado.naturezaResultado()).contains("SOLICITAÇÃO", "PESO PRÓPRIO DA VEDAÇÃO");
 	}
 
 	@Test
@@ -38,7 +40,7 @@ class RegraCargaLinearParedeTest {
 	}
 
 	@Test
-	void deveCalcularAcaoLinearMediaDaFachadaDeMadeiraPelosComponentesInstalados() {
+	void deveRetornarAcaoLinearPreliminarDaMadeira() {
 		Parede parede = new Parede(new BigDecimal("8.00"), new BigDecimal("2.80"), new BigDecimal("0.20"));
 		List<Abertura> aberturas = List.of(
 			new Abertura(TipoAbertura.PORTA, new BigDecimal("0.90"), new BigDecimal("2.10"), 1),
@@ -49,11 +51,11 @@ class RegraCargaLinearParedeTest {
 
 		assertThat(resultado.codigoRegra()).isEqualTo("CARGA_LINEAR_MADEIRA_001");
 		assertThat(resultado.aplicavel()).isTrue();
-		assertThat(resultado.valor()).isEqualByComparingTo("1.41");
+		assertThat(resultado.valor()).isEqualByComparingTo("1.04");
 		assertThat(resultado.unidade()).isEqualTo("kN/m");
-		assertThat(resultado.memoriaCalculo()).contains("V total instalado", "7,65 kN/m³", "perda de compra");
+		assertThat(resultado.memoriaCalculo()).contains("V tábuas", "V esteios", "ação linear média");
 		assertThat(resultado.fonte()).contains("NBR 6120:2019", "Zani (2013)", "LPF/SFB");
-		assertThat(resultado.limitacoes()).contains("concentrações nos esteios", "não de resistência");
+		assertThat(resultado.limitacoes()).contains("0,60 m", "não de resistência");
 	}
 
 	@Test

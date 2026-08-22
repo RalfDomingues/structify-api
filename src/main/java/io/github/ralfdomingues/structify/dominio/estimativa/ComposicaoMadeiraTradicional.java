@@ -11,35 +11,27 @@ import java.util.List;
 
 public class ComposicaoMadeiraTradicional {
 
-	private static final BigDecimal CEM = new BigDecimal("100");
-	private static final BigDecimal DUAS_FACES = new BigDecimal("2");
+	private static final BigDecimal DOIS = new BigDecimal("2");
 	private static final BigDecimal MODULO_TABUA = new BigDecimal("0.22");
 	private static final BigDecimal ESPACAMENTO_PRELIMINAR_ESTEIOS = new BigDecimal("0.60");
 	private static final String FONTE = "Zani (2013), Arquitetura em madeira, p. 60-74, especialmente desenho da p. 74";
 
 	public EstimativaMaterial estimar(Parede parede, List<Abertura> aberturas, Material material) {
-		BigDecimal fatorPerda = fatorPerda(material);
 		BigDecimal areaLiquida = parede.calcularAreaLiquida(aberturas);
-		BigDecimal areaTabuas = areaLiquida.multiply(DUAS_FACES).multiply(fatorPerda).setScale(4, RoundingMode.HALF_UP);
-		BigDecimal tabuasEquivalentes = calcularTabuasEquivalentes(areaLiquida, parede.altura(), fatorPerda);
-
+		BigDecimal areaTabuas = areaLiquida.setScale(4, RoundingMode.HALF_UP);
+		BigDecimal tabuasEquivalentes = calcularTabuasEquivalentes(areaLiquida, parede.altura());
 		BigDecimal quantidadeEsteios = parede.comprimento()
 			.divide(ESPACAMENTO_PRELIMINAR_ESTEIOS, 0, RoundingMode.CEILING)
 			.add(BigDecimal.ONE);
-		BigDecimal metrosEsteios = quantidadeEsteios
-			.multiply(parede.altura())
-			.multiply(fatorPerda)
-			.setScale(2, RoundingMode.HALF_UP);
+		BigDecimal metrosEsteios = quantidadeEsteios.multiply(parede.altura()).setScale(2, RoundingMode.HALF_UP);
+
 		BigDecimal metrosQuadros = parede.comprimento()
-			.multiply(new BigDecimal("2"))
-			.multiply(fatorPerda)
+			.multiply(DOIS)
 			.setScale(2, RoundingMode.HALF_UP);
 
-		BigDecimal metrosMataJuntas = calcularMetrosMataJuntas(parede, aberturas, fatorPerda);
+		BigDecimal metrosMataJuntas = calcularMetrosMataJuntas(parede, aberturas);
 		BigDecimal metrosEnquadramentoVaos = calcularEnquadramentoVaos(aberturas)
-			.multiply(fatorPerda)
 			.setScale(2, RoundingMode.HALF_UP);
-		BigDecimal esteiosEquivalentes = calcularPecasEquivalentes(metrosEsteios, parede.altura());
 		BigDecimal quadrosEquivalentes = calcularPecasEquivalentes(metrosQuadros, parede.comprimento());
 		BigDecimal mataJuntasEquivalentes = calcularPecasEquivalentes(metrosMataJuntas, parede.altura());
 		BigDecimal enquadramentoEquivalente = calcularPecasEquivalentes(metrosEnquadramentoVaos, parede.altura());
@@ -49,38 +41,46 @@ public class ComposicaoMadeiraTradicional {
 			"Tábuas verticais de fechamento",
 			areaTabuas,
 			"m²",
-			"área líquida " + areaLiquida.toPlainString() + " m² x 2 faces x fator de perda " + fatorPerda.toPlainString()
+			"área líquida " + areaLiquida.toPlainString() + " m²; uma colocação de tábuas no modelo tradicional adotado",
+			"NENHUMA_PERDA_CONSIDERADA", null, "Não se aplica", "Nenhum acréscimo de perda aplicado"
 		));
 		componentes.add(new EstimativaComponente(
 			"Tábuas equivalentes de 22 cm",
 			tabuasEquivalentes,
 			"un",
-			"arredondamento para cima de área líquida x 2 faces / (0,22 m x altura) x fator de perda; equivalência para estimativa, sem plano de corte"
+			"arredondamento para cima de área líquida / (0,22 m x altura); equivalência para estimativa, sem plano de corte",
+			"NENHUMA_PERDA_CONSIDERADA", null, "Não se aplica", "Nenhum acréscimo de perda aplicado"
 		));
 		componentes.add(new EstimativaComponente(
 			"Esteios verticais",
-			esteiosEquivalentes,
+			quantidadeEsteios,
 			"un",
-			metrosEsteios.toPlainString() + " m lineares / " + parede.altura().toPlainString() + " m por peça = " + esteiosEquivalentes.toPlainString() + " peças equivalentes, arredondadas para cima; inclui perda e usa espaçamento preliminar de 0,60 m"
+			metrosEsteios.toPlainString() + " m lineares / " + parede.altura().toPlainString() +
+				" m por peça = " + quantidadeEsteios.toPlainString() +
+				" peças; modelo geométrico preliminar com espaçamento de 0,60 m",
+			"NENHUMA_PERDA_CONSIDERADA", null, "Não se aplica", "Nenhum acréscimo de perda aplicado"
 		));
 		componentes.add(new EstimativaComponente(
 			"Quadros inferior e superior",
 			quadrosEquivalentes,
 			"un",
-			metrosQuadros.toPlainString() + " m lineares / " + parede.comprimento().toPlainString() + " m por peça = " + quadrosEquivalentes.toPlainString() + " peças equivalentes, arredondadas para cima; inclui perda e os vãos não descontam os quadros principais"
+			metrosQuadros.toPlainString() + " m lineares / " + parede.comprimento().toPlainString() + " m por peça = " + quadrosEquivalentes.toPlainString() + " peças equivalentes; os quadros inferior e superior são as peças horizontais que delimitam e conectam a armação",
+			"NENHUMA_PERDA_CONSIDERADA", null, "Não se aplica", "Nenhum acréscimo de perda aplicado"
 		));
 		componentes.add(new EstimativaComponente(
 			"Mata-juntas de 6 cm",
 			mataJuntasEquivalentes,
 			"un",
-			metrosMataJuntas.toPlainString() + " m lineares / " + parede.altura().toPlainString() + " m por peça = " + mataJuntasEquivalentes.toPlainString() + " peças equivalentes, arredondadas para cima; cada mata-junta cobre o encontro entre tábuas vizinhas e os trechos nos vãos são descontados"
+			metrosMataJuntas.toPlainString() + " m lineares / " + parede.altura().toPlainString() + " m por peça = " + mataJuntasEquivalentes.toPlainString() + " peças equivalentes; as mata-juntas permanecem nas faces interna e externa e os trechos nos vãos são descontados",
+			"NENHUMA_PERDA_CONSIDERADA", null, "Não se aplica", "Nenhum acréscimo de perda aplicado"
 		));
 		if (!aberturas.isEmpty()) {
 			componentes.add(new EstimativaComponente(
 				"Caibros para enquadramento dos vãos",
 				enquadramentoEquivalente,
 				"un",
-				metrosEnquadramentoVaos.toPlainString() + " m lineares / " + parede.altura().toPlainString() + " m por peça de referência = " + enquadramentoEquivalente.toPlainString() + " peças equivalentes, arredondadas para cima; portas usam duas laterais e uma superior, e janelas usam duas laterais, uma superior e uma inferior"
+				metrosEnquadramentoVaos.toPlainString() + " m lineares / " + parede.altura().toPlainString() + " m por peça de referência = " + enquadramentoEquivalente.toPlainString() + " peças equivalentes; portas usam duas laterais e uma superior, e janelas usam duas laterais, uma superior e uma inferior",
+				"NENHUMA_PERDA_CONSIDERADA", null, "Não se aplica", "Nenhum acréscimo de perda aplicado"
 			));
 		}
 
@@ -90,20 +90,18 @@ public class ComposicaoMadeiraTradicional {
 			areaTabuas,
 			"m²",
 			material.percentualPerda(),
-			"Vedação simplificada autoportante com fechamento em duas faces, baseada na variante controlada do norte do Paraná, com tábuas de 22 cm e mata-juntas de 6 cm. " + FONTE + ". Quantitativo educacional preliminar; não dimensiona seções, ligações ou resistência.",
+			"Vedação simplificada autoportante baseada na variante controlada do norte do Paraná: uma colocação de tábuas e mata-juntas nas faces interna e externa. " + FONTE + ". Quantitativo educacional preliminar; não dimensiona seções, ligações ou resistência.",
 			List.copyOf(componentes)
 		);
 	}
 
-	private BigDecimal calcularTabuasEquivalentes(BigDecimal areaLiquida, BigDecimal altura, BigDecimal fatorPerda) {
+	private BigDecimal calcularTabuasEquivalentes(BigDecimal areaLiquida, BigDecimal altura) {
 		return areaLiquida
-			.multiply(DUAS_FACES)
 			.divide(MODULO_TABUA.multiply(altura), 8, RoundingMode.HALF_UP)
-			.multiply(fatorPerda)
 			.setScale(0, RoundingMode.CEILING);
 	}
 
-	private BigDecimal calcularMetrosMataJuntas(Parede parede, List<Abertura> aberturas, BigDecimal fatorPerda) {
+	private BigDecimal calcularMetrosMataJuntas(Parede parede, List<Abertura> aberturas) {
 		List<IntervaloAbertura> intervalos = posicionarAberturas(aberturas);
 		BigDecimal metros = BigDecimal.ZERO;
 
@@ -114,7 +112,7 @@ public class ComposicaoMadeiraTradicional {
 			metros = metros.add(parede.altura().subtract(trechoNoVao));
 		}
 
-		return metros.multiply(DUAS_FACES).multiply(fatorPerda).setScale(2, RoundingMode.HALF_UP);
+		return metros.multiply(DOIS).setScale(2, RoundingMode.HALF_UP);
 	}
 
 	private BigDecimal alturaDoVaoNaPosicao(List<IntervaloAbertura> intervalos, BigDecimal posicao) {
@@ -158,10 +156,6 @@ public class ComposicaoMadeiraTradicional {
 		}
 
 		return metrosLineares.divide(comprimentoPorPeca, 0, RoundingMode.CEILING);
-	}
-
-	private BigDecimal fatorPerda(Material material) {
-		return BigDecimal.ONE.add(material.percentualPerda().divide(CEM, 4, RoundingMode.HALF_UP));
 	}
 
 	private record IntervaloAbertura(BigDecimal inicio, BigDecimal fim, BigDecimal altura) {

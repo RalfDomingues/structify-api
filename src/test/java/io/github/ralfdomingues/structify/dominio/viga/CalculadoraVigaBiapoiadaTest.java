@@ -1,0 +1,61 @@
+package io.github.ralfdomingues.structify.dominio.viga;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import io.github.ralfdomingues.structify.dominio.analisegeometrica.AnaliseGeometricaInvalidaException;
+import java.math.BigDecimal;
+import org.junit.jupiter.api.Test;
+
+class CalculadoraVigaBiapoiadaTest {
+
+	private final CalculadoraVigaBiapoiada calculadora = new CalculadoraVigaBiapoiada();
+
+	@Test
+	void deveCalcularGeometriaCargasEEsforcosDoCenarioManual() {
+		EntradaViga entrada = new EntradaViga(
+			new BigDecimal("4.00"), new BigDecimal("0.12"), new BigDecimal("25"),
+			new BigDecimal("5.00"), new BigDecimal("8.00"), new BigDecimal("1.00")
+		);
+
+		ResultadoViga resultado = calculadora.calcular(entrada, new BigDecimal("1.96"));
+
+		// h = 0,40 m; q_pp = 0,12 x 0,40 x 25 = 1,20 kN/m;
+		// q_laje = 5 x 8 / 4 = 10; q_total = 14,16 kN/m.
+		assertThat(resultado.alturaEstimadaSemArredondamento()).isEqualByComparingTo("0.40000000");
+		assertThat(resultado.alturaAdotada()).isEqualByComparingTo("0.40");
+		assertThat(resultado.cargaCaracteristicaTotal()).isEqualByComparingTo("14.16000000");
+		assertThat(resultado.momentoFletorCaracteristicoMaximo()).isEqualByComparingTo("28.32000000");
+		assertThat(resultado.cortanteCaracteristicoMaximo()).isEqualByComparingTo("28.32000000");
+		assertThat(resultado.reacaoApoioA()).isEqualByComparingTo("28.32000000");
+		assertThat(resultado.reacaoApoioB()).isEqualByComparingTo("28.32000000");
+		assertThat(resultado.parcelasCarga()).extracting(ParcelaCargaViga::codigo)
+			.containsExactly("PESO_PROPRIO_VIGA", "PAREDE", "LAJE", "ADICIONAL");
+		assertThat(resultado.estadoVerificacaoEstrutural()).isEqualTo("NAO_VERIFICADO");
+	}
+
+	@Test
+	void deveArredondarAlturaParaProximoMultiploDeCincoCentimetros() {
+		EntradaViga entrada = new EntradaViga(
+			new BigDecimal("3.21"), new BigDecimal("0.12"), new BigDecimal("25"),
+			null, null, null
+		);
+
+		ResultadoViga resultado = calculadora.calcular(entrada, BigDecimal.ZERO);
+
+		assertThat(resultado.alturaEstimadaSemArredondamento()).isEqualByComparingTo("0.32100000");
+		assertThat(resultado.alturaAdotada()).isEqualByComparingTo("0.35");
+	}
+
+	@Test
+	void deveExigirCargaEAreaDeInfluenciaDaLajeEmConjunto() {
+		EntradaViga entrada = new EntradaViga(
+			new BigDecimal("4"), new BigDecimal("0.12"), new BigDecimal("25"),
+			new BigDecimal("5"), null, null
+		);
+
+		assertThatThrownBy(() -> calculadora.calcular(entrada, BigDecimal.ZERO))
+			.isInstanceOf(AnaliseGeometricaInvalidaException.class)
+			.hasMessage("Carga da laje e área de influência devem ser informadas em conjunto");
+	}
+}
