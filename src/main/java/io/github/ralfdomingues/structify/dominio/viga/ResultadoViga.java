@@ -17,6 +17,7 @@ public record ResultadoViga(
 	BigDecimal cortanteCaracteristicoMaximo,
 	BigDecimal reacaoApoioA,
 	BigDecimal reacaoApoioB,
+	String avisoCargaLaje,
 	String estadoVerificacaoEstrutural,
 	String memoriaCalculo,
 	String fonte,

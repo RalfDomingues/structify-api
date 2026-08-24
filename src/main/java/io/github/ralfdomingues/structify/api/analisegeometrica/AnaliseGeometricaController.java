@@ -35,7 +35,9 @@ public class AnaliseGeometricaController {
 				new EntradaViga(
 				request.viga().vao(), request.viga().largura(), request.viga().fck(),
 				request.viga().cargaLajePorArea(), request.viga().areaInfluenciaLaje(),
-				request.viga().cargaAdicionalLinear()
+				request.viga().espessuraLaje(), request.viga().tipoUsoLaje(),
+				request.viga().sobrecargaPersonalizadaLaje(),
+				request.viga().cargaAdicionalLinear(), request.viga().naturezaCargaAdicional()
 			)
 			);
 		}

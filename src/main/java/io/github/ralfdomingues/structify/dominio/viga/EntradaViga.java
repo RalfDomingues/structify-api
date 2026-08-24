@@ -8,6 +8,14 @@ public record EntradaViga(
 	BigDecimal fck,
 	BigDecimal cargaLajePorArea,
 	BigDecimal areaInfluenciaLaje,
-	BigDecimal cargaAdicionalLinear
+	BigDecimal espessuraLaje,
+	String tipoUsoLaje,
+	BigDecimal sobrecargaPersonalizadaLaje,
+	BigDecimal cargaAdicionalLinear,
+	String naturezaCargaAdicional
 ) {
+	public EntradaViga(BigDecimal vao, BigDecimal largura, BigDecimal fck, BigDecimal cargaLajePorArea,
+		BigDecimal areaInfluenciaLaje, BigDecimal cargaAdicionalLinear) {
+		this(vao, largura, fck, cargaLajePorArea, areaInfluenciaLaje, null, null, null, cargaAdicionalLinear, null);
+	}
 }
