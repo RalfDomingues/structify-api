@@ -31,7 +31,7 @@ class CalculadoraVigaBiapoiadaTest {
 		assertThat(resultado.reacaoApoioA()).isEqualByComparingTo("28.32000000");
 		assertThat(resultado.reacaoApoioB()).isEqualByComparingTo("28.32000000");
 		assertThat(resultado.parcelasCarga()).extracting(ParcelaCargaViga::codigo)
-			.containsExactly("PESO_PROPRIO_VIGA", "PAREDE", "LAJE", "ADICIONAL");
+			.containsExactly("PESO_PROPRIO_VIGA", "PAREDE", "LAJE_PERMANENTE", "ADICIONAL");
 		assertThat(resultado.estadoVerificacaoEstrutural()).isEqualTo("NAO_VERIFICADO");
 	}
 
@@ -66,8 +66,10 @@ class CalculadoraVigaBiapoiadaTest {
 			new BigDecimal("25"), new BigDecimal("4"), new BigDecimal("8"),
 			new BigDecimal("0.10"), "RESIDENCIAL_GERAL", null, null, null);
 		ResultadoViga resultado = calculadora.calcular(entrada, BigDecimal.ZERO);
-		assertThat(resultado.parcelasCarga().get(2).valor()).isEqualByComparingTo("11.00000000");
+		assertThat(resultado.parcelasCarga().get(2).valor()).isEqualByComparingTo("8.00000000");
 		assertThat(resultado.parcelasCarga().get(2).memoriaCalculo())
-			.contains("permanente = 4 kN/m²", "sobrecarga = 1.5 kN/m²", "peso próprio calculado pela espessura = 2.50 kN/m²");
+			.contains("permanente = 4 kN/m²", "peso próprio calculado pela espessura = 2.50 kN/m²");
+		assertThat(resultado.parcelasCarga().get(3).codigo()).isEqualTo("LAJE_SOBRECARGA");
+		assertThat(resultado.parcelasCarga().get(3).valor()).isEqualByComparingTo("3.00000000");
 	}
 }

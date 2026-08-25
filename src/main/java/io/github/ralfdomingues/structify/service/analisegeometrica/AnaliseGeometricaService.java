@@ -14,6 +14,9 @@ import java.util.List;
 import io.github.ralfdomingues.structify.dominio.viga.CalculadoraVigaBiapoiada;
 import io.github.ralfdomingues.structify.dominio.viga.EntradaViga;
 import io.github.ralfdomingues.structify.dominio.viga.ResultadoViga;
+import io.github.ralfdomingues.structify.dominio.pilar.CalculadoraPilarConcreto;
+import io.github.ralfdomingues.structify.dominio.pilar.EntradaPilar;
+import io.github.ralfdomingues.structify.dominio.pilar.ResultadoPilar;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -22,6 +25,7 @@ public class AnaliseGeometricaService {
 	private final CalculadoraEstimativaMaterial calculadoraEstimativaMaterial = new CalculadoraEstimativaMaterial();
 	private final RegraCargaLinearParede regraCargaLinearParede = new RegraCargaLinearParede();
 	private final CalculadoraVigaBiapoiada calculadoraViga = new CalculadoraVigaBiapoiada();
+	private final CalculadoraPilarConcreto calculadoraPilar = new CalculadoraPilarConcreto();
 
 	public ResultadoAnaliseGeometrica analisar(
 		BigDecimal comprimento,
@@ -39,12 +43,19 @@ public class AnaliseGeometricaService {
 		String codigoMaterial,
 		List<Abertura> aberturas
 	) {
-		return analisar(comprimento, altura, espessura, codigoMaterial, aberturas, null);
+		return analisar(comprimento, altura, espessura, codigoMaterial, aberturas, null, null);
 	}
 
 	public ResultadoAnaliseGeometrica analisar(
 		BigDecimal comprimento, BigDecimal altura, BigDecimal espessura, String codigoMaterial,
 		List<Abertura> aberturas, EntradaViga entradaViga
+	) {
+		return analisar(comprimento, altura, espessura, codigoMaterial, aberturas, entradaViga, null);
+	}
+
+	public ResultadoAnaliseGeometrica analisar(
+		BigDecimal comprimento, BigDecimal altura, BigDecimal espessura, String codigoMaterial,
+		List<Abertura> aberturas, EntradaViga entradaViga, EntradaPilar entradaPilar
 	) {
 		Parede parede = new Parede(comprimento, altura, espessura);
 		parede.validarEncaixeAberturas(aberturas);
@@ -70,6 +81,10 @@ public class AnaliseGeometricaService {
 		ResultadoViga resultadoViga = entradaViga == null || resultadosRegras.getFirst().valor() == null
 			? null
 			: calculadoraViga.calcular(entradaViga, resultadosRegras.getFirst().valor());
+		if (entradaPilar != null && resultadoViga == null) {
+			throw new AnaliseGeometricaInvalidaException("O pilar exige uma viga calculada para fornecer sua reação de apoio");
+		}
+		ResultadoPilar resultadoPilar = entradaPilar == null ? null : calculadoraPilar.calcular(entradaPilar, resultadoViga);
 
 		return new ResultadoAnaliseGeometrica(
 			areaBruta,
@@ -82,7 +97,8 @@ public class AnaliseGeometricaService {
 			"área total de aberturas = largura x altura x quantidade; área líquida = área bruta - área total de aberturas",
 			estimativaMaterial,
 			resultadosRegras,
-			resultadoViga
+			resultadoViga,
+			resultadoPilar
 		);
 	}
 }

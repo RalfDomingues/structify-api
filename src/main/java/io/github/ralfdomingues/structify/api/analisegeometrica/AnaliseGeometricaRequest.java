@@ -25,7 +25,10 @@ public record AnaliseGeometricaRequest(
 	List<@jakarta.validation.Valid AberturaRequest> aberturas,
 
 	@jakarta.validation.Valid
-	VigaRequest viga
+	VigaRequest viga,
+
+	@jakarta.validation.Valid
+	PilarRequest pilar
 ) {
 
 	public List<AberturaRequest> aberturasNormalizadas() {

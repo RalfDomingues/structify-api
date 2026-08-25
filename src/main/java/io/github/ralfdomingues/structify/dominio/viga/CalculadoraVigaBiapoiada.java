@@ -32,9 +32,9 @@ public class CalculadoraVigaBiapoiada {
 		List<ParcelaCargaViga> parcelas = new ArrayList<>();
 		BigDecimal pesoProprio = entrada.largura().multiply(alturaAdotada).multiply(PESO_ESPECIFICO_CONCRETO_ARMADO);
 		parcelas.add(new ParcelaCargaViga("PESO_PROPRIO_VIGA", "Peso próprio da viga", pesoProprio,
-			"kN/m", "q_pp = largura x altura adotada x 25 kN/m³"));
+			"kN/m", "PERMANENTE", "q_pp = largura x altura adotada x 25 kN/m³"));
 		parcelas.add(new ParcelaCargaViga("PAREDE", "Peso próprio da vedação", acaoLinearParede,
-			"kN/m", "q_PAR fornecida pela análise da parede"));
+			"kN/m", "PERMANENTE", "q_PAR fornecida pela análise da parede"));
 
 		BigDecimal cargaLajeLinear = BigDecimal.ZERO;
 		String avisoCargaLaje = null;
@@ -51,19 +51,25 @@ public class CalculadoraVigaBiapoiada {
 				&& entrada.cargaLajePorArea().compareTo(pesoCalculado) < 0) {
 				avisoCargaLaje = "A carga permanente conhecida é menor que o peso próprio calculado pela espessura. Revise o valor informado.";
 			}
-			cargaLajeLinear = cargaPorArea.multiply(entrada.areaInfluenciaLaje())
-				.divide(entrada.vao(), 8, RoundingMode.HALF_UP);
-			parcelas.add(new ParcelaCargaViga("LAJE", "Carga distribuída da laje", cargaLajeLinear,
-				"kN/m", "q_RL = (carga permanente + sobrecarga de uso) x área ligada à viga / vão; permanente = "
-					+ cargaPermanente + " kN/m²; sobrecarga = " + sobrecargaUso + " kN/m²"
-					+ (pesoCalculado == null ? "" : "; peso próprio calculado pela espessura = " + pesoCalculado + " kN/m²")));
+			BigDecimal fatorConversaoLinear = entrada.areaInfluenciaLaje().divide(entrada.vao(), 8, RoundingMode.HALF_UP);
+			BigDecimal cargaPermanenteLinear = cargaPermanente.multiply(fatorConversaoLinear);
+			BigDecimal sobrecargaLinear = sobrecargaUso.multiply(fatorConversaoLinear);
+			cargaLajeLinear = cargaPermanenteLinear.add(sobrecargaLinear);
+			parcelas.add(new ParcelaCargaViga("LAJE_PERMANENTE", "Carga permanente da laje", cargaPermanenteLinear,
+				"kN/m", "PERMANENTE", "q_G,laje = carga permanente x área ligada à viga / vão; permanente = "
+					+ cargaPermanente + " kN/m²" + (pesoCalculado == null ? "" : "; peso próprio calculado pela espessura = " + pesoCalculado + " kN/m²")));
+			if (sobrecargaUso.compareTo(BigDecimal.ZERO) > 0) {
+				parcelas.add(new ParcelaCargaViga("LAJE_SOBRECARGA", "Sobrecarga de uso da laje", sobrecargaLinear,
+					"kN/m", "VARIAVEL", "q_Q,laje = sobrecarga de uso x área ligada à viga / vão; sobrecarga = "
+						+ sobrecargaUso + " kN/m²"));
+			}
 		}
 
 		BigDecimal cargaAdicional = entrada.cargaAdicionalLinear() == null ? BigDecimal.ZERO : entrada.cargaAdicionalLinear();
 		if (entrada.cargaAdicionalLinear() != null) {
 			parcelas.add(new ParcelaCargaViga("ADICIONAL", "Outra carga distribuída ("
 				+ ("PERMANENTE".equals(entrada.naturezaCargaAdicional()) ? "fixa" : "variável") + ")", cargaAdicional,
-				"kN/m", "valor característico linear informado pelo usuário; natureza: " + entrada.naturezaCargaAdicional()));
+				"kN/m", entrada.naturezaCargaAdicional(), "valor característico linear informado pelo usuário; natureza: " + entrada.naturezaCargaAdicional()));
 		}
 
 		BigDecimal cargaTotal = pesoProprio.add(acaoLinearParede).add(cargaLajeLinear).add(cargaAdicional);
