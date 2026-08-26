@@ -24,7 +24,17 @@ public record VigaRequest(
 	@Positive(message = "área de influência da laje deve ser maior que zero")
 	BigDecimal areaInfluenciaLaje,
 
+	@Positive(message = "espessura da laje deve ser maior que zero")
+	BigDecimal espessuraLaje,
+
+	String tipoUsoLaje,
+
+	@DecimalMin(value = "0.0", inclusive = true, message = "sobrecarga personalizada não pode ser negativa")
+	BigDecimal sobrecargaPersonalizadaLaje,
+
 	@DecimalMin(value = "0.0", inclusive = true, message = "carga adicional não pode ser negativa")
-	BigDecimal cargaAdicionalLinear
+	BigDecimal cargaAdicionalLinear,
+
+	String naturezaCargaAdicional
 ) {
 }

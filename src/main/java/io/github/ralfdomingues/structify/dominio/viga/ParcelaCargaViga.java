@@ -7,6 +7,7 @@ public record ParcelaCargaViga(
 	String descricao,
 	BigDecimal valor,
 	String unidade,
+	String natureza,
 	String memoriaCalculo
 ) {
 }

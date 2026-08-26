@@ -15,7 +15,8 @@ class CalculadoraVigaBiapoiadaTest {
 	void deveCalcularGeometriaCargasEEsforcosDoCenarioManual() {
 		EntradaViga entrada = new EntradaViga(
 			new BigDecimal("4.00"), new BigDecimal("0.12"), new BigDecimal("25"),
-			new BigDecimal("5.00"), new BigDecimal("8.00"), new BigDecimal("1.00")
+			new BigDecimal("5.00"), new BigDecimal("8.00"), null, null, null,
+			new BigDecimal("1.00"), "PERMANENTE"
 		);
 
 		ResultadoViga resultado = calculadora.calcular(entrada, new BigDecimal("1.96"));
@@ -30,7 +31,7 @@ class CalculadoraVigaBiapoiadaTest {
 		assertThat(resultado.reacaoApoioA()).isEqualByComparingTo("28.32000000");
 		assertThat(resultado.reacaoApoioB()).isEqualByComparingTo("28.32000000");
 		assertThat(resultado.parcelasCarga()).extracting(ParcelaCargaViga::codigo)
-			.containsExactly("PESO_PROPRIO_VIGA", "PAREDE", "LAJE", "ADICIONAL");
+			.containsExactly("PESO_PROPRIO_VIGA", "PAREDE", "LAJE_PERMANENTE", "ADICIONAL");
 		assertThat(resultado.estadoVerificacaoEstrutural()).isEqualTo("NAO_VERIFICADO");
 	}
 
@@ -56,6 +57,19 @@ class CalculadoraVigaBiapoiadaTest {
 
 		assertThatThrownBy(() -> calculadora.calcular(entrada, BigDecimal.ZERO))
 			.isInstanceOf(AnaliseGeometricaInvalidaException.class)
-			.hasMessage("Carga da laje e área de influência devem ser informadas em conjunto");
+			.hasMessage("A área ligada à viga deve ser informada com a espessura ou a carga conhecida da laje");
+	}
+
+	@Test
+	void deveCalcularPesoProprioESobrecargaDaLaje() {
+		EntradaViga entrada = new EntradaViga(new BigDecimal("4"), new BigDecimal("0.12"),
+			new BigDecimal("25"), new BigDecimal("4"), new BigDecimal("8"),
+			new BigDecimal("0.10"), "RESIDENCIAL_GERAL", null, null, null);
+		ResultadoViga resultado = calculadora.calcular(entrada, BigDecimal.ZERO);
+		assertThat(resultado.parcelasCarga().get(2).valor()).isEqualByComparingTo("8.00000000");
+		assertThat(resultado.parcelasCarga().get(2).memoriaCalculo())
+			.contains("permanente = 4 kN/m²", "peso próprio calculado pela espessura = 2.50 kN/m²");
+		assertThat(resultado.parcelasCarga().get(3).codigo()).isEqualTo("LAJE_SOBRECARGA");
+		assertThat(resultado.parcelasCarga().get(3).valor()).isEqualByComparingTo("3.00000000");
 	}
 }
