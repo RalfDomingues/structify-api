@@ -17,6 +17,13 @@ import io.github.ralfdomingues.structify.dominio.viga.ResultadoViga;
 import io.github.ralfdomingues.structify.dominio.pilar.CalculadoraPilarConcreto;
 import io.github.ralfdomingues.structify.dominio.pilar.EntradaPilar;
 import io.github.ralfdomingues.structify.dominio.pilar.ResultadoPilar;
+import io.github.ralfdomingues.structify.dominio.distribuicaoestrutural.PainelParede;
+import io.github.ralfdomingues.structify.dominio.distribuicaoestrutural.PilarDistribuido;
+import io.github.ralfdomingues.structify.dominio.distribuicaoestrutural.RegraDistribuicaoPaineis;
+import io.github.ralfdomingues.structify.dominio.distribuicaoestrutural.ResultadoDistribuicaoEstrutural;
+import java.math.RoundingMode;
+import java.util.ArrayList;
+import io.github.ralfdomingues.structify.dominio.avaliacao.AvaliadorConfiguracao;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -26,6 +33,8 @@ public class AnaliseGeometricaService {
 	private final RegraCargaLinearParede regraCargaLinearParede = new RegraCargaLinearParede();
 	private final CalculadoraVigaBiapoiada calculadoraViga = new CalculadoraVigaBiapoiada();
 	private final CalculadoraPilarConcreto calculadoraPilar = new CalculadoraPilarConcreto();
+	private final RegraDistribuicaoPaineis regraDistribuicaoPaineis = new RegraDistribuicaoPaineis();
+	private final AvaliadorConfiguracao avaliadorConfiguracao = new AvaliadorConfiguracao();
 
 	public ResultadoAnaliseGeometrica analisar(
 		BigDecimal comprimento,
@@ -78,13 +87,17 @@ public class AnaliseGeometricaService {
 
 		List<io.github.ralfdomingues.structify.dominio.regratecnica.ResultadoRegraTecnica> resultadosRegras =
 			List.of(regraCargaLinearParede.avaliar(parede, material, aberturas));
-		ResultadoViga resultadoViga = entradaViga == null || resultadosRegras.getFirst().valor() == null
-			? null
-			: calculadoraViga.calcular(entradaViga, resultadosRegras.getFirst().valor());
+		ResultadoDistribuicaoEstrutural distribuicaoEstrutural = criarDistribuicaoEstrutural(
+			comprimento, entradaViga, entradaPilar, resultadosRegras.getFirst().valor());
+		ResultadoViga resultadoViga = distribuicaoEstrutural.paineis().stream()
+			.map(PainelParede::resultadoViga).filter(java.util.Objects::nonNull).findFirst().orElse(null);
 		if (entradaPilar != null && resultadoViga == null) {
 			throw new AnaliseGeometricaInvalidaException("O pilar exige uma viga calculada para fornecer sua reação de apoio");
 		}
-		ResultadoPilar resultadoPilar = entradaPilar == null ? null : calculadoraPilar.calcular(entradaPilar, resultadoViga);
+		ResultadoPilar resultadoPilar = distribuicaoEstrutural.pilares().stream()
+			.map(PilarDistribuido::resultadoPilar).filter(java.util.Objects::nonNull).findFirst().orElse(null);
+		var avaliacaoConfiguracao = avaliadorConfiguracao.avaliar(estimativaMaterial, resultadosRegras,
+			distribuicaoEstrutural, entradaViga != null, entradaPilar != null);
 
 		return new ResultadoAnaliseGeometrica(
 			areaBruta,
@@ -98,7 +111,63 @@ public class AnaliseGeometricaService {
 			estimativaMaterial,
 			resultadosRegras,
 			resultadoViga,
-			resultadoPilar
+			resultadoPilar,
+			distribuicaoEstrutural,
+			avaliacaoConfiguracao
 		);
+	}
+
+	private ResultadoDistribuicaoEstrutural criarDistribuicaoEstrutural(
+		BigDecimal comprimentoParede, EntradaViga entradaViga, EntradaPilar entradaPilar, BigDecimal acaoLinearParede
+	) {
+		int quantidadePaineis = regraDistribuicaoPaineis.calcularQuantidadePaineis(comprimentoParede);
+		BigDecimal comprimentoPainel = comprimentoParede.divide(BigDecimal.valueOf(quantidadePaineis), 8, RoundingMode.HALF_UP);
+		List<PainelParede> paineis = new ArrayList<>();
+		for (int indice = 0; indice < quantidadePaineis; indice++) {
+			BigDecimal inicio = comprimentoPainel.multiply(BigDecimal.valueOf(indice));
+			BigDecimal fim = indice == quantidadePaineis - 1 ? comprimentoParede : comprimentoPainel.multiply(BigDecimal.valueOf(indice + 1));
+			ResultadoViga viga = null;
+			if (entradaViga != null && acaoLinearParede != null) {
+				BigDecimal areaInfluencia = entradaViga.areaInfluenciaLaje() == null ? null
+					: entradaViga.areaInfluenciaLaje().divide(BigDecimal.valueOf(quantidadePaineis), 8, RoundingMode.HALF_UP);
+				EntradaViga entradaPainel = new EntradaViga(entradaViga.largura(), entradaViga.fck(),
+					entradaViga.cargaLajePorArea(), areaInfluencia, entradaViga.espessuraLaje(), entradaViga.tipoUsoLaje(),
+					entradaViga.sobrecargaPersonalizadaLaje(), entradaViga.cargaAdicionalLinear(), entradaViga.naturezaCargaAdicional());
+				viga = calculadoraViga.calcular(entradaPainel, acaoLinearParede, fim.subtract(inicio));
+			}
+			paineis.add(new PainelParede(indice + 1, inicio, fim, fim.subtract(inicio), viga));
+		}
+
+		List<PilarDistribuido> pilares = new ArrayList<>();
+		boolean proporApoios = quantidadePaineis > 1 || entradaViga != null || entradaPilar != null;
+		for (int indice = 0; proporApoios && indice <= quantidadePaineis; indice++) {
+			List<Integer> paineisConectados = new ArrayList<>();
+			List<ResultadoViga> vigasConectadas = new ArrayList<>();
+			if (indice > 0) {
+				paineisConectados.add(indice);
+				if (paineis.get(indice - 1).resultadoViga() != null) vigasConectadas.add(paineis.get(indice - 1).resultadoViga());
+			}
+			if (indice < quantidadePaineis) {
+				paineisConectados.add(indice + 1);
+				if (paineis.get(indice).resultadoViga() != null) vigasConectadas.add(paineis.get(indice).resultadoViga());
+			}
+			String classificacao = indice == 0 || indice == quantidadePaineis ? "EXTREMIDADE" : "INTERMEDIARIO";
+			ResultadoPilar pilar = null;
+			if (entradaPilar != null && !vigasConectadas.isEmpty()) {
+				String posicaoCalculo = quantidadePaineis == 1 ? entradaPilar.posicao() : classificacao;
+				pilar = calculadoraPilar.calcular(new EntradaPilar(entradaPilar.alturaLivre(), posicaoCalculo,
+					entradaPilar.menorDimensao()), vigasConectadas);
+			}
+			pilares.add(new PilarDistribuido(indice + 1, comprimentoPainel.multiply(BigDecimal.valueOf(indice)),
+				classificacao, List.copyOf(paineisConectados), pilar));
+		}
+
+		return new ResultadoDistribuicaoEstrutural("PAINEL-GEO-001", quantidadePaineis, pilares.size(),
+			RegraDistribuicaoPaineis.COMPRIMENTO_ALVO, RegraDistribuicaoPaineis.COMPRIMENTO_MINIMO_REFERENCIA,
+			RegraDistribuicaoPaineis.COMPRIMENTO_MAXIMO_REFERENCIA, List.copyOf(paineis), List.copyOf(pilares),
+			"NAO_VERIFICADO", "Para paredes acima de 7 m, a quantidade de painéis aproxima cada trecho de 4,5 m "
+				+ "e mantém os comprimentos entre 3 m e 7 m; pilares são propostos nas extremidades e divisões.",
+			"Melo (2013), diretrizes de concepção estrutural; Pinheiro, Muzardo e Santos, seção 4.4.",
+			"Distribuição geométrica preliminar. Não verifica resistência, estabilidade, vento, ligações, juntas ou fundações.");
 	}
 }

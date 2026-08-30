@@ -6,10 +6,6 @@ import jakarta.validation.constraints.Positive;
 import java.math.BigDecimal;
 
 public record VigaRequest(
-	@NotNull(message = "vão da viga é obrigatório")
-	@Positive(message = "vão da viga deve ser maior que zero")
-	BigDecimal vao,
-
 	@NotNull(message = "largura da viga é obrigatória")
 	@DecimalMin(value = "0.12", message = "largura da viga deve ser de pelo menos 0,12 m")
 	BigDecimal largura,

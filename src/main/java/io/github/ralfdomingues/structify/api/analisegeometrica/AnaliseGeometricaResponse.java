@@ -6,6 +6,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import io.github.ralfdomingues.structify.dominio.viga.ResultadoViga;
 import io.github.ralfdomingues.structify.dominio.pilar.ResultadoPilar;
+import io.github.ralfdomingues.structify.dominio.distribuicaoestrutural.ResultadoDistribuicaoEstrutural;
+import io.github.ralfdomingues.structify.dominio.avaliacao.AvaliacaoConfiguracao;
 
 public record AnaliseGeometricaResponse(
 	BigDecimal area,
@@ -19,6 +21,8 @@ public record AnaliseGeometricaResponse(
 	EstimativaMaterial estimativaMaterial,
 	List<ResultadoRegraTecnica> resultadosRegrasTecnicas,
 	ResultadoViga resultadoViga,
-	ResultadoPilar resultadoPilar
+	ResultadoPilar resultadoPilar,
+	ResultadoDistribuicaoEstrutural distribuicaoEstrutural,
+	AvaliacaoConfiguracao avaliacaoConfiguracao
 ) {
 }

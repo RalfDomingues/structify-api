@@ -36,7 +36,7 @@ public class AnaliseGeometricaController {
 				request.comprimento(), request.altura(), request.espessura(), request.codigoMaterial(), aberturas);
 		} else {
 			EntradaViga entradaViga = new EntradaViga(
-				request.viga().vao(), request.viga().largura(), request.viga().fck(),
+				request.viga().largura(), request.viga().fck(),
 				request.viga().cargaLajePorArea(), request.viga().areaInfluenciaLaje(),
 				request.viga().espessuraLaje(), request.viga().tipoUsoLaje(),
 				request.viga().sobrecargaPersonalizadaLaje(),
@@ -66,7 +66,9 @@ public class AnaliseGeometricaController {
 			resultado.estimativaMaterial(),
 			resultado.resultadosRegrasTecnicas(),
 			resultado.resultadoViga(),
-			resultado.resultadoPilar()
+			resultado.resultadoPilar(),
+			resultado.distribuicaoEstrutural(),
+			resultado.avaliacaoConfiguracao()
 		);
 	}
 }

@@ -14,12 +14,12 @@ class CalculadoraVigaBiapoiadaTest {
 	@Test
 	void deveCalcularGeometriaCargasEEsforcosDoCenarioManual() {
 		EntradaViga entrada = new EntradaViga(
-			new BigDecimal("4.00"), new BigDecimal("0.12"), new BigDecimal("25"),
+			new BigDecimal("0.12"), new BigDecimal("25"),
 			new BigDecimal("5.00"), new BigDecimal("8.00"), null, null, null,
 			new BigDecimal("1.00"), "PERMANENTE"
 		);
 
-		ResultadoViga resultado = calculadora.calcular(entrada, new BigDecimal("1.96"));
+		ResultadoViga resultado = calculadora.calcular(entrada, new BigDecimal("1.96"), new BigDecimal("4.00"));
 
 		// h = 0,40 m; q_pp = 0,12 x 0,40 x 25 = 1,20 kN/m;
 		// q_laje = 5 x 8 / 4 = 10; q_total = 14,16 kN/m.
@@ -38,11 +38,11 @@ class CalculadoraVigaBiapoiadaTest {
 	@Test
 	void deveArredondarAlturaParaProximoMultiploDeCincoCentimetros() {
 		EntradaViga entrada = new EntradaViga(
-			new BigDecimal("3.21"), new BigDecimal("0.12"), new BigDecimal("25"),
+			new BigDecimal("0.12"), new BigDecimal("25"),
 			null, null, null
 		);
 
-		ResultadoViga resultado = calculadora.calcular(entrada, BigDecimal.ZERO);
+		ResultadoViga resultado = calculadora.calcular(entrada, BigDecimal.ZERO, new BigDecimal("3.21"));
 
 		assertThat(resultado.alturaEstimadaSemArredondamento()).isEqualByComparingTo("0.32100000");
 		assertThat(resultado.alturaAdotada()).isEqualByComparingTo("0.35");
@@ -51,21 +51,21 @@ class CalculadoraVigaBiapoiadaTest {
 	@Test
 	void deveExigirCargaEAreaDeInfluenciaDaLajeEmConjunto() {
 		EntradaViga entrada = new EntradaViga(
-			new BigDecimal("4"), new BigDecimal("0.12"), new BigDecimal("25"),
+			new BigDecimal("0.12"), new BigDecimal("25"),
 			new BigDecimal("5"), null, null
 		);
 
-		assertThatThrownBy(() -> calculadora.calcular(entrada, BigDecimal.ZERO))
+		assertThatThrownBy(() -> calculadora.calcular(entrada, BigDecimal.ZERO, new BigDecimal("4")))
 			.isInstanceOf(AnaliseGeometricaInvalidaException.class)
 			.hasMessage("A área ligada à viga deve ser informada com a espessura ou a carga conhecida da laje");
 	}
 
 	@Test
 	void deveCalcularPesoProprioESobrecargaDaLaje() {
-		EntradaViga entrada = new EntradaViga(new BigDecimal("4"), new BigDecimal("0.12"),
-			new BigDecimal("25"), new BigDecimal("4"), new BigDecimal("8"),
+		EntradaViga entrada = new EntradaViga(new BigDecimal("0.12"), new BigDecimal("25"),
+			new BigDecimal("4"), new BigDecimal("8"),
 			new BigDecimal("0.10"), "RESIDENCIAL_GERAL", null, null, null);
-		ResultadoViga resultado = calculadora.calcular(entrada, BigDecimal.ZERO);
+		ResultadoViga resultado = calculadora.calcular(entrada, BigDecimal.ZERO, new BigDecimal("4"));
 		assertThat(resultado.parcelasCarga().get(2).valor()).isEqualByComparingTo("8.00000000");
 		assertThat(resultado.parcelasCarga().get(2).memoriaCalculo())
 			.contains("permanente = 4 kN/m²", "peso próprio calculado pela espessura = 2.50 kN/m²");

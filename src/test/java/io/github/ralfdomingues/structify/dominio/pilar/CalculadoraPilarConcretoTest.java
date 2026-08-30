@@ -17,10 +17,10 @@ class CalculadoraPilarConcretoTest {
 	@Test
 	void deveComporSolicitacaoEAdotarSecaoMinimaUsual() {
 		ResultadoViga viga = new CalculadoraVigaBiapoiada().calcular(
-			new EntradaViga(new BigDecimal("4"), new BigDecimal("0.12"), new BigDecimal("25"),
+			new EntradaViga(new BigDecimal("0.12"), new BigDecimal("25"),
 				new BigDecimal("4"), new BigDecimal("8"), new BigDecimal("0.10"),
 				"RESIDENCIAL_GERAL", null, null, null),
-			new BigDecimal("1.96"));
+			new BigDecimal("1.96"), new BigDecimal("4"));
 
 		ResultadoPilar resultado = calculadora.calcular(
 			new EntradaPilar(new BigDecimal("2.80"), "INTERMEDIARIO", null), viga);
@@ -39,8 +39,8 @@ class CalculadoraPilarConcretoTest {
 	@Test
 	void deveAplicarGammaNNaFaixaExcepcional() {
 		ResultadoViga viga = new CalculadoraVigaBiapoiada().calcular(
-			new EntradaViga(new BigDecimal("4"), new BigDecimal("0.12"), new BigDecimal("25"),
-				null, null, null), new BigDecimal("1.96"));
+			new EntradaViga(new BigDecimal("0.12"), new BigDecimal("25"),
+				null, null, null), new BigDecimal("1.96"), new BigDecimal("4"));
 
 		ResultadoPilar resultado = calculadora.calcular(
 			new EntradaPilar(new BigDecimal("2.80"), "EXTREMIDADE", new BigDecimal("0.14")), viga);
@@ -53,8 +53,8 @@ class CalculadoraPilarConcretoTest {
 	@Test
 	void deveRejeitarDimensaoAbaixoDoMinimoAbsoluto() {
 		ResultadoViga viga = new CalculadoraVigaBiapoiada().calcular(
-			new EntradaViga(new BigDecimal("4"), new BigDecimal("0.12"), new BigDecimal("25"),
-				null, null, null), BigDecimal.ZERO);
+			new EntradaViga(new BigDecimal("0.12"), new BigDecimal("25"),
+				null, null, null), BigDecimal.ZERO, new BigDecimal("4"));
 
 		assertThatThrownBy(() -> calculadora.calcular(
 			new EntradaPilar(new BigDecimal("2.8"), "CANTO", new BigDecimal("0.13")), viga))

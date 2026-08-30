@@ -38,8 +38,7 @@ class AnaliseGeometricaControllerTest {
 
 	@Test
 	void deveReceberEDevolverPreDimensionamentoDaViga() throws Exception {
-		EntradaViga entrada = new EntradaViga(new BigDecimal("4.00"), new BigDecimal("0.12"),
-			new BigDecimal("25"), null, null, null);
+		EntradaViga entrada = new EntradaViga(new BigDecimal("0.12"), new BigDecimal("25"), null, null, null);
 		ResultadoViga viga = new ResultadoViga(
 			"VIGA-GEO-001", "VIGA-CARGA-001", new BigDecimal("4.00"), new BigDecimal("0.12"),
 			new BigDecimal("0.40"), new BigDecimal("0.40"), new BigDecimal("25"), List.of(),
@@ -60,7 +59,7 @@ class AnaliseGeometricaControllerTest {
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("""
 					{"comprimento":4.00,"altura":2.80,"espessura":0.09,"codigoMaterial":"BLOCO_CERAMICO",
-					 "viga":{"vao":4.00,"largura":0.12,"fck":25}}
+					 "viga":{"largura":0.12,"fck":25}}
 					"""))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.resultadoViga.codigoRegraGeometrica").value("VIGA-GEO-001"))

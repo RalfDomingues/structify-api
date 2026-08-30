@@ -33,23 +33,37 @@ public class CalculadoraPilarConcreto {
 		"CANTO", new BigDecimal("4.0"));
 
 	public ResultadoPilar calcular(EntradaPilar entrada, ResultadoViga viga) {
-		validar(entrada, viga);
+		return calcular(entrada, List.of(viga));
+	}
+
+	public ResultadoPilar calcular(EntradaPilar entrada, List<ResultadoViga> vigas) {
+		if (vigas == null || vigas.isEmpty())
+			throw new AnaliseGeometricaInvalidaException("O pilar exige ao menos uma viga conectada");
+		ResultadoViga vigaReferencia = vigas.getFirst();
+		validar(entrada, vigaReferencia);
 		BigDecimal menorDimensao = entrada.menorDimensao() == null ? DIMENSAO_USUAL : entrada.menorDimensao();
 		BigDecimal gammaN = calcularGammaN(menorDimensao);
 		BigDecimal gammaCorrecao = CORRECAO_POSICAO.get(entrada.posicao());
-		BigDecimal sigma = SIGMA_ID.get(viga.fck().stripTrailingZeros().toPlainString()).multiply(KGF_CM2_PARA_KN_M2);
+		BigDecimal sigma = SIGMA_ID.get(vigaReferencia.fck().stripTrailingZeros().toPlainString()).multiply(KGF_CM2_PARA_KN_M2);
 
 		List<ParcelaSolicitacaoPilar> parcelas = new ArrayList<>();
 		BigDecimal solicitacaoViga = BigDecimal.ZERO;
-		for (ParcelaCargaViga parcela : viga.parcelasCarga()) {
-			BigDecimal reacaoCaracteristica = parcela.valor().multiply(viga.vao())
-				.divide(new BigDecimal("2"), 8, RoundingMode.HALF_UP);
-			BigDecimal gamma = "PESO_PROPRIO_VIGA".equals(parcela.codigo())
-				? GAMMA_CONCRETO_MOLDADO_LOCAL : GAMMA_ACAO_GERAL;
-			BigDecimal valorCalculo = reacaoCaracteristica.multiply(gamma);
-			solicitacaoViga = solicitacaoViga.add(valorCalculo);
-			parcelas.add(new ParcelaSolicitacaoPilar(parcela.codigo(), parcela.descricao(),
-				reacaoCaracteristica, gamma, valorCalculo, "kN"));
+		for (int indiceViga = 0; indiceViga < vigas.size(); indiceViga++) {
+			ResultadoViga viga = vigas.get(indiceViga);
+			if (viga.fck().compareTo(vigaReferencia.fck()) != 0)
+				throw new AnaliseGeometricaInvalidaException("As vigas conectadas ao mesmo pilar devem usar a mesma classe de concreto");
+			for (ParcelaCargaViga parcela : viga.parcelasCarga()) {
+				BigDecimal reacaoCaracteristica = parcela.valor().multiply(viga.vao())
+					.divide(new BigDecimal("2"), 8, RoundingMode.HALF_UP);
+				BigDecimal gamma = "PESO_PROPRIO_VIGA".equals(parcela.codigo())
+					? GAMMA_CONCRETO_MOLDADO_LOCAL : GAMMA_ACAO_GERAL;
+				BigDecimal valorCalculo = reacaoCaracteristica.multiply(gamma);
+				solicitacaoViga = solicitacaoViga.add(valorCalculo);
+				String sufixoCodigo = vigas.size() == 1 ? "" : "_VIGA_" + (indiceViga + 1);
+				String sufixoDescricao = vigas.size() == 1 ? "" : " - viga conectada " + (indiceViga + 1);
+				parcelas.add(new ParcelaSolicitacaoPilar(parcela.codigo() + sufixoCodigo,
+					parcela.descricao() + sufixoDescricao, reacaoCaracteristica, gamma, valorCalculo, "kN"));
+			}
 		}
 
 		BigDecimal areaAdotada = AREA_MINIMA;
@@ -74,11 +88,11 @@ public class CalculadoraPilarConcreto {
 		return new ResultadoPilar("PILAR-GEO-001", entrada.alturaLivre(), entrada.posicao(), menorDimensao,
 			maiorDimensao, areaTeorica, areaAdotada, gammaCorrecao, gammaN, solicitacaoViga,
 			pesoProprio, solicitacaoTotal, List.copyOf(parcelas), "NAO_VERIFICADO",
-			"Reações por parcela = q_k x L / 2; N_d = γ_n x [soma(γ_f x R_k) + 1,35 x peso próprio do pilar]; "
+			"Reações de cada viga conectada por parcela = q_k x L / 2; N_d = γ_n x [soma(γ_f x R_k) + 1,35 x peso próprio do pilar]; "
 				+ "A_c = (N_d / σ_id) x γ_corr; seção arredondada para centímetros inteiros e área mínima de 360 cm².",
 			"Melo (2013), p. 33-36 e apêndice A; ABNT NBR 8681:2003, versão corrigida 2004, 5.1.3 e tabelas 1 e 4; "
 				+ "ABNT NBR 6118:2023, 13.2.3; ABNT NBR 6120:2019, Tabela 1",
-			"Pré-dimensionamento de um pilar que recebe uma reação de uma única viga biapoiada, em um pavimento. "
+			"Pré-dimensionamento de um pilar que recebe reações das vigas biapoiadas conectadas, em um pavimento. "
 				+ "A fórmula de Melo usa tensão ideal histórica para CA-50 e 2% de armadura. Não verifica esbeltez, excentricidades, "
 				+ "efeitos de segunda ordem, flexo-compressão, armaduras, estabilidade ou detalhamento.");
 	}
