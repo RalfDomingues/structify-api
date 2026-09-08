@@ -72,4 +72,48 @@ class CalculadoraVigaBiapoiadaTest {
 		assertThat(resultado.parcelasCarga().get(3).codigo()).isEqualTo("LAJE_SOBRECARGA");
 		assertThat(resultado.parcelasCarga().get(3).valor()).isEqualByComparingTo("3.00000000");
 	}
+
+	@Test
+	void deveRejeitarTipoDeUsoDaLajeDesconhecido() {
+		EntradaViga entrada = new EntradaViga(new BigDecimal("0.12"), new BigDecimal("25"),
+			new BigDecimal("4"), new BigDecimal("8"), new BigDecimal("0.10"),
+			"HOSPITAL_INTERGALACTICO", null, null, null);
+
+		assertThatThrownBy(() -> calculadora.calcular(entrada, BigDecimal.ZERO, new BigDecimal("4")))
+			.isInstanceOf(AnaliseGeometricaInvalidaException.class)
+			.hasMessage("Tipo de uso da laje não reconhecido");
+	}
+
+	@Test
+	void deveExigirValorQuandoSobrecargaDaLajeForPersonalizada() {
+		EntradaViga entrada = new EntradaViga(new BigDecimal("0.12"), new BigDecimal("25"),
+			new BigDecimal("4"), new BigDecimal("8"), new BigDecimal("0.10"),
+			"PERSONALIZADO", null, null, null);
+
+		assertThatThrownBy(() -> calculadora.calcular(entrada, BigDecimal.ZERO, new BigDecimal("4")))
+			.isInstanceOf(AnaliseGeometricaInvalidaException.class)
+			.hasMessage("Informe a sobrecarga personalizada da laje");
+	}
+
+	@Test
+	void deveExigirNaturezaDaCargaAdicional() {
+		EntradaViga entrada = new EntradaViga(new BigDecimal("0.12"), new BigDecimal("25"),
+			null, null, null, null, null, new BigDecimal("2"), null);
+
+		assertThatThrownBy(() -> calculadora.calcular(entrada, BigDecimal.ZERO, new BigDecimal("4")))
+			.isInstanceOf(AnaliseGeometricaInvalidaException.class)
+			.hasMessage("Informe se a outra carga distribuída é fixa ou variável");
+	}
+
+	@Test
+	void deveAlertarQuandoCargaConhecidaDaLajeForMenorQueSeuPesoProprio() {
+		EntradaViga entrada = new EntradaViga(new BigDecimal("0.12"), new BigDecimal("25"),
+			new BigDecimal("2"), new BigDecimal("8"), new BigDecimal("0.12"),
+			null, null, null, null);
+
+		ResultadoViga resultado = calculadora.calcular(entrada, BigDecimal.ZERO, new BigDecimal("4"));
+
+		assertThat(resultado.avisoCargaLaje())
+			.contains("menor que o peso próprio calculado pela espessura");
+	}
 }

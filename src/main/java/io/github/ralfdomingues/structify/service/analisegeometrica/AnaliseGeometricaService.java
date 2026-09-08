@@ -97,7 +97,7 @@ public class AnaliseGeometricaService {
 		ResultadoPilar resultadoPilar = distribuicaoEstrutural.pilares().stream()
 			.map(PilarDistribuido::resultadoPilar).filter(java.util.Objects::nonNull).findFirst().orElse(null);
 		var avaliacaoConfiguracao = avaliadorConfiguracao.avaliar(estimativaMaterial, resultadosRegras,
-			distribuicaoEstrutural, entradaViga != null, entradaPilar != null);
+			distribuicaoEstrutural, aberturas, entradaViga != null, entradaPilar != null);
 
 		return new ResultadoAnaliseGeometrica(
 			areaBruta,
@@ -139,7 +139,7 @@ public class AnaliseGeometricaService {
 		}
 
 		List<PilarDistribuido> pilares = new ArrayList<>();
-		boolean proporApoios = quantidadePaineis > 1 || entradaViga != null || entradaPilar != null;
+		boolean proporApoios = entradaPilar != null;
 		for (int indice = 0; proporApoios && indice <= quantidadePaineis; indice++) {
 			List<Integer> paineisConectados = new ArrayList<>();
 			List<ResultadoViga> vigasConectadas = new ArrayList<>();
@@ -162,11 +162,14 @@ public class AnaliseGeometricaService {
 				classificacao, List.copyOf(paineisConectados), pilar));
 		}
 
+		String memoriaDistribuicao = "Para paredes acima de 7 m, a quantidade de painéis aproxima cada trecho de 4,5 m "
+			+ "e mantém os comprimentos entre 3 m e 7 m."
+			+ (entradaPilar == null ? " Pilares não foram gerados porque o elemento não foi configurado."
+				: " Pilares foram distribuídos nas extremidades e divisões dos painéis.");
 		return new ResultadoDistribuicaoEstrutural("PAINEL-GEO-001", quantidadePaineis, pilares.size(),
 			RegraDistribuicaoPaineis.COMPRIMENTO_ALVO, RegraDistribuicaoPaineis.COMPRIMENTO_MINIMO_REFERENCIA,
 			RegraDistribuicaoPaineis.COMPRIMENTO_MAXIMO_REFERENCIA, List.copyOf(paineis), List.copyOf(pilares),
-			"NAO_VERIFICADO", "Para paredes acima de 7 m, a quantidade de painéis aproxima cada trecho de 4,5 m "
-				+ "e mantém os comprimentos entre 3 m e 7 m; pilares são propostos nas extremidades e divisões.",
+			"NAO_VERIFICADO", memoriaDistribuicao,
 			"Melo (2013), diretrizes de concepção estrutural; Pinheiro, Muzardo e Santos, seção 4.4.",
 			"Distribuição geométrica preliminar. Não verifica resistência, estabilidade, vento, ligações, juntas ou fundações.");
 	}

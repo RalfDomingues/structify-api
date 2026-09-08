@@ -4,14 +4,19 @@ import io.github.ralfdomingues.structify.dominio.distribuicaoestrutural.Resultad
 import io.github.ralfdomingues.structify.dominio.estimativa.EstimativaMaterial;
 import io.github.ralfdomingues.structify.dominio.regratecnica.NivelResultadoRegra;
 import io.github.ralfdomingues.structify.dominio.regratecnica.ResultadoRegraTecnica;
+import io.github.ralfdomingues.structify.dominio.analisegeometrica.Abertura;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
 public class AvaliadorConfiguracao {
-
 	public AvaliacaoConfiguracao avaliar(EstimativaMaterial estimativa, List<ResultadoRegraTecnica> regras,
 		ResultadoDistribuicaoEstrutural distribuicao, boolean vigaSolicitada, boolean pilarSolicitado) {
+		return avaliar(estimativa, regras, distribuicao, List.of(), vigaSolicitada, pilarSolicitado);
+	}
+
+	public AvaliacaoConfiguracao avaliar(EstimativaMaterial estimativa, List<ResultadoRegraTecnica> regras,
+		ResultadoDistribuicaoEstrutural distribuicao, List<Abertura> aberturas, boolean vigaSolicitada, boolean pilarSolicitado) {
 		List<String> impedimentos = new ArrayList<>();
 		List<String> ressalvas = new ArrayList<>();
 		List<String> atendidos = new ArrayList<>();
@@ -20,6 +25,21 @@ public class AvaliadorConfiguracao {
 		if (distribuicao.quantidadePaineis() > 1)
 			atendidos.add("Parede dividida em " + distribuicao.quantidadePaineis() + " painéis dentro da faixa adotada.");
 		else atendidos.add("Comprimento compatível com um único painel no modelo adotado.");
+
+		for (Abertura abertura : aberturas.stream().filter(Abertura::possuiPosicaoInformada).toList()) {
+			var juntasConflitantes = distribuicao.paineis().stream().map(painel -> painel.fim())
+				.filter(posicao -> posicao.compareTo(abertura.inicioHorizontal()) > 0 && posicao.compareTo(abertura.fimHorizontal()) < 0)
+				.toList();
+			if (!juntasConflitantes.isEmpty())
+				impedimentos.add("Abertura entre " + abertura.inicioHorizontal() + " m e " + abertura.fimHorizontal()
+					+ " m atravessa uma junta de painéis; reposicione a abertura ou revise a distribuição.");
+			var pilaresConflitantes = distribuicao.pilares().stream()
+				.filter(pilar -> pilar.posicaoLongitudinal().compareTo(abertura.inicioHorizontal()) > 0
+					&& pilar.posicaoLongitudinal().compareTo(abertura.fimHorizontal()) < 0).toList();
+			if (!pilaresConflitantes.isEmpty())
+				impedimentos.add("Abertura conflita com o pilar proposto na posição "
+					+ pilaresConflitantes.getFirst().posicaoLongitudinal() + " m; reposicione a abertura ou revise os apoios.");
+		}
 
 		for (ResultadoRegraTecnica regra : regras) {
 			if (!regra.aplicavel() || regra.nivel() == NivelResultadoRegra.ALERTA || regra.nivel() == NivelResultadoRegra.ENTRADA_INVALIDA)
@@ -38,7 +58,8 @@ public class AvaliadorConfiguracao {
 			impedimentos.add("Nem todos os painéis possuem uma viga calculada.");
 		else atendidos.add("Todas as vigas possuem cargas, esforços e reações calculados.");
 
-		if (vigaSolicitada && !pilarSolicitado) ressalvas.add("Os pilares foram posicionados, mas ainda não foram pré-dimensionados.");
+		if (vigaSolicitada && !pilarSolicitado)
+			ressalvas.add("A análise calcula as vigas e suas reações, mas termina nos apoios porque nenhum pilar foi configurado.");
 		if (pilarSolicitado) {
 			if (distribuicao.pilares().stream().anyMatch(pilar -> pilar.resultadoPilar() == null))
 				impedimentos.add("Nem todos os pilares propostos possuem seção preliminar calculada.");

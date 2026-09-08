@@ -208,4 +208,22 @@ class AnaliseGeometricaServiceTest {
 		assertThat(resultado.avaliacaoConfiguracao().estado().name()).isEqualTo("CONFIGURACAO_COERENTE");
 		assertThat(resultado.avaliacaoConfiguracao().impedimentos()).isEmpty();
 	}
+
+	@Test
+	void deveClassificarComoInadequadaAberturaSobreJuntaEPilar() {
+		Abertura portaCentral = new Abertura(TipoAbertura.PORTA, new BigDecimal("0.90"), new BigDecimal("2.10"), 1,
+			new BigDecimal("4.00"), BigDecimal.ZERO);
+
+		ResultadoAnaliseGeometrica resultado = analiseGeometricaService.analisar(
+			new BigDecimal("8.00"), new BigDecimal("3.00"), new BigDecimal("0.09"), "BLOCO_CERAMICO",
+			List.of(portaCentral),
+			new EntradaViga(new BigDecimal("0.12"), new BigDecimal("25"), null, null, null),
+			new EntradaPilar(new BigDecimal("3.00"), "EXTREMIDADE", new BigDecimal("0.19"))
+		);
+
+		assertThat(resultado.avaliacaoConfiguracao().estado().name()).isEqualTo("CONFIGURACAO_INADEQUADA");
+		assertThat(resultado.avaliacaoConfiguracao().impedimentos())
+			.anyMatch(motivo -> motivo.contains("atravessa uma junta"))
+			.anyMatch(motivo -> motivo.contains("conflita com o pilar"));
+	}
 }

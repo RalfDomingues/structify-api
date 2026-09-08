@@ -50,7 +50,28 @@ public record Parede(BigDecimal comprimento, BigDecimal altura, BigDecimal espes
 			}
 		}
 
-		BigDecimal larguraTotal = aberturas.stream()
+		List<Abertura> posicionadas = aberturas.stream().filter(Abertura::possuiPosicaoInformada).toList();
+		for (Abertura abertura : posicionadas) {
+			if (abertura.quantidade() != 1) {
+				throw new AnaliseGeometricaInvalidaException("Aberturas posicionadas devem ser enviadas como instâncias individuais");
+			}
+			if (abertura.tipo() == TipoAbertura.JANELA && abertura.distanciaPiso() == null) {
+				throw new AnaliseGeometricaInvalidaException("A distância da janela ao piso é obrigatória para analisar sua posição");
+			}
+			if (abertura.inicioHorizontal().compareTo(BigDecimal.ZERO) < 0 || abertura.fimHorizontal().compareTo(comprimento) > 0
+				|| abertura.base().compareTo(BigDecimal.ZERO) < 0 || abertura.topo().compareTo(altura) > 0) {
+				throw new AnaliseGeometricaInvalidaException("A posição informada mantém a abertura fora dos limites da parede");
+			}
+		}
+		for (int indice = 0; indice < posicionadas.size(); indice++) {
+			for (int outroIndice = indice + 1; outroIndice < posicionadas.size(); outroIndice++) {
+				if (interceptam(posicionadas.get(indice), posicionadas.get(outroIndice))) {
+					throw new AnaliseGeometricaInvalidaException("As aberturas posicionadas não podem se sobrepor");
+				}
+			}
+		}
+
+		BigDecimal larguraTotal = aberturas.stream().filter(abertura -> !abertura.possuiPosicaoInformada())
 			.map(abertura -> abertura.largura().multiply(BigDecimal.valueOf(abertura.quantidade())))
 			.reduce(BigDecimal.ZERO, BigDecimal::add);
 
@@ -59,6 +80,13 @@ public record Parede(BigDecimal comprimento, BigDecimal altura, BigDecimal espes
 				"As aberturas entram em conflito: a soma das larguras não pode ser maior que o comprimento da parede"
 			);
 		}
+	}
+
+	private boolean interceptam(Abertura primeira, Abertura segunda) {
+		return primeira.inicioHorizontal().compareTo(segunda.fimHorizontal()) < 0
+			&& primeira.fimHorizontal().compareTo(segunda.inicioHorizontal()) > 0
+			&& primeira.base().compareTo(segunda.topo()) < 0
+			&& primeira.topo().compareTo(segunda.base()) > 0;
 	}
 
 	private BigDecimal calcularAreaPorTipo(List<Abertura> aberturas, TipoAbertura tipo) {
