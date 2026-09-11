@@ -5,6 +5,7 @@ import io.github.ralfdomingues.structify.dominio.estimativa.EstimativaMaterial;
 import io.github.ralfdomingues.structify.dominio.regratecnica.NivelResultadoRegra;
 import io.github.ralfdomingues.structify.dominio.regratecnica.ResultadoRegraTecnica;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.Abertura;
+import io.github.ralfdomingues.structify.dominio.analisegeometrica.TipoAbertura;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,19 +27,23 @@ public class AvaliadorConfiguracao {
 			atendidos.add("Parede dividida em " + distribuicao.quantidadePaineis() + " painéis dentro da faixa adotada.");
 		else atendidos.add("Comprimento compatível com um único painel no modelo adotado.");
 
-		for (Abertura abertura : aberturas.stream().filter(Abertura::possuiPosicaoInformada).toList()) {
+		for (int indice = 0; indice < aberturas.size(); indice++) {
+			Abertura abertura = aberturas.get(indice);
+			String identificacao = (abertura.tipo() == TipoAbertura.PORTA
+				? "Porta " : "Janela ") + (indice + 1);
+			if (!abertura.possuiPosicaoInformada()) continue;
 			var juntasConflitantes = distribuicao.paineis().stream().map(painel -> painel.fim())
 				.filter(posicao -> posicao.compareTo(abertura.inicioHorizontal()) > 0 && posicao.compareTo(abertura.fimHorizontal()) < 0)
 				.toList();
 			if (!juntasConflitantes.isEmpty())
-				impedimentos.add("Abertura entre " + abertura.inicioHorizontal() + " m e " + abertura.fimHorizontal()
-					+ " m atravessa uma junta de painéis; reposicione a abertura ou revise a distribuição.");
+				impedimentos.add(identificacao + " atravessa uma junta de painéis e precisa ser movida."
+					+ " Posição atual: entre " + abertura.inicioHorizontal() + " m e " + abertura.fimHorizontal() + " m.");
 			var pilaresConflitantes = distribuicao.pilares().stream()
 				.filter(pilar -> pilar.posicaoLongitudinal().compareTo(abertura.inicioHorizontal()) > 0
 					&& pilar.posicaoLongitudinal().compareTo(abertura.fimHorizontal()) < 0).toList();
 			if (!pilaresConflitantes.isEmpty())
-				impedimentos.add("Abertura conflita com o pilar proposto na posição "
-					+ pilaresConflitantes.getFirst().posicaoLongitudinal() + " m; reposicione a abertura ou revise os apoios.");
+				impedimentos.add(identificacao + " está onde passará um pilar e precisa ser movida."
+					+ " Posição do pilar: " + pilaresConflitantes.getFirst().posicaoLongitudinal() + " m.");
 		}
 
 		for (ResultadoRegraTecnica regra : regras) {

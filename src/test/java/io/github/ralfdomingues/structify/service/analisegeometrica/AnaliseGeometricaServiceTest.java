@@ -223,7 +223,29 @@ class AnaliseGeometricaServiceTest {
 
 		assertThat(resultado.avaliacaoConfiguracao().estado().name()).isEqualTo("CONFIGURACAO_INADEQUADA");
 		assertThat(resultado.avaliacaoConfiguracao().impedimentos())
-			.anyMatch(motivo -> motivo.contains("atravessa uma junta"))
-			.anyMatch(motivo -> motivo.contains("conflita com o pilar"));
+			.anyMatch(motivo -> motivo.contains("Porta 1 atravessa uma junta"))
+			.anyMatch(motivo -> motivo.contains("Porta 1 está onde passará um pilar"));
+	}
+
+	@Test
+	void deveIdentificarAberturasPorTipoESequenciaGlobalNosConflitos() {
+		List<Abertura> aberturas = List.of(
+			new Abertura(TipoAbertura.JANELA, new BigDecimal("0.60"), new BigDecimal("0.60"), 1,
+				new BigDecimal("1.00"), new BigDecimal("1.00")),
+			new Abertura(TipoAbertura.PORTA, new BigDecimal("0.90"), new BigDecimal("2.10"), 1,
+				new BigDecimal("4.00"), BigDecimal.ZERO),
+			new Abertura(TipoAbertura.JANELA, new BigDecimal("0.90"), new BigDecimal("0.60"), 1,
+				new BigDecimal("4.00"), new BigDecimal("2.30"))
+		);
+
+		ResultadoAnaliseGeometrica resultado = analiseGeometricaService.analisar(
+			new BigDecimal("8.00"), new BigDecimal("3.00"), new BigDecimal("0.09"), "BLOCO_CERAMICO", aberturas,
+			new EntradaViga(new BigDecimal("0.12"), new BigDecimal("25"), null, null, null),
+			new EntradaPilar(new BigDecimal("3.00"), "EXTREMIDADE", new BigDecimal("0.19"))
+		);
+
+		assertThat(resultado.avaliacaoConfiguracao().impedimentos())
+			.anyMatch(motivo -> motivo.startsWith("Porta 2 atravessa uma junta"))
+			.anyMatch(motivo -> motivo.startsWith("Janela 3 atravessa uma junta"));
 	}
 }
