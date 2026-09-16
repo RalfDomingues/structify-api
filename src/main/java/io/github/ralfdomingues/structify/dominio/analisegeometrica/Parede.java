@@ -36,6 +36,7 @@ public record Parede(BigDecimal comprimento, BigDecimal altura, BigDecimal espes
 	}
 
 	public void validarEncaixeAberturas(List<Abertura> aberturas) {
+		BigDecimal afastamento = PoliticaPosicionamentoAberturas.AFASTAMENTO_OPERACIONAL;
 		for (Abertura abertura : aberturas) {
 			if (abertura.largura().compareTo(comprimento) > 0) {
 				throw new AnaliseGeometricaInvalidaException(
@@ -58,15 +59,20 @@ public record Parede(BigDecimal comprimento, BigDecimal altura, BigDecimal espes
 			if (abertura.tipo() == TipoAbertura.JANELA && abertura.distanciaPiso() == null) {
 				throw new AnaliseGeometricaInvalidaException("A distância da janela ao piso é obrigatória para analisar sua posição");
 			}
-			if (abertura.inicioHorizontal().compareTo(BigDecimal.ZERO) < 0 || abertura.fimHorizontal().compareTo(comprimento) > 0
-				|| abertura.base().compareTo(BigDecimal.ZERO) < 0 || abertura.topo().compareTo(altura) > 0) {
-				throw new AnaliseGeometricaInvalidaException("A posição informada mantém a abertura fora dos limites da parede");
+			BigDecimal baseMinima = abertura.tipo() == TipoAbertura.PORTA ? BigDecimal.ZERO : afastamento;
+			if (abertura.inicioHorizontal().compareTo(afastamento) < 0
+				|| abertura.fimHorizontal().compareTo(comprimento.subtract(afastamento)) > 0
+				|| abertura.base().compareTo(baseMinima) < 0
+				|| abertura.topo().compareTo(altura.subtract(afastamento)) > 0) {
+				throw new AnaliseGeometricaInvalidaException(
+					"A abertura deve manter 5 cm das laterais e do topo da parede; janelas também devem manter 5 cm do piso"
+				);
 			}
 		}
 		for (int indice = 0; indice < posicionadas.size(); indice++) {
 			for (int outroIndice = indice + 1; outroIndice < posicionadas.size(); outroIndice++) {
-				if (interceptam(posicionadas.get(indice), posicionadas.get(outroIndice))) {
-					throw new AnaliseGeometricaInvalidaException("As aberturas posicionadas não podem se sobrepor");
+				if (naoRespeitamAfastamento(posicionadas.get(indice), posicionadas.get(outroIndice), afastamento)) {
+					throw new AnaliseGeometricaInvalidaException("As aberturas posicionadas devem manter pelo menos 5 cm entre si");
 				}
 			}
 		}
@@ -82,11 +88,12 @@ public record Parede(BigDecimal comprimento, BigDecimal altura, BigDecimal espes
 		}
 	}
 
-	private boolean interceptam(Abertura primeira, Abertura segunda) {
-		return primeira.inicioHorizontal().compareTo(segunda.fimHorizontal()) < 0
-			&& primeira.fimHorizontal().compareTo(segunda.inicioHorizontal()) > 0
-			&& primeira.base().compareTo(segunda.topo()) < 0
-			&& primeira.topo().compareTo(segunda.base()) > 0;
+	private boolean naoRespeitamAfastamento(Abertura primeira, Abertura segunda, BigDecimal afastamento) {
+		BigDecimal metade = afastamento.divide(BigDecimal.valueOf(2));
+		return primeira.inicioHorizontal().subtract(metade).compareTo(segunda.fimHorizontal().add(metade)) < 0
+			&& primeira.fimHorizontal().add(metade).compareTo(segunda.inicioHorizontal().subtract(metade)) > 0
+			&& primeira.base().subtract(metade).compareTo(segunda.topo().add(metade)) < 0
+			&& primeira.topo().add(metade).compareTo(segunda.base().subtract(metade)) > 0;
 	}
 
 	private BigDecimal calcularAreaPorTipo(List<Abertura> aberturas, TipoAbertura tipo) {

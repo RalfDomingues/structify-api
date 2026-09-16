@@ -6,6 +6,7 @@ import io.github.ralfdomingues.structify.dominio.regratecnica.NivelResultadoRegr
 import io.github.ralfdomingues.structify.dominio.regratecnica.ResultadoRegraTecnica;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.Abertura;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.TipoAbertura;
+import io.github.ralfdomingues.structify.dominio.analisegeometrica.ElementoVao;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,6 +19,12 @@ public class AvaliadorConfiguracao {
 
 	public AvaliacaoConfiguracao avaliar(EstimativaMaterial estimativa, List<ResultadoRegraTecnica> regras,
 		ResultadoDistribuicaoEstrutural distribuicao, List<Abertura> aberturas, boolean vigaSolicitada, boolean pilarSolicitado) {
+		return avaliar(estimativa, regras, distribuicao, aberturas, List.of(), vigaSolicitada, pilarSolicitado);
+	}
+
+	public AvaliacaoConfiguracao avaliar(EstimativaMaterial estimativa, List<ResultadoRegraTecnica> regras,
+		ResultadoDistribuicaoEstrutural distribuicao, List<Abertura> aberturas, List<ElementoVao> elementosVao,
+		boolean vigaSolicitada, boolean pilarSolicitado) {
 		List<String> impedimentos = new ArrayList<>();
 		List<String> ressalvas = new ArrayList<>();
 		List<String> atendidos = new ArrayList<>();
@@ -44,6 +51,42 @@ public class AvaliadorConfiguracao {
 			if (!pilaresConflitantes.isEmpty())
 				impedimentos.add(identificacao + " está onde passará um pilar e precisa ser movida."
 					+ " Posição do pilar: " + pilaresConflitantes.getFirst().posicaoLongitudinal() + " m.");
+		}
+
+		for (ElementoVao elemento : elementosVao) {
+			String identificacao = (elemento.tipoElemento() == io.github.ralfdomingues.structify.dominio.analisegeometrica.TipoElementoVao.VERGA
+				? "Verga" : "Contraverga") + " da abertura " + elemento.indiceAbertura();
+			if (!elemento.aplicavel()) {
+				ressalvas.add(identificacao + " está fora da faixa controlada de vão até 1,50 m e exige definição específica.");
+				continue;
+			}
+			if (!elemento.cabeNaParede())
+				impedimentos.add(identificacao + " não cabe na parede com o traspasse adotado; afaste a abertura da borda ou aumente a parede.");
+			boolean conflitaComApoio = distribuicao.pilares().stream().anyMatch(pilar ->
+				pilar.posicaoLongitudinal().compareTo(elemento.inicioHorizontal()) > 0
+					&& pilar.posicaoLongitudinal().compareTo(elemento.fimHorizontal()) < 0);
+			boolean conflitaComJunta = distribuicao.paineis().stream().limit(Math.max(0, distribuicao.paineis().size() - 1L))
+				.anyMatch(painel -> painel.fim().compareTo(elemento.inicioHorizontal()) > 0
+					&& painel.fim().compareTo(elemento.fimHorizontal()) < 0);
+			if (conflitaComApoio || conflitaComJunta)
+				impedimentos.add(identificacao + " ocupa a posição de um apoio ou junta; mova a abertura ou revise a distribuição estrutural.");
+			else atendidos.add(identificacao + " pré-dimensionada geometricamente sem conflito com os apoios propostos.");
+		}
+
+		for (int primeiro = 0; primeiro < elementosVao.size(); primeiro++) {
+			ElementoVao a = elementosVao.get(primeiro);
+			if (!a.aplicavel()) continue;
+			for (int segundo = primeiro + 1; segundo < elementosVao.size(); segundo++) {
+				ElementoVao b = elementosVao.get(segundo);
+				if (!b.aplicavel() || a.indiceAbertura() == b.indiceAbertura()) continue;
+				boolean sobrepoeHorizontalmente = a.inicioHorizontal().compareTo(b.fimHorizontal()) < 0
+					&& a.fimHorizontal().compareTo(b.inicioHorizontal()) > 0;
+				boolean sobrepoeVerticalmente = a.base().compareTo(b.topo()) < 0 && a.topo().compareTo(b.base()) > 0;
+				if (sobrepoeHorizontalmente && sobrepoeVerticalmente)
+					ressalvas.add("As zonas de " + a.tipoElemento().name().toLowerCase() + " da abertura " + a.indiceAbertura()
+						+ " e " + b.tipoElemento().name().toLowerCase() + " da abertura " + b.indiceAbertura()
+						+ " se sobrepõem; afaste os vãos ou detalhe uma solução conjunta.");
+			}
 		}
 
 		for (ResultadoRegraTecnica regra : regras) {
@@ -90,7 +133,7 @@ public class AvaliadorConfiguracao {
 		String resumo = switch (estado) {
 			case CONFIGURACAO_INADEQUADA -> "Existem impedimentos que precisam ser corrigidos.";
 			case CONFIGURACAO_COM_RESSALVAS -> "A análise foi concluída, mas existem pontos que merecem atenção.";
-			case CONFIGURACAO_COERENTE -> "Todos os critérios avaliados pelo Structify foram atendidos.";
+			case CONFIGURACAO_COERENTE -> "Nenhum impedimento foi encontrado pelos critérios implementados e aplicáveis a este cenário. Isso não representa aprovação estrutural.";
 		};
 		return new AvaliacaoConfiguracao(estado, titulo, resumo, List.copyOf(impedimentos), List.copyOf(ressalvas), List.copyOf(atendidos));
 	}

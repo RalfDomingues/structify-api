@@ -155,7 +155,7 @@ class ParedeTest {
 		Abertura porta = new Abertura(TipoAbertura.PORTA, new BigDecimal("1.00"), new BigDecimal("2.10"), 1,
 			new BigDecimal("2.00"), BigDecimal.ZERO);
 		Abertura janelaAcima = new Abertura(TipoAbertura.JANELA, new BigDecimal("1.00"), new BigDecimal("0.80"), 1,
-			new BigDecimal("2.00"), new BigDecimal("2.10"));
+			new BigDecimal("2.00"), new BigDecimal("2.15"));
 
 		parede.validarEncaixeAberturas(List.of(porta, janelaAcima));
 
@@ -163,7 +163,7 @@ class ParedeTest {
 			new BigDecimal("2.00"), new BigDecimal("1.50"));
 		assertThatThrownBy(() -> parede.validarEncaixeAberturas(List.of(porta, janelaSobreposta)))
 			.isInstanceOf(AnaliseGeometricaInvalidaException.class)
-			.hasMessage("As aberturas posicionadas não podem se sobrepor");
+			.hasMessage("As aberturas posicionadas devem manter pelo menos 5 cm entre si");
 	}
 
 	@Test
@@ -174,7 +174,7 @@ class ParedeTest {
 
 		assertThatThrownBy(() -> parede.validarEncaixeAberturas(List.of(porta)))
 			.isInstanceOf(AnaliseGeometricaInvalidaException.class)
-			.hasMessage("A posição informada mantém a abertura fora dos limites da parede");
+			.hasMessage("A abertura deve manter 5 cm das laterais e do topo da parede; janelas também devem manter 5 cm do piso");
 	}
 
 	@Test
@@ -200,13 +200,41 @@ class ParedeTest {
 	}
 
 	@Test
-	void devePermitirAberturasQueApenasEncostamNasBordas() {
+	void devePermitirAberturasNoAfastamentoOperacionalMinimo() {
 		Parede parede = new Parede(new BigDecimal("4.00"), new BigDecimal("3.00"), new BigDecimal("0.13"));
 		Abertura porta = new Abertura(TipoAbertura.PORTA, new BigDecimal("1.00"), new BigDecimal("2.10"), 1,
-			new BigDecimal("0.50"), BigDecimal.ZERO);
+			new BigDecimal("0.55"), BigDecimal.ZERO);
 		Abertura janela = new Abertura(TipoAbertura.JANELA, new BigDecimal("1.00"), new BigDecimal("0.90"), 1,
-			new BigDecimal("1.50"), new BigDecimal("2.10"));
+			new BigDecimal("1.60"), new BigDecimal("2.05"));
 
 		parede.validarEncaixeAberturas(List.of(porta, janela));
+	}
+
+	@Test
+	void deveRejeitarJanelaSemAfastamentoDoPiso() {
+		Parede parede = new Parede(new BigDecimal("4.00"), new BigDecimal("3.00"), new BigDecimal("0.13"));
+		Abertura janela = new Abertura(TipoAbertura.JANELA, new BigDecimal("1.00"), new BigDecimal("1.00"), 1,
+			new BigDecimal("2.00"), new BigDecimal("0.04"));
+
+		assertThatThrownBy(() -> parede.validarEncaixeAberturas(List.of(janela)))
+			.isInstanceOf(AnaliseGeometricaInvalidaException.class)
+			.hasMessageContaining("janelas também devem manter 5 cm do piso");
+	}
+
+	@Test
+	void deveValidarVariasAberturasProximasComoInstanciasIndependentes() {
+		Parede parede = new Parede(new BigDecimal("4.00"), new BigDecimal("3.00"), new BigDecimal("0.13"));
+		List<Abertura> aberturas = List.of(
+			new Abertura(TipoAbertura.PORTA, new BigDecimal("0.80"), new BigDecimal("2.10"), 1,
+				new BigDecimal("0.45"), BigDecimal.ZERO),
+			new Abertura(TipoAbertura.JANELA, new BigDecimal("0.80"), new BigDecimal("0.80"), 1,
+				new BigDecimal("1.30"), new BigDecimal("1.00")),
+			new Abertura(TipoAbertura.JANELA, new BigDecimal("0.80"), new BigDecimal("0.80"), 1,
+				new BigDecimal("2.15"), new BigDecimal("1.00"))
+		);
+
+		parede.validarEncaixeAberturas(aberturas);
+
+		assertThat(parede.calcularAreaAberturas(aberturas)).isEqualByComparingTo("2.9600");
 	}
 }

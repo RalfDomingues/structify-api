@@ -134,6 +134,33 @@ class MatrizCombinacoesEstruturaisHttpTest {
 			.andExpect(jsonPath("$.mensagem").value("Complete os dados da viga: largura e classe do concreto"));
 	}
 
+	@Test
+	void deveExporElementosLocaisComRastreabilidadeNoContratoReal() throws Exception {
+		mockMvc.perform(requisicao("""
+			{"comprimento":8,"altura":3,"espessura":0.09,"codigoMaterial":"BLOCO_CERAMICO",
+			 "aberturas":[{"tipo":"JANELA","largura":1.2,"altura":1,"quantidade":1,"centroHorizontal":2,"distanciaPiso":0.9}]}
+			"""))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.elementosVao", hasSize(2)))
+			.andExpect(jsonPath("$.elementosVao[*].tipoElemento", hasItems("VERGA", "CONTRAVERGA")))
+			.andExpect(jsonPath("$.elementosVao[0].estadoVerificacaoEstrutural").value("NAO_VERIFICADO"))
+			.andExpect(jsonPath("$.elementosVao[0].fonte").exists())
+			.andExpect(jsonPath("$.elementosVao[0].memoriaCalculo").exists());
+	}
+
+	@Test
+	void deveFixarUltimoPilarExatamenteNoFimDaParedeLonga() throws Exception {
+		mockMvc.perform(requisicao("""
+			{"comprimento":80,"altura":3,"espessura":0.09,"codigoMaterial":"BLOCO_CERAMICO",
+			 "viga":{"largura":0.12,"fck":25},
+			 "pilar":{"alturaLivre":3,"posicao":"EXTREMIDADE","menorDimensao":0.19}}
+			"""))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.distribuicaoEstrutural.quantidadePaineis").value(18))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.quantidadePilares").value(19))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares[18].posicaoLongitudinal").value(80.0));
+	}
+
 	private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder requisicao(String conteudo) {
 		return post("/api/analises-geometricas").contentType(MediaType.APPLICATION_JSON).content(conteudo);
 	}

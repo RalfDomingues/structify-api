@@ -24,6 +24,7 @@ import io.github.ralfdomingues.structify.dominio.distribuicaoestrutural.Resultad
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import io.github.ralfdomingues.structify.dominio.avaliacao.AvaliadorConfiguracao;
+import io.github.ralfdomingues.structify.dominio.analisegeometrica.CalculadoraElementosVao;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -35,6 +36,7 @@ public class AnaliseGeometricaService {
 	private final CalculadoraPilarConcreto calculadoraPilar = new CalculadoraPilarConcreto();
 	private final RegraDistribuicaoPaineis regraDistribuicaoPaineis = new RegraDistribuicaoPaineis();
 	private final AvaliadorConfiguracao avaliadorConfiguracao = new AvaliadorConfiguracao();
+	private final CalculadoraElementosVao calculadoraElementosVao = new CalculadoraElementosVao();
 
 	public ResultadoAnaliseGeometrica analisar(
 		BigDecimal comprimento,
@@ -96,8 +98,10 @@ public class AnaliseGeometricaService {
 		}
 		ResultadoPilar resultadoPilar = distribuicaoEstrutural.pilares().stream()
 			.map(PilarDistribuido::resultadoPilar).filter(java.util.Objects::nonNull).findFirst().orElse(null);
+		var elementosVao = material.sistemaConstrutivo() == io.github.ralfdomingues.structify.dominio.material.SistemaConstrutivo.ALVENARIA
+			? calculadoraElementosVao.calcular(parede, aberturas) : List.<io.github.ralfdomingues.structify.dominio.analisegeometrica.ElementoVao>of();
 		var avaliacaoConfiguracao = avaliadorConfiguracao.avaliar(estimativaMaterial, resultadosRegras,
-			distribuicaoEstrutural, aberturas, entradaViga != null, entradaPilar != null);
+			distribuicaoEstrutural, aberturas, elementosVao, entradaViga != null, entradaPilar != null);
 
 		return new ResultadoAnaliseGeometrica(
 			areaBruta,
@@ -113,7 +117,8 @@ public class AnaliseGeometricaService {
 			resultadoViga,
 			resultadoPilar,
 			distribuicaoEstrutural,
-			avaliacaoConfiguracao
+			avaliacaoConfiguracao,
+			elementosVao
 		);
 	}
 
@@ -158,7 +163,9 @@ public class AnaliseGeometricaService {
 				pilar = calculadoraPilar.calcular(new EntradaPilar(entradaPilar.alturaLivre(), posicaoCalculo,
 					entradaPilar.menorDimensao()), vigasConectadas);
 			}
-			pilares.add(new PilarDistribuido(indice + 1, comprimentoPainel.multiply(BigDecimal.valueOf(indice)),
+			BigDecimal posicaoPilar = indice == quantidadePaineis
+				? comprimentoParede : comprimentoPainel.multiply(BigDecimal.valueOf(indice));
+			pilares.add(new PilarDistribuido(indice + 1, posicaoPilar,
 				classificacao, List.copyOf(paineisConectados), pilar));
 		}
 

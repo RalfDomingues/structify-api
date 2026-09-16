@@ -74,7 +74,8 @@ public class AnaliseGeometricaController {
 			resultado.resultadoViga(),
 			resultado.resultadoPilar(),
 			resultado.distribuicaoEstrutural(),
-			resultado.avaliacaoConfiguracao()
+			resultado.avaliacaoConfiguracao(),
+			resultado.elementosVao()
 		);
 	}
 }

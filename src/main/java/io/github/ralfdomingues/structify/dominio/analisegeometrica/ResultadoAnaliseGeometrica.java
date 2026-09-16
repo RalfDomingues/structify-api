@@ -23,7 +23,8 @@ public record ResultadoAnaliseGeometrica(
 	ResultadoViga resultadoViga,
 	ResultadoPilar resultadoPilar,
 	ResultadoDistribuicaoEstrutural distribuicaoEstrutural,
-	AvaliacaoConfiguracao avaliacaoConfiguracao
+	AvaliacaoConfiguracao avaliacaoConfiguracao,
+	List<ElementoVao> elementosVao
 ) {
 	public ResultadoAnaliseGeometrica(
 		BigDecimal area, BigDecimal volume, BigDecimal areaBruta, BigDecimal areaPortas,
@@ -32,7 +33,7 @@ public record ResultadoAnaliseGeometrica(
 		List<ResultadoRegraTecnica> resultadosRegrasTecnicas, ResultadoViga resultadoViga
 	) {
 		this(area, volume, areaBruta, areaPortas, areaJanelas, areaAberturas, areaLiquida,
-			memoriaCalculoAberturas, estimativaMaterial, resultadosRegrasTecnicas, resultadoViga, null, null, null);
+			memoriaCalculoAberturas, estimativaMaterial, resultadosRegrasTecnicas, resultadoViga, null, null, null, List.of());
 	}
 
 	public ResultadoAnaliseGeometrica(
@@ -42,7 +43,7 @@ public record ResultadoAnaliseGeometrica(
 		List<ResultadoRegraTecnica> resultadosRegrasTecnicas
 	) {
 		this(area, volume, areaBruta, areaPortas, areaJanelas, areaAberturas, areaLiquida,
-			memoriaCalculoAberturas, estimativaMaterial, resultadosRegrasTecnicas, null, null, null, null);
+			memoriaCalculoAberturas, estimativaMaterial, resultadosRegrasTecnicas, null, null, null, null, List.of());
 	}
 
 	public ResultadoAnaliseGeometrica(
@@ -70,7 +71,8 @@ public record ResultadoAnaliseGeometrica(
 			null,
 			null,
 			null,
-			null
+			null,
+			List.of()
 		);
 	}
 }

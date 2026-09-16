@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.AnaliseGeometricaInvalidaException;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class CalculadoraVigaBiapoiadaTest {
 
@@ -115,5 +117,40 @@ class CalculadoraVigaBiapoiadaTest {
 
 		assertThat(resultado.avisoCargaLaje())
 			.contains("menor que o peso próprio calculado pela espessura");
+	}
+
+	@ParameterizedTest(name = "uso {0} -> sobrecarga {1} kN/m2")
+	@CsvSource({
+		"RESIDENCIAL_GERAL, 1.5", "SERVICO_LAVANDERIA, 2.0", "VARANDA, 2.5", "COBERTURA_MANUTENCAO, 1.0"
+	})
+	void deveAplicarTodasAsSobrecargasDeUsoControladas(String tipoUso, String sobrecarga) {
+		EntradaViga entrada = new EntradaViga(new BigDecimal("0.12"), new BigDecimal("25"),
+			new BigDecimal("3"), new BigDecimal("8"), null, tipoUso, null, null, null);
+
+		ResultadoViga resultado = calculadora.calcular(entrada, BigDecimal.ZERO, new BigDecimal("4"));
+
+		assertThat(resultado.parcelasCarga()).filteredOn(parcela -> parcela.codigo().equals("LAJE_SOBRECARGA"))
+			.singleElement().satisfies(parcela ->
+				assertThat(parcela.valor()).isEqualByComparingTo(new BigDecimal(sobrecarga).multiply(new BigDecimal("2"))));
+	}
+
+	@Test
+	void deveCalcularLajeSomentePelaEspessuraESobrecargaPersonalizada() {
+		EntradaViga entrada = new EntradaViga(new BigDecimal("0.12"), new BigDecimal("25"),
+			null, new BigDecimal("8"), new BigDecimal("0.12"), "PERSONALIZADO",
+			new BigDecimal("3.25"), new BigDecimal("2"), "VARIAVEL");
+
+		ResultadoViga resultado = calculadora.calcular(entrada, BigDecimal.ZERO, new BigDecimal("4"));
+
+		assertThat(resultado.parcelasCarga()).anySatisfy(parcela -> {
+			assertThat(parcela.codigo()).isEqualTo("LAJE_PERMANENTE");
+			assertThat(parcela.valor()).isEqualByComparingTo("6.00000000");
+		}).anySatisfy(parcela -> {
+			assertThat(parcela.codigo()).isEqualTo("LAJE_SOBRECARGA");
+			assertThat(parcela.valor()).isEqualByComparingTo("6.5000000000");
+		}).anySatisfy(parcela -> {
+			assertThat(parcela.codigo()).isEqualTo("ADICIONAL");
+			assertThat(parcela.natureza()).isEqualTo("VARIAVEL");
+		});
 	}
 }

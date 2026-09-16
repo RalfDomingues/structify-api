@@ -8,6 +8,7 @@ import io.github.ralfdomingues.structify.dominio.viga.ResultadoViga;
 import io.github.ralfdomingues.structify.dominio.pilar.ResultadoPilar;
 import io.github.ralfdomingues.structify.dominio.distribuicaoestrutural.ResultadoDistribuicaoEstrutural;
 import io.github.ralfdomingues.structify.dominio.avaliacao.AvaliacaoConfiguracao;
+import io.github.ralfdomingues.structify.dominio.analisegeometrica.ElementoVao;
 
 public record AnaliseGeometricaResponse(
 	BigDecimal area,
@@ -23,6 +24,7 @@ public record AnaliseGeometricaResponse(
 	ResultadoViga resultadoViga,
 	ResultadoPilar resultadoPilar,
 	ResultadoDistribuicaoEstrutural distribuicaoEstrutural,
-	AvaliacaoConfiguracao avaliacaoConfiguracao
+	AvaliacaoConfiguracao avaliacaoConfiguracao,
+	List<ElementoVao> elementosVao
 ) {
 }
