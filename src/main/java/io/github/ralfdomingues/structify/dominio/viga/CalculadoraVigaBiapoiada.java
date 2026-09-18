@@ -20,10 +20,10 @@ public class CalculadoraVigaBiapoiada {
 		"RESIDENCIAL_GERAL", new BigDecimal("1.5"), "SERVICO_LAVANDERIA", new BigDecimal("2.0"),
 		"VARANDA", new BigDecimal("2.5"), "COBERTURA_MANUTENCAO", new BigDecimal("1.0"));
 
-	public ResultadoViga calcular(EntradaViga entrada, BigDecimal acaoLinearParede) {
+	public ResultadoViga calcular(EntradaViga entrada, BigDecimal acaoLinearParede, BigDecimal vao) {
 		validarLaje(entrada);
 
-		BigDecimal alturaSemArredondamento = entrada.vao().divide(DEZ, 8, RoundingMode.HALF_UP);
+		BigDecimal alturaSemArredondamento = vao.divide(DEZ, 8, RoundingMode.HALF_UP);
 		BigDecimal alturaAdotada = alturaSemArredondamento
 			.divide(MODULO_ALTURA, 0, RoundingMode.CEILING)
 			.multiply(MODULO_ALTURA)
@@ -51,7 +51,7 @@ public class CalculadoraVigaBiapoiada {
 				&& entrada.cargaLajePorArea().compareTo(pesoCalculado) < 0) {
 				avisoCargaLaje = "A carga permanente conhecida é menor que o peso próprio calculado pela espessura. Revise o valor informado.";
 			}
-			BigDecimal fatorConversaoLinear = entrada.areaInfluenciaLaje().divide(entrada.vao(), 8, RoundingMode.HALF_UP);
+			BigDecimal fatorConversaoLinear = entrada.areaInfluenciaLaje().divide(vao, 8, RoundingMode.HALF_UP);
 			BigDecimal cargaPermanenteLinear = cargaPermanente.multiply(fatorConversaoLinear);
 			BigDecimal sobrecargaLinear = sobrecargaUso.multiply(fatorConversaoLinear);
 			cargaLajeLinear = cargaPermanenteLinear.add(sobrecargaLinear);
@@ -73,11 +73,11 @@ public class CalculadoraVigaBiapoiada {
 		}
 
 		BigDecimal cargaTotal = pesoProprio.add(acaoLinearParede).add(cargaLajeLinear).add(cargaAdicional);
-		BigDecimal momento = cargaTotal.multiply(entrada.vao().pow(2)).divide(new BigDecimal("8"), 8, RoundingMode.HALF_UP);
-		BigDecimal cortante = cargaTotal.multiply(entrada.vao()).divide(new BigDecimal("2"), 8, RoundingMode.HALF_UP);
+		BigDecimal momento = cargaTotal.multiply(vao.pow(2)).divide(new BigDecimal("8"), 8, RoundingMode.HALF_UP);
+		BigDecimal cortante = cargaTotal.multiply(vao).divide(new BigDecimal("2"), 8, RoundingMode.HALF_UP);
 
 		return new ResultadoViga(
-			"VIGA-GEO-001", "VIGA-CARGA-001", entrada.vao(), entrada.largura(),
+			"VIGA-GEO-001", "VIGA-CARGA-001", vao, entrada.largura(),
 			alturaSemArredondamento, alturaAdotada, entrada.fck(), List.copyOf(parcelas),
 			cargaTotal, momento, cortante, cortante, cortante, avisoCargaLaje, "NAO_VERIFICADO",
 			"h = vão / 10, arredondada para o próximo múltiplo de 0,05 m; "

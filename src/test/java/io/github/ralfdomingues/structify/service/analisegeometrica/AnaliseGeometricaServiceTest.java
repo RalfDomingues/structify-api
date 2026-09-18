@@ -12,6 +12,8 @@ import io.github.ralfdomingues.structify.dominio.regratecnica.NivelResultadoRegr
 import java.math.BigDecimal;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import io.github.ralfdomingues.structify.dominio.viga.EntradaViga;
+import io.github.ralfdomingues.structify.dominio.pilar.EntradaPilar;
 
 class AnaliseGeometricaServiceTest {
 
@@ -40,6 +42,8 @@ class AnaliseGeometricaServiceTest {
 			assertThat(regra.aplicavel()).isTrue();
 			assertThat(regra.valor()).isEqualByComparingTo("2.10");
 		});
+		assertThat(resultado.avaliacaoConfiguracao().estado().name()).isEqualTo("CONFIGURACAO_COM_RESSALVAS");
+		assertThat(resultado.avaliacaoConfiguracao().ressalvas()).contains("A análise não inclui vigas e pilares pré-dimensionados.");
 	}
 
 	@Test
@@ -168,5 +172,122 @@ class AnaliseGeometricaServiceTest {
 		assertThat(resultado.estimativaMaterial().componentes()).isNotEmpty();
 		assertThat(resultado.estimativaMaterial().aviso())
 			.contains("volume geométrico", "não redimensiona", "10 cm");
+	}
+
+	@Test
+	void deveUsarComprimentoDoPainelComoVaoDaViga() {
+		ResultadoAnaliseGeometrica resultado = analiseGeometricaService.analisar(
+			new BigDecimal("6.00"), new BigDecimal("3.00"), new BigDecimal("0.09"), "BLOCO_CERAMICO", List.of(),
+			new EntradaViga(new BigDecimal("0.12"), new BigDecimal("25"), null, null, null)
+		);
+
+		assertThat(resultado.distribuicaoEstrutural().quantidadePaineis()).isEqualTo(1);
+		assertThat(resultado.resultadoViga().vao()).isEqualByComparingTo("6.00");
+	}
+
+	@Test
+	void deveDividirParedeExtensaEComporCadaPilarComAsVigasConectadas() {
+		ResultadoAnaliseGeometrica resultado = analiseGeometricaService.analisar(
+			new BigDecimal("70.00"), new BigDecimal("3.00"), new BigDecimal("0.09"), "BLOCO_CERAMICO", List.of(),
+			new EntradaViga(new BigDecimal("0.12"), new BigDecimal("25"),
+				null, null, null, null, null, null, null),
+			new EntradaPilar(new BigDecimal("3.00"), "EXTREMIDADE", new BigDecimal("0.19"))
+		);
+
+		var distribuicao = resultado.distribuicaoEstrutural();
+		assertThat(distribuicao.quantidadePaineis()).isEqualTo(16);
+		assertThat(distribuicao.quantidadePilares()).isEqualTo(17);
+		assertThat(distribuicao.paineis()).allSatisfy(painel ->
+			assertThat(painel.comprimento()).isEqualByComparingTo("4.375"));
+		assertThat(distribuicao.paineis().getFirst().resultadoViga().vao()).isEqualByComparingTo("4.375");
+		assertThat(distribuicao.pilares().getFirst().classificacao()).isEqualTo("EXTREMIDADE");
+		assertThat(distribuicao.pilares().get(1).classificacao()).isEqualTo("INTERMEDIARIO");
+		assertThat(distribuicao.pilares().get(1).resultadoPilar().solicitacaoVigaDeCalculo())
+			.isGreaterThan(distribuicao.pilares().getFirst().resultadoPilar().solicitacaoVigaDeCalculo());
+		assertThat(distribuicao.estadoVerificacaoEstrutural()).isEqualTo("NAO_VERIFICADO");
+		assertThat(resultado.avaliacaoConfiguracao().estado().name()).isEqualTo("CONFIGURACAO_COERENTE");
+		assertThat(resultado.avaliacaoConfiguracao().impedimentos()).isEmpty();
+	}
+
+	@Test
+	void deveRecusarPilaresExtremosQueNaoCabemDentroDoComprimentoDaParede() {
+		assertThatThrownBy(() -> analiseGeometricaService.analisar(
+			new BigDecimal("0.30"), new BigDecimal("3.00"), new BigDecimal("0.09"), "BLOCO_CERAMICO", List.of(),
+			new EntradaViga(new BigDecimal("0.12"), new BigDecimal("25"), null, null, null),
+			new EntradaPilar(new BigDecimal("3.00"), "EXTREMIDADE", new BigDecimal("0.19"))
+		))
+			.isInstanceOf(AnaliseGeometricaInvalidaException.class)
+			.hasMessage("A parede deve comportar integralmente os dois pilares extremos dentro do comprimento informado");
+	}
+
+	@Test
+	void deveReservarAEspessuraDaLajeDentroDaAlturaDaParede() {
+		Abertura janela = new Abertura(TipoAbertura.JANELA, new BigDecimal("1.00"), new BigDecimal("1.00"), 1,
+			new BigDecimal("2.00"), new BigDecimal("1.75"));
+		EntradaViga vigaComLaje = new EntradaViga(new BigDecimal("0.12"), new BigDecimal("25"),
+			null, new BigDecimal("15.00"), new BigDecimal("0.20"), null, null, null, null);
+
+		assertThatThrownBy(() -> analiseGeometricaService.analisar(
+			new BigDecimal("8.00"), new BigDecimal("3.00"), new BigDecimal("0.09"), "BLOCO_CERAMICO",
+			List.of(janela), vigaComLaje
+		))
+			.isInstanceOf(AnaliseGeometricaInvalidaException.class)
+			.hasMessage("A abertura e sua zona técnica não podem atravessar a faixa ocupada pela laje");
+	}
+
+	@Test
+	void deveClassificarComoInadequadaAberturaSobreJuntaEPilar() {
+		Abertura portaCentral = new Abertura(TipoAbertura.PORTA, new BigDecimal("0.90"), new BigDecimal("2.10"), 1,
+			new BigDecimal("4.00"), BigDecimal.ZERO);
+
+		ResultadoAnaliseGeometrica resultado = analiseGeometricaService.analisar(
+			new BigDecimal("8.00"), new BigDecimal("3.00"), new BigDecimal("0.09"), "BLOCO_CERAMICO",
+			List.of(portaCentral),
+			new EntradaViga(new BigDecimal("0.12"), new BigDecimal("25"), null, null, null),
+			new EntradaPilar(new BigDecimal("3.00"), "EXTREMIDADE", new BigDecimal("0.19"))
+		);
+
+		assertThat(resultado.avaliacaoConfiguracao().estado().name()).isEqualTo("CONFIGURACAO_INADEQUADA");
+		assertThat(resultado.avaliacaoConfiguracao().impedimentos())
+			.anyMatch(motivo -> motivo.contains("Porta 1 atravessa uma junta"))
+			.anyMatch(motivo -> motivo.contains("Porta 1 atravessa a seção física de um pilar"));
+	}
+
+	@Test
+	void devePreservarCincoCentimetrosEntreContravergaEPilarIntermediario() {
+		Abertura janela = new Abertura(TipoAbertura.JANELA, new BigDecimal("1.00"), new BigDecimal("1.00"), 1,
+			new BigDecimal("3.00"), new BigDecimal("1.00"));
+
+		ResultadoAnaliseGeometrica resultado = analiseGeometricaService.analisar(
+			new BigDecimal("8.00"), new BigDecimal("3.00"), new BigDecimal("0.09"), "BLOCO_CERAMICO",
+			List.of(janela),
+			new EntradaViga(new BigDecimal("0.12"), new BigDecimal("25"), null, null, null),
+			new EntradaPilar(new BigDecimal("3.00"), "INTERMEDIARIO", new BigDecimal("0.19"))
+		);
+
+		assertThat(resultado.avaliacaoConfiguracao().impedimentos())
+			.anyMatch(motivo -> motivo.contains("Contraverga da abertura 1 não preserva os 5 cm até um apoio"));
+	}
+
+	@Test
+	void deveIdentificarAberturasPorTipoESequenciaGlobalNosConflitos() {
+		List<Abertura> aberturas = List.of(
+			new Abertura(TipoAbertura.JANELA, new BigDecimal("0.60"), new BigDecimal("0.60"), 1,
+				new BigDecimal("1.00"), new BigDecimal("1.00")),
+			new Abertura(TipoAbertura.PORTA, new BigDecimal("0.90"), new BigDecimal("2.10"), 1,
+				new BigDecimal("4.00"), BigDecimal.ZERO),
+			new Abertura(TipoAbertura.JANELA, new BigDecimal("0.90"), new BigDecimal("0.60"), 1,
+				new BigDecimal("4.00"), new BigDecimal("2.30"))
+		);
+
+		ResultadoAnaliseGeometrica resultado = analiseGeometricaService.analisar(
+			new BigDecimal("8.00"), new BigDecimal("3.00"), new BigDecimal("0.09"), "BLOCO_CERAMICO", aberturas,
+			new EntradaViga(new BigDecimal("0.12"), new BigDecimal("25"), null, null, null),
+			new EntradaPilar(new BigDecimal("3.00"), "EXTREMIDADE", new BigDecimal("0.19"))
+		);
+
+		assertThat(resultado.avaliacaoConfiguracao().impedimentos())
+			.anyMatch(motivo -> motivo.startsWith("Porta 2 atravessa uma junta"))
+			.anyMatch(motivo -> motivo.startsWith("Janela 3 atravessa uma junta"));
 	}
 }

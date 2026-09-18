@@ -1,0 +1,191 @@
+package io.github.ralfdomingues.structify.api.analisegeometrica;
+
+import static org.hamcrest.Matchers.hasItems;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import io.github.ralfdomingues.structify.api.error.GlobalExceptionHandler;
+import io.github.ralfdomingues.structify.service.analisegeometrica.AnaliseGeometricaService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
+
+class MatrizCombinacoesEstruturaisHttpTest {
+
+	private MockMvc mockMvc;
+
+	@BeforeEach
+	void configurarApiRealSemInfraestruturaExterna() {
+		LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
+		validator.afterPropertiesSet();
+		mockMvc = MockMvcBuilders
+			.standaloneSetup(new AnaliseGeometricaController(new AnaliseGeometricaService()))
+			.setControllerAdvice(new GlobalExceptionHandler())
+			.setValidator(validator)
+			.build();
+	}
+
+	@Test
+	void deveResponderParedeSemLajeVigaOuPilar() throws Exception {
+		mockMvc.perform(requisicao(corpoSemElementos()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.resultadoViga").value(nullValue()))
+			.andExpect(jsonPath("$.resultadoPilar").value(nullValue()))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.quantidadePaineis").value(1))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.quantidadePilares").value(0))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares", hasSize(0)))
+			.andExpect(jsonPath("$.avaliacaoConfiguracao.ressalvas",
+				hasItems("A análise não inclui vigas e pilares pré-dimensionados.")));
+	}
+
+	@Test
+	void deveRejeitarPilarSemLajeOuViga() throws Exception {
+		mockMvc.perform(requisicao(corpo(false, false, true)))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.mensagem").value("O pilar exige os dados completos da viga"));
+	}
+
+	@Test
+	void deveResponderVigaSemLajeOuPilar() throws Exception {
+		mockMvc.perform(requisicao(corpo(false, true, false)))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.resultadoViga").exists())
+			.andExpect(jsonPath("$.resultadoPilar").value(nullValue()))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis", hasSize(1)))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].comprimento").value(8.0))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[*].resultadoViga", hasSize(1)))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares", hasSize(0)))
+			.andExpect(jsonPath("$.avaliacaoConfiguracao.ressalvas",
+				hasItems("A viga foi calculada como um único trecho preliminar, mas não possui pilares configurados para materializar seus apoios.")));
+	}
+
+	@Test
+	void deveRejeitarLajeSemVigaOuPilar() throws Exception {
+		mockMvc.perform(requisicao(corpo(true, false, false)))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.mensagem").value(
+				"Para considerar a laje, informe os dados completos da viga: largura e classe do concreto"));
+	}
+
+	@Test
+	void deveRejeitarLajeEPilarSemViga() throws Exception {
+		mockMvc.perform(requisicao(corpo(true, false, true)))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.mensagem").value(
+				"Para considerar a laje, informe os dados completos da viga: largura e classe do concreto"));
+	}
+
+	@Test
+	void deveResponderLajeEVigaSemPilar() throws Exception {
+		mockMvc.perform(requisicao(corpo(true, true, false)))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.resultadoViga.parcelasCarga[*].codigo",
+				hasItems("LAJE_PERMANENTE", "LAJE_SOBRECARGA")))
+			.andExpect(jsonPath("$.resultadoPilar").value(nullValue()))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoViga.parcelasCarga[*].codigo",
+				hasItems("LAJE_PERMANENTE", "LAJE_SOBRECARGA")))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares", hasSize(0)))
+			.andExpect(jsonPath("$.avaliacaoConfiguracao.ressalvas",
+				hasItems("A viga foi calculada como um único trecho preliminar, mas não possui pilares configurados para materializar seus apoios.")));
+	}
+
+	@Test
+	void deveResponderVigaEPilarSemLaje() throws Exception {
+		mockMvc.perform(requisicao(corpo(false, true, true)))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.resultadoViga").exists())
+			.andExpect(jsonPath("$.resultadoPilar").exists())
+			.andExpect(jsonPath("$.resultadoViga.parcelasCarga[*].codigo",
+				hasItems("PESO_PROPRIO_VIGA", "PAREDE")))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares[*].resultadoPilar", hasSize(3)))
+			.andExpect(jsonPath("$.avaliacaoConfiguracao.impedimentos", hasSize(0)));
+	}
+
+	@Test
+	void deveResponderLajeVigaEPilar() throws Exception {
+		mockMvc.perform(requisicao(corpo(true, true, true)))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.resultadoViga.parcelasCarga[*].codigo",
+				hasItems("LAJE_PERMANENTE", "LAJE_SOBRECARGA")))
+			.andExpect(jsonPath("$.resultadoPilar").exists())
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[*].resultadoViga", hasSize(2)))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares[*].resultadoPilar", hasSize(3)))
+			.andExpect(jsonPath("$.avaliacaoConfiguracao.impedimentos", hasSize(0)));
+	}
+
+	@Test
+	void deveRejeitarObjetoDeVigaVazioComOrientacaoEspecifica() throws Exception {
+		mockMvc.perform(requisicao(
+			"{\"comprimento\":8,\"altura\":2.8,\"espessura\":0.09,\"codigoMaterial\":\"BLOCO_CERAMICO\",\"viga\":{}}"))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.mensagem").value("Complete os dados da viga: largura e classe do concreto"));
+	}
+
+	@Test
+	void deveRejeitarVigaComSomenteUmDadoPrincipal() throws Exception {
+		mockMvc.perform(requisicao(
+			"{\"comprimento\":8,\"altura\":2.8,\"espessura\":0.09,\"codigoMaterial\":\"BLOCO_CERAMICO\",\"viga\":{\"largura\":0.12}}"))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.mensagem").value("Complete os dados da viga: largura e classe do concreto"));
+	}
+
+	@Test
+	void deveExporElementosLocaisComRastreabilidadeNoContratoReal() throws Exception {
+		mockMvc.perform(requisicao("""
+			{"comprimento":8,"altura":3,"espessura":0.09,"codigoMaterial":"BLOCO_CERAMICO",
+			 "aberturas":[{"tipo":"JANELA","largura":1.2,"altura":1,"quantidade":1,"centroHorizontal":2,"distanciaPiso":0.9}]}
+			"""))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.elementosVao", hasSize(2)))
+			.andExpect(jsonPath("$.elementosVao[*].tipoElemento", hasItems("VERGA", "CONTRAVERGA")))
+			.andExpect(jsonPath("$.elementosVao[0].estadoVerificacaoEstrutural").value("NAO_VERIFICADO"))
+			.andExpect(jsonPath("$.elementosVao[0].fonte").exists())
+			.andExpect(jsonPath("$.elementosVao[0].memoriaCalculo").exists());
+	}
+
+	@Test
+	void deveConterUltimoPilarInteiramenteNoFimDaParedeLonga() throws Exception {
+		mockMvc.perform(requisicao("""
+			{"comprimento":80,"altura":3,"espessura":0.09,"codigoMaterial":"BLOCO_CERAMICO",
+			 "viga":{"largura":0.12,"fck":25},
+			 "pilar":{"alturaLivre":3,"posicao":"EXTREMIDADE","menorDimensao":0.19}}
+			"""))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.distribuicaoEstrutural.quantidadePaineis").value(18))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.quantidadePilares").value(19))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares[18].posicaoLongitudinal").value(79.905))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares[18].inicioHorizontal").value(79.81))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares[18].fimHorizontal").value(80.0));
+	}
+
+	private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder requisicao(String conteudo) {
+		return post("/api/analises-geometricas").contentType(MediaType.APPLICATION_JSON).content(conteudo);
+	}
+
+	private String corpoSemElementos() {
+		return corpo(false, false, false);
+	}
+
+	private String corpo(boolean possuiLaje, boolean possuiViga, boolean possuiPilar) {
+		String viga = "";
+		if (possuiLaje || possuiViga) {
+			String dadosViga = possuiViga ? "\"largura\":0.12,\"fck\":25" : "";
+			String dadosLaje = possuiLaje
+				? (dadosViga.isEmpty() ? "" : ",")
+					+ "\"cargaLajePorArea\":4,\"areaInfluenciaLaje\":8,\"tipoUsoLaje\":\"RESIDENCIAL_GERAL\""
+				: "";
+			viga = ",\"viga\":{" + dadosViga + dadosLaje + "}";
+		}
+		String pilar = possuiPilar
+			? ",\"pilar\":{\"alturaLivre\":2.8,\"posicao\":\"EXTREMIDADE\",\"menorDimensao\":0.19}"
+			: "";
+		return "{\"comprimento\":8,\"altura\":2.8,\"espessura\":0.09,"
+			+ "\"codigoMaterial\":\"BLOCO_CERAMICO\"" + viga + pilar + "}";
+	}
+}

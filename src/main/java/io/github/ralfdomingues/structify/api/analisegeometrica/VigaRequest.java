@@ -1,20 +1,13 @@
 package io.github.ralfdomingues.structify.api.analisegeometrica;
 
 import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import java.math.BigDecimal;
 
 public record VigaRequest(
-	@NotNull(message = "vão da viga é obrigatório")
-	@Positive(message = "vão da viga deve ser maior que zero")
-	BigDecimal vao,
-
-	@NotNull(message = "largura da viga é obrigatória")
 	@DecimalMin(value = "0.12", message = "largura da viga deve ser de pelo menos 0,12 m")
 	BigDecimal largura,
 
-	@NotNull(message = "classe do concreto é obrigatória")
 	@DecimalMin(value = "20", message = "classe do concreto deve ser de pelo menos C20")
 	BigDecimal fck,
 
@@ -37,4 +30,12 @@ public record VigaRequest(
 
 	String naturezaCargaAdicional
 ) {
+	public boolean possuiDadosLaje() {
+		return cargaLajePorArea != null || areaInfluenciaLaje != null || espessuraLaje != null
+			|| tipoUsoLaje != null || sobrecargaPersonalizadaLaje != null;
+	}
+
+	public boolean possuiDadosPrincipaisCompletos() {
+		return largura != null && fck != null;
+	}
 }
