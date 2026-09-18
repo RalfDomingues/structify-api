@@ -19,9 +19,10 @@ import java.util.Comparator;
  * desconta aberturas e não dimensiona nem verifica a parede ou a viga.
  */
 public class RegraCargaLinearParede {
+	private final CalculadoraAcaoLinearMadeira calculadoraMadeira = new CalculadoraAcaoLinearMadeira();
 
 	public static final String CODIGO = "CARGA_LINEAR_PAREDE_001";
-	public static final String VERSAO = "2.2.0";
+	public static final String VERSAO = "2.3.0";
 	private static final String NOME = "Ação linear preliminar da parede sobre eventual viga";
 	private static final String FONTE = "ABNT NBR 6120:2019, Tabela 2 — Alvenarias, p. 11, coluna sem revestimento";
 	private static final String REFERENCIA_ATUAL = "Melo (2013), Equação 13, apresenta a relação q_PAR = q_p x H_p. Os pesos por área desta versão vêm da ABNT NBR 6120:2019. A base documental local ainda não incorpora a Errata 1:2019, que deve ser conferida antes de uma declaração de conformidade final.";
@@ -37,7 +38,6 @@ public class RegraCargaLinearParede {
 		Map.entry(new ChaveCarga(Material.BLOCO_CONCRETO, new BigDecimal("0.14")), new BigDecimal("1.4")),
 		Map.entry(new ChaveCarga(Material.BLOCO_CONCRETO, new BigDecimal("0.19")), new BigDecimal("1.8"))
 	);
-	private final CalculadoraAcaoLinearMadeira calculadoraMadeira = new CalculadoraAcaoLinearMadeira();
 
 	public ResultadoRegraTecnica avaliar(Parede parede, Material material) {
 		return avaliar(parede, material, List.of());
@@ -58,13 +58,16 @@ public class RegraCargaLinearParede {
 					" m³; V enquadramento = " + calculo.volumeEnquadramento() + " m³; V total instalado = " +
 					calculo.volumeTotal() + " m³; peso = V total × 7,65 kN/m³ = " + calculo.pesoTotal() +
 					" kN; ação linear média = peso / " + parede.comprimento().toPlainString() + " m = " +
-					calculo.acaoLinear().toPlainString() + " kN/m. A perda de compra não integra o peso instalado.",
+					calculo.acaoLinear().toPlainString() + " kN/m.",
 				"ABNT NBR 6120:2019, itens 5.2 e 5.3 e Tabela 1; Zani (2013), p. 60-75, especialmente desenho da p. 74; LPF/SFB, Madeiras Tropicais Brasileiras, peroba-rosa",
-				"Estimativa de peso próprio, não de resistência. Usa peroba-rosa a 7,65 kN/m³ e seções fixas documentadas. Distribui o peso como ação linear média; não verifica concentrações nos esteios, ligações, estabilidade, viga ou fundação.",
-				"1.0.0",
+				"Estimativa de peso próprio, não de resistência. Usa peroba-rosa a 7,65 kN/m³, seções fixas documentadas e espaçamento geométrico preliminar de 0,60 m entre esteios. Distribui o peso como ação linear média; não verifica ligações, estabilidade, viga ou fundação.",
+				"2.1.0",
 				"O resultado representa a ação permanente média do peso da própria parede sobre eventual apoio. Não representa capacidade resistente ou dimensionamento.",
-				"A composição possui dimensões nominais documentadas e densidade institucional para a espécie predominante; por isso o peso próprio pode ser calculado por volume, conforme a NBR 6120.",
-				"A densidade aparente de 0,78 g/cm³ da peroba-rosa foi convertida para aproximadamente 7,65 kN/m³ com a gravidade padrão. A adequação estrutural permanece fora desta regra."
+				"A composição possui dimensões nominais documentadas e densidade institucional; a quantidade de esteios usa uma hipótese geométrica explícita de 0,60 m.",
+				"A densidade aparente de 0,78 g/cm³ da peroba-rosa foi convertida para aproximadamente 7,65 kN/m³. O espaçamento dos esteios ainda requer validação documental para uso além da estimativa preliminar.",
+				"APLICÁVEL COM HIPÓTESE GEOMÉTRICA", "NÃO VERIFICADO", "Ação permanente linear média",
+				"Parede de madeira como carga sobre eventual viga", "Comprimento total da parede",
+				"SOLICITAÇÃO — PARCELA DO PESO PRÓPRIO DA VEDAÇÃO"
 			);
 		}
 
@@ -76,7 +79,9 @@ public class RegraCargaLinearParede {
 				null, "kN/m", null, FONTE, LIMITACOES, VERSAO,
 				"A geometria continua válida no sandbox; somente esta regra fica sem resultado para o material selecionado.",
 				"Espessuras disponíveis: " + espessurasCobertas(material) + ".",
-				REFERENCIA_ATUAL
+				REFERENCIA_ATUAL, "NÃO APLICÁVEL", "NÃO VERIFICADO", "Ação permanente linear média",
+				"Parede como carga sobre eventual viga", "Comprimento total da parede",
+				"SOLICITAÇÃO — PARCELA DO PESO PRÓPRIO DA VEDAÇÃO"
 			);
 		}
 
@@ -102,7 +107,11 @@ public class RegraCargaLinearParede {
 				? "A combinação de material e espessura possui peso por área explícito na Tabela 2 da ABNT NBR 6120:2019."
 				: "A espessura informada de " + espessuraInformadaCm + " cm foi associada a " + espessuraReferenciaCm +
 					" cm, referência disponível mais próxima; valores fora da faixa usam o limite correspondente.",
-			REFERENCIA_ATUAL
+			REFERENCIA_ATUAL,
+			correspondenciaExata ? "APLICÁVEL COM REFERÊNCIA EXATA" : "APLICÁVEL POR APROXIMAÇÃO",
+			"NÃO VERIFICADO", "Ação permanente linear média",
+			"Parede como carga sobre eventual viga", "Comprimento total da parede",
+			"SOLICITAÇÃO — PARCELA DO PESO PRÓPRIO DA VEDAÇÃO"
 		);
 	}
 

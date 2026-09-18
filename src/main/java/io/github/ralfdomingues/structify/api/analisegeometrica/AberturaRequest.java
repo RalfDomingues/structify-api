@@ -21,10 +21,16 @@ public record AberturaRequest(
 
 	@NotNull(message = "quantidade da abertura é obrigatória")
 	@Min(value = 1, message = "quantidade da abertura deve ser maior que zero")
-	Integer quantidade
+	Integer quantidade,
+
+	@Positive(message = "posição horizontal da abertura deve ser maior que zero")
+	BigDecimal centroHorizontal,
+
+	@jakarta.validation.constraints.PositiveOrZero(message = "distância da abertura ao piso não pode ser negativa")
+	BigDecimal distanciaPiso
 ) {
 
 	public Abertura paraDominio() {
-		return new Abertura(tipo, largura, altura, quantidade);
+		return new Abertura(tipo, largura, altura, quantidade, centroHorizontal, distanciaPiso);
 	}
 }

@@ -19,17 +19,22 @@ class CalculadoraEstimativaMaterialTest {
 
 		EstimativaMaterial estimativa = calculadora.estimar(parede, Material.TABUA_E_MATA_JUNTA);
 
-		assertThat(estimativa.quantidade()).isEqualByComparingTo("26.4000");
+		assertThat(estimativa.quantidade()).isEqualByComparingTo("12.0000");
 		assertThat(estimativa.unidade()).isEqualTo("m²");
 		assertThat(estimativa.componentes()).hasSize(5);
-		assertThat(estimativa.componentes().get(1).quantidade()).isEqualByComparingTo("40");
-		assertThat(estimativa.componentes().get(2).quantidade()).isEqualByComparingTo("9");
-		assertThat(estimativa.componentes().get(3).quantidade()).isEqualByComparingTo("3");
-		assertThat(estimativa.componentes().get(4).quantidade()).isEqualByComparingTo("40");
+		assertThat(estimativa.componentes().get(1).quantidade()).isEqualByComparingTo("19");
+		assertThat(estimativa.componentes().get(2).quantidade()).isEqualByComparingTo("8");
+		assertThat(estimativa.componentes().get(3).quantidade()).isEqualByComparingTo("2");
+		assertThat(estimativa.componentes().get(4).quantidade()).isEqualByComparingTo("36");
 		assertThat(estimativa.componentes().subList(2, 5)).allSatisfy(componente ->
 			assertThat(componente.unidade()).isEqualTo("un")
 		);
 		assertThat(estimativa.memoriaCalculo()).contains("norte do Paraná", "Zani (2013)", "não dimensiona");
+		assertThat(estimativa.percentualPerda()).isEqualByComparingTo(BigDecimal.ZERO);
+		assertThat(estimativa.componentes()).allSatisfy(componente -> {
+			assertThat(componente.metodoPerda()).isEqualTo("NENHUMA_PERDA_CONSIDERADA");
+			assertThat(componente.percentualPerda()).isNull();
+		});
 	}
 
 	@ParameterizedTest
@@ -67,6 +72,9 @@ class CalculadoraEstimativaMaterialTest {
 		assertThat(estimativa.componentes().get(1).memoriaCalculo()).contains("m³ totais", "cimento, cal e areia");
 		assertThat(estimativa.memoriaCalculo()).contains(codigoSinapi);
 		assertThat(estimativa.componentes().getFirst().memoriaCalculo()).contains("já considera perdas");
+		assertThat(estimativa.componentes().getFirst().metodoPerda()).isEqualTo("PERDA_INCORPORADA_NO_COEFICIENTE");
+		assertThat(estimativa.componentes().getFirst().percentualPerda()).isNull();
+		assertThat(estimativa.componentes().get(1).metodoPerda()).isEqualTo("INFORMACAO_DESCONHECIDA");
 	}
 
 	@Test

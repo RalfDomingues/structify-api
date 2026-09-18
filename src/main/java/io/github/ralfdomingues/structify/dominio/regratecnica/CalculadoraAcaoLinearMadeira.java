@@ -22,23 +22,13 @@ public class CalculadoraAcaoLinearMadeira {
 	private static final BigDecimal PESO_ESPECIFICO_PEROBA_ROSA = new BigDecimal("7.65");
 
 	public ResultadoAcaoLinearMadeira calcular(Parede parede, List<Abertura> aberturas) {
-		BigDecimal areaTabuasInstalada = parede.calcularAreaLiquida(aberturas).multiply(DUAS_FACES);
-		BigDecimal volumeTabuas = areaTabuasInstalada.multiply(ESPESSURA_TABUA);
-
+		BigDecimal volumeTabuas = parede.calcularAreaLiquida(aberturas).multiply(ESPESSURA_TABUA);
 		BigDecimal quantidadeEsteios = parede.comprimento()
 			.divide(ESPACAMENTO_ESTEIOS, 0, RoundingMode.CEILING).add(BigDecimal.ONE);
-		BigDecimal metrosEsteios = quantidadeEsteios.multiply(parede.altura());
-		BigDecimal volumeEsteios = metrosEsteios.multiply(SECAO_ESTEIO);
-
-		BigDecimal metrosQuadros = parede.comprimento().multiply(DUAS_FACES);
-		BigDecimal volumeQuadros = metrosQuadros.multiply(SECAO_QUADRO);
-
-		BigDecimal metrosMataJuntas = calcularMetrosMataJuntasInstalados(parede, aberturas);
-		BigDecimal volumeMataJuntas = metrosMataJuntas.multiply(SECAO_MATA_JUNTA);
-
-		BigDecimal metrosEnquadramento = calcularEnquadramentoVaos(aberturas);
-		BigDecimal volumeEnquadramento = metrosEnquadramento.multiply(SECAO_CAIBRO);
-
+		BigDecimal volumeEsteios = quantidadeEsteios.multiply(parede.altura()).multiply(SECAO_ESTEIO);
+		BigDecimal volumeQuadros = parede.comprimento().multiply(DUAS_FACES).multiply(SECAO_QUADRO);
+		BigDecimal volumeMataJuntas = calcularMetrosMataJuntasInstalados(parede, aberturas).multiply(SECAO_MATA_JUNTA);
+		BigDecimal volumeEnquadramento = calcularEnquadramentoVaos(aberturas).multiply(SECAO_CAIBRO);
 		BigDecimal volumeTotal = volumeTabuas.add(volumeEsteios).add(volumeQuadros)
 			.add(volumeMataJuntas).add(volumeEnquadramento);
 		BigDecimal pesoTotal = volumeTotal.multiply(PESO_ESPECIFICO_PEROBA_ROSA);
@@ -48,8 +38,7 @@ public class CalculadoraAcaoLinearMadeira {
 			acaoLinear, volumeTotal.setScale(6, RoundingMode.HALF_UP), pesoTotal.setScale(2, RoundingMode.HALF_UP),
 			volumeTabuas.setScale(6, RoundingMode.HALF_UP), volumeEsteios.setScale(6, RoundingMode.HALF_UP),
 			volumeQuadros.setScale(6, RoundingMode.HALF_UP), volumeMataJuntas.setScale(6, RoundingMode.HALF_UP),
-			volumeEnquadramento.setScale(6, RoundingMode.HALF_UP)
-		);
+			volumeEnquadramento.setScale(6, RoundingMode.HALF_UP));
 	}
 
 	private BigDecimal calcularMetrosMataJuntasInstalados(Parede parede, List<Abertura> aberturas) {
@@ -90,9 +79,7 @@ public class CalculadoraAcaoLinearMadeira {
 	public record ResultadoAcaoLinearMadeira(
 		BigDecimal acaoLinear, BigDecimal volumeTotal, BigDecimal pesoTotal,
 		BigDecimal volumeTabuas, BigDecimal volumeEsteios, BigDecimal volumeQuadros,
-		BigDecimal volumeMataJuntas, BigDecimal volumeEnquadramento
-	) {
-	}
+		BigDecimal volumeMataJuntas, BigDecimal volumeEnquadramento) { }
 
 	private record IntervaloAbertura(BigDecimal inicio, BigDecimal fim, BigDecimal altura) {
 		private boolean contem(BigDecimal posicao) {
