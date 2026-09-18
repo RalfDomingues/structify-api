@@ -21,7 +21,7 @@ class CenariosIntegradosEstruturaCompletaTest {
 	void deveManterInvariantesNaParedeDeOitentaMetrosComEstruturaCompletaEAberturas() {
 		List<Abertura> aberturas = List.of(
 			porta("0.90", "2.10", "2.00"),
-			janela("1.20", "1.00", "10.00", "0.90"),
+			janela("1.20", "1.00", "10.10", "0.90"),
 			janela("1.20", "1.00", "20.00", "0.90"));
 
 		ResultadoAnaliseGeometrica resultado = service.analisar(
@@ -84,14 +84,28 @@ class CenariosIntegradosEstruturaCompletaTest {
 	void deveDistinguirAberturaLivreDeElementoLocalQueCruzaApoio() {
 		ResultadoAnaliseGeometrica resultado = service.analisar(
 			bd("8.00"), bd("3.00"), bd("0.09"), "BLOCO_CERAMICO",
-			List.of(janela("1.20", "1.00", "3.40", "0.90")),
+			List.of(janela("1.20", "1.00", "3.30", "0.90")),
 			new EntradaViga(bd("0.12"), bd("25"), null, null, null),
 			new EntradaPilar(bd("3.00"), "EXTREMIDADE", bd("0.19")));
 
 		assertThat(resultado.avaliacaoConfiguracao().impedimentos())
 			.noneMatch(motivo -> motivo.startsWith("Janela 1 atravessa"))
-			.anyMatch(motivo -> motivo.startsWith("Contraverga da abertura 1") && motivo.contains("apoio ou junta"));
+			.anyMatch(motivo -> motivo.startsWith("Contraverga da abertura 1") && motivo.contains("apoio"));
 		assertThat(resultado.avaliacaoConfiguracao().estado()).isEqualTo(EstadoAvaliacao.CONFIGURACAO_INADEQUADA);
+	}
+
+	@Test
+	void deveRejeitarContravergaQueAtravesseOutraAberturaMesmoComFolgaEntreOsVaos() {
+		List<Abertura> aberturas = List.of(
+			porta("0.90", "2.10", "3.00"),
+			janela("1.20", "1.00", "4.10", "0.90"));
+
+		ResultadoAnaliseGeometrica resultado = service.analisar(
+			bd("8.00"), bd("3.00"), bd("0.09"), "BLOCO_CERAMICO", aberturas);
+
+		assertThat(resultado.avaliacaoConfiguracao().estado()).isEqualTo(EstadoAvaliacao.CONFIGURACAO_INADEQUADA);
+		assertThat(resultado.avaliacaoConfiguracao().impedimentos())
+			.anyMatch(motivo -> motivo.startsWith("Contraverga da abertura 2 atravessa a abertura 1"));
 	}
 
 	private static Abertura porta(String largura, String altura, String centro) {

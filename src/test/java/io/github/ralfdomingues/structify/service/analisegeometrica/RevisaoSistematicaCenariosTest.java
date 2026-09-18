@@ -40,8 +40,14 @@ class RevisaoSistematicaCenariosTest {
 		BigDecimal somaComprimentos = distribuicao.paineis().stream()
 			.map(painel -> painel.comprimento()).reduce(BigDecimal.ZERO, BigDecimal::add);
 		assertThat(somaComprimentos).isCloseTo(bd(comprimento), offset(bd("0.000001")));
-		assertThat(distribuicao.pilares().getFirst().posicaoLongitudinal()).isEqualByComparingTo(BigDecimal.ZERO);
-		assertThat(distribuicao.pilares().getLast().posicaoLongitudinal()).isEqualByComparingTo(comprimento);
+		assertThat(distribuicao.pilares().getFirst().inicioHorizontal()).isEqualByComparingTo(BigDecimal.ZERO);
+		assertThat(distribuicao.pilares().getLast().fimHorizontal()).isEqualByComparingTo(comprimento);
+		assertThat(distribuicao.pilares()).allSatisfy(pilar -> {
+			assertThat(pilar.inicioHorizontal()).isGreaterThanOrEqualTo(BigDecimal.ZERO);
+			assertThat(pilar.fimHorizontal()).isLessThanOrEqualTo(bd(comprimento));
+			assertThat(pilar.fimHorizontal().subtract(pilar.inicioHorizontal()))
+				.isEqualByComparingTo(pilar.dimensaoLongitudinal());
+		});
 		assertThat(resultado.avaliacaoConfiguracao().estado()).isEqualTo(EstadoAvaliacao.CONFIGURACAO_COERENTE);
 	}
 

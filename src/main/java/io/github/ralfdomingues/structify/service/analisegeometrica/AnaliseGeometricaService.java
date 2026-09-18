@@ -69,9 +69,20 @@ public class AnaliseGeometricaService {
 		List<Abertura> aberturas, EntradaViga entradaViga, EntradaPilar entradaPilar
 	) {
 		Parede parede = new Parede(comprimento, altura, espessura);
-		parede.validarEncaixeAberturas(aberturas);
 		Material material = Material.buscarPorCodigo(codigoMaterial)
 			.orElseThrow(() -> new MaterialNaoEncontradoException(codigoMaterial));
+		if (entradaPilar != null && entradaPilar.menorDimensao().multiply(BigDecimal.valueOf(2)).compareTo(comprimento) > 0) {
+			throw new AnaliseGeometricaInvalidaException(
+				"A parede deve comportar integralmente os dois pilares extremos dentro do comprimento informado");
+		}
+		if (entradaPilar != null && entradaViga == null) {
+			throw new AnaliseGeometricaInvalidaException(
+				"O pilar exige uma viga calculada para fornecer sua reação de apoio");
+		}
+		parede.validarEncaixeAberturas(aberturas,
+			material.sistemaConstrutivo() == io.github.ralfdomingues.structify.dominio.material.SistemaConstrutivo.ALVENARIA);
+		validarReservaDaLaje(altura, entradaViga, aberturas,
+			material.sistemaConstrutivo() == io.github.ralfdomingues.structify.dominio.material.SistemaConstrutivo.ALVENARIA);
 		BigDecimal areaBruta = parede.calcularArea();
 		BigDecimal areaPortas = parede.calcularAreaPortas(aberturas);
 		BigDecimal areaJanelas = parede.calcularAreaJanelas(aberturas);
@@ -122,10 +133,31 @@ public class AnaliseGeometricaService {
 		);
 	}
 
+	private void validarReservaDaLaje(BigDecimal alturaParede, EntradaViga entradaViga,
+		List<Abertura> aberturas, boolean alvenaria) {
+		if (entradaViga == null || entradaViga.espessuraLaje() == null) return;
+		if (entradaViga.espessuraLaje().compareTo(alturaParede) > 0) {
+			throw new AnaliseGeometricaInvalidaException(
+				"A espessura da laje deve caber dentro da altura total da parede");
+		}
+		BigDecimal inicioLaje = alturaParede.subtract(entradaViga.espessuraLaje());
+		for (Abertura abertura : aberturas) {
+			if (!abertura.possuiPosicaoInformada()) continue;
+			BigDecimal alturaVerga = alvenaria && abertura.largura().compareTo(new BigDecimal("1.50")) <= 0
+				? new BigDecimal("0.10") : BigDecimal.ZERO;
+			if (abertura.topo().add(alturaVerga).compareTo(inicioLaje) > 0) {
+				throw new AnaliseGeometricaInvalidaException(
+					"A abertura e sua zona técnica não podem atravessar a faixa ocupada pela laje");
+			}
+		}
+	}
+
 	private ResultadoDistribuicaoEstrutural criarDistribuicaoEstrutural(
 		BigDecimal comprimentoParede, EntradaViga entradaViga, EntradaPilar entradaPilar, BigDecimal acaoLinearParede
 	) {
-		int quantidadePaineis = regraDistribuicaoPaineis.calcularQuantidadePaineis(comprimentoParede);
+		boolean possuiEstruturaCompleta = entradaViga != null && entradaPilar != null;
+		int quantidadePaineis = possuiEstruturaCompleta
+			? regraDistribuicaoPaineis.calcularQuantidadePaineis(comprimentoParede) : 1;
 		BigDecimal comprimentoPainel = comprimentoParede.divide(BigDecimal.valueOf(quantidadePaineis), 8, RoundingMode.HALF_UP);
 		List<PainelParede> paineis = new ArrayList<>();
 		for (int indice = 0; indice < quantidadePaineis; indice++) {
@@ -163,16 +195,28 @@ public class AnaliseGeometricaService {
 				pilar = calculadoraPilar.calcular(new EntradaPilar(entradaPilar.alturaLivre(), posicaoCalculo,
 					entradaPilar.menorDimensao()), vigasConectadas);
 			}
-			BigDecimal posicaoPilar = indice == quantidadePaineis
+			BigDecimal dimensaoPilar = entradaPilar.menorDimensao();
+			BigDecimal metadePilar = dimensaoPilar.divide(BigDecimal.valueOf(2));
+			BigDecimal posicaoNominal = indice == quantidadePaineis
 				? comprimentoParede : comprimentoPainel.multiply(BigDecimal.valueOf(indice));
-			pilares.add(new PilarDistribuido(indice + 1, posicaoPilar,
+			BigDecimal inicioPilar = indice == 0 ? BigDecimal.ZERO
+				: indice == quantidadePaineis ? comprimentoParede.subtract(dimensaoPilar) : posicaoNominal.subtract(metadePilar);
+			BigDecimal fimPilar = indice == 0 ? dimensaoPilar
+				: indice == quantidadePaineis ? comprimentoParede : posicaoNominal.add(metadePilar);
+			BigDecimal centroPilar = inicioPilar.add(fimPilar).divide(BigDecimal.valueOf(2));
+			pilares.add(new PilarDistribuido(indice + 1, centroPilar, inicioPilar, fimPilar, dimensaoPilar,
 				classificacao, List.copyOf(paineisConectados), pilar));
 		}
 
-		String memoriaDistribuicao = "Para paredes acima de 7 m, a quantidade de painéis aproxima cada trecho de 4,5 m "
-			+ "e mantém os comprimentos entre 3 m e 7 m."
-			+ (entradaPilar == null ? " Pilares não foram gerados porque o elemento não foi configurado."
-				: " Pilares foram distribuídos nas extremidades e divisões dos painéis.");
+		String memoriaDistribuicao = possuiEstruturaCompleta
+			? "Com viga e pilares configurados, a quantidade de painéis aproxima cada trecho de 4,5 m e mantém os comprimentos entre 3 m e 7 m."
+				+ " Os pilares foram distribuídos dentro do comprimento total da parede, nas extremidades e divisões dos painéis."
+				+ " A menor dimensão informada foi adotada no sentido longitudinal da parede."
+			: entradaViga != null
+				? "Sem pilares configurados, a parede foi mantida como um único trecho preliminar no comprimento total."
+					+ " Não foram criadas juntas estruturais nem apoios intermediários."
+				: "Sem viga e pilares configurados, a parede foi mantida contínua, sem juntas estruturais internas."
+					+ " Eventuais juntas construtivas pertencem a uma regra específica ainda não aplicada.";
 		return new ResultadoDistribuicaoEstrutural("PAINEL-GEO-001", quantidadePaineis, pilares.size(),
 			RegraDistribuicaoPaineis.COMPRIMENTO_ALVO, RegraDistribuicaoPaineis.COMPRIMENTO_MINIMO_REFERENCIA,
 			RegraDistribuicaoPaineis.COMPRIMENTO_MAXIMO_REFERENCIA, List.copyOf(paineis), List.copyOf(pilares),

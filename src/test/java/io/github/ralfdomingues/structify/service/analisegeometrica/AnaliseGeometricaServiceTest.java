@@ -210,6 +210,32 @@ class AnaliseGeometricaServiceTest {
 	}
 
 	@Test
+	void deveRecusarPilaresExtremosQueNaoCabemDentroDoComprimentoDaParede() {
+		assertThatThrownBy(() -> analiseGeometricaService.analisar(
+			new BigDecimal("0.30"), new BigDecimal("3.00"), new BigDecimal("0.09"), "BLOCO_CERAMICO", List.of(),
+			new EntradaViga(new BigDecimal("0.12"), new BigDecimal("25"), null, null, null),
+			new EntradaPilar(new BigDecimal("3.00"), "EXTREMIDADE", new BigDecimal("0.19"))
+		))
+			.isInstanceOf(AnaliseGeometricaInvalidaException.class)
+			.hasMessage("A parede deve comportar integralmente os dois pilares extremos dentro do comprimento informado");
+	}
+
+	@Test
+	void deveReservarAEspessuraDaLajeDentroDaAlturaDaParede() {
+		Abertura janela = new Abertura(TipoAbertura.JANELA, new BigDecimal("1.00"), new BigDecimal("1.00"), 1,
+			new BigDecimal("2.00"), new BigDecimal("1.75"));
+		EntradaViga vigaComLaje = new EntradaViga(new BigDecimal("0.12"), new BigDecimal("25"),
+			null, new BigDecimal("15.00"), new BigDecimal("0.20"), null, null, null, null);
+
+		assertThatThrownBy(() -> analiseGeometricaService.analisar(
+			new BigDecimal("8.00"), new BigDecimal("3.00"), new BigDecimal("0.09"), "BLOCO_CERAMICO",
+			List.of(janela), vigaComLaje
+		))
+			.isInstanceOf(AnaliseGeometricaInvalidaException.class)
+			.hasMessage("A abertura e sua zona técnica não podem atravessar a faixa ocupada pela laje");
+	}
+
+	@Test
 	void deveClassificarComoInadequadaAberturaSobreJuntaEPilar() {
 		Abertura portaCentral = new Abertura(TipoAbertura.PORTA, new BigDecimal("0.90"), new BigDecimal("2.10"), 1,
 			new BigDecimal("4.00"), BigDecimal.ZERO);
@@ -224,7 +250,23 @@ class AnaliseGeometricaServiceTest {
 		assertThat(resultado.avaliacaoConfiguracao().estado().name()).isEqualTo("CONFIGURACAO_INADEQUADA");
 		assertThat(resultado.avaliacaoConfiguracao().impedimentos())
 			.anyMatch(motivo -> motivo.contains("Porta 1 atravessa uma junta"))
-			.anyMatch(motivo -> motivo.contains("Porta 1 está onde passará um pilar"));
+			.anyMatch(motivo -> motivo.contains("Porta 1 atravessa a seção física de um pilar"));
+	}
+
+	@Test
+	void devePreservarCincoCentimetrosEntreContravergaEPilarIntermediario() {
+		Abertura janela = new Abertura(TipoAbertura.JANELA, new BigDecimal("1.00"), new BigDecimal("1.00"), 1,
+			new BigDecimal("3.00"), new BigDecimal("1.00"));
+
+		ResultadoAnaliseGeometrica resultado = analiseGeometricaService.analisar(
+			new BigDecimal("8.00"), new BigDecimal("3.00"), new BigDecimal("0.09"), "BLOCO_CERAMICO",
+			List.of(janela),
+			new EntradaViga(new BigDecimal("0.12"), new BigDecimal("25"), null, null, null),
+			new EntradaPilar(new BigDecimal("3.00"), "INTERMEDIARIO", new BigDecimal("0.19"))
+		);
+
+		assertThat(resultado.avaliacaoConfiguracao().impedimentos())
+			.anyMatch(motivo -> motivo.contains("Contraverga da abertura 1 não preserva os 5 cm até um apoio"));
 	}
 
 	@Test

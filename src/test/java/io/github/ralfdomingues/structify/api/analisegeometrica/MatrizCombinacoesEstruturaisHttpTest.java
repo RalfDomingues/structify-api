@@ -37,7 +37,7 @@ class MatrizCombinacoesEstruturaisHttpTest {
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.resultadoViga").value(nullValue()))
 			.andExpect(jsonPath("$.resultadoPilar").value(nullValue()))
-			.andExpect(jsonPath("$.distribuicaoEstrutural.quantidadePaineis").value(2))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.quantidadePaineis").value(1))
 			.andExpect(jsonPath("$.distribuicaoEstrutural.quantidadePilares").value(0))
 			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares", hasSize(0)))
 			.andExpect(jsonPath("$.avaliacaoConfiguracao.ressalvas",
@@ -57,11 +57,12 @@ class MatrizCombinacoesEstruturaisHttpTest {
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.resultadoViga").exists())
 			.andExpect(jsonPath("$.resultadoPilar").value(nullValue()))
-			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis", hasSize(2)))
-			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[*].resultadoViga", hasSize(2)))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis", hasSize(1)))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].comprimento").value(8.0))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[*].resultadoViga", hasSize(1)))
 			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares", hasSize(0)))
 			.andExpect(jsonPath("$.avaliacaoConfiguracao.ressalvas",
-				hasItems("A análise calcula as vigas e suas reações, mas termina nos apoios porque nenhum pilar foi configurado.")));
+				hasItems("A viga foi calculada como um único trecho preliminar, mas não possui pilares configurados para materializar seus apoios.")));
 	}
 
 	@Test
@@ -91,7 +92,7 @@ class MatrizCombinacoesEstruturaisHttpTest {
 				hasItems("LAJE_PERMANENTE", "LAJE_SOBRECARGA")))
 			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares", hasSize(0)))
 			.andExpect(jsonPath("$.avaliacaoConfiguracao.ressalvas",
-				hasItems("A análise calcula as vigas e suas reações, mas termina nos apoios porque nenhum pilar foi configurado.")));
+				hasItems("A viga foi calculada como um único trecho preliminar, mas não possui pilares configurados para materializar seus apoios.")));
 	}
 
 	@Test
@@ -149,7 +150,7 @@ class MatrizCombinacoesEstruturaisHttpTest {
 	}
 
 	@Test
-	void deveFixarUltimoPilarExatamenteNoFimDaParedeLonga() throws Exception {
+	void deveConterUltimoPilarInteiramenteNoFimDaParedeLonga() throws Exception {
 		mockMvc.perform(requisicao("""
 			{"comprimento":80,"altura":3,"espessura":0.09,"codigoMaterial":"BLOCO_CERAMICO",
 			 "viga":{"largura":0.12,"fck":25},
@@ -158,7 +159,9 @@ class MatrizCombinacoesEstruturaisHttpTest {
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.distribuicaoEstrutural.quantidadePaineis").value(18))
 			.andExpect(jsonPath("$.distribuicaoEstrutural.quantidadePilares").value(19))
-			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares[18].posicaoLongitudinal").value(80.0));
+			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares[18].posicaoLongitudinal").value(79.905))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares[18].inicioHorizontal").value(79.81))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares[18].fimHorizontal").value(80.0));
 	}
 
 	private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder requisicao(String conteudo) {

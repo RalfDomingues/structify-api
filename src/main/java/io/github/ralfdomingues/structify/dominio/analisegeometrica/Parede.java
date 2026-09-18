@@ -36,7 +36,10 @@ public record Parede(BigDecimal comprimento, BigDecimal altura, BigDecimal espes
 	}
 
 	public void validarEncaixeAberturas(List<Abertura> aberturas) {
-		BigDecimal afastamento = PoliticaPosicionamentoAberturas.AFASTAMENTO_OPERACIONAL;
+		validarEncaixeAberturas(aberturas, false);
+	}
+
+	public void validarEncaixeAberturas(List<Abertura> aberturas, boolean possuiElementosLocaisDeAlvenaria) {
 		for (Abertura abertura : aberturas) {
 			if (abertura.largura().compareTo(comprimento) > 0) {
 				throw new AnaliseGeometricaInvalidaException(
@@ -53,6 +56,7 @@ public record Parede(BigDecimal comprimento, BigDecimal altura, BigDecimal espes
 
 		List<Abertura> posicionadas = aberturas.stream().filter(Abertura::possuiPosicaoInformada).toList();
 		for (Abertura abertura : posicionadas) {
+			BigDecimal afastamento = afastamentoAplicavel(abertura, possuiElementosLocaisDeAlvenaria);
 			if (abertura.quantidade() != 1) {
 				throw new AnaliseGeometricaInvalidaException("Aberturas posicionadas devem ser enviadas como instâncias individuais");
 			}
@@ -65,14 +69,20 @@ public record Parede(BigDecimal comprimento, BigDecimal altura, BigDecimal espes
 				|| abertura.base().compareTo(baseMinima) < 0
 				|| abertura.topo().compareTo(altura.subtract(afastamento)) > 0) {
 				throw new AnaliseGeometricaInvalidaException(
-					"A abertura deve manter 5 cm das laterais e do topo da parede; janelas também devem manter 5 cm do piso"
+					afastamento.signum() == 0
+						? "A abertura deve permanecer dentro da parede; a zona de verga ou contraverga será avaliada separadamente"
+						: "A abertura deve manter 5 cm das laterais e do topo da parede; janelas também devem manter 5 cm do piso"
 				);
 			}
 		}
 		for (int indice = 0; indice < posicionadas.size(); indice++) {
 			for (int outroIndice = indice + 1; outroIndice < posicionadas.size(); outroIndice++) {
+				BigDecimal afastamento = afastamentoAplicavel(posicionadas.get(indice), possuiElementosLocaisDeAlvenaria)
+					.max(afastamentoAplicavel(posicionadas.get(outroIndice), possuiElementosLocaisDeAlvenaria));
 				if (naoRespeitamAfastamento(posicionadas.get(indice), posicionadas.get(outroIndice), afastamento)) {
-					throw new AnaliseGeometricaInvalidaException("As aberturas posicionadas devem manter pelo menos 5 cm entre si");
+					throw new AnaliseGeometricaInvalidaException(afastamento.signum() == 0
+						? "As zonas técnicas das aberturas não podem se sobrepor"
+						: "As aberturas posicionadas devem manter pelo menos 5 cm entre si");
 				}
 			}
 		}
@@ -86,6 +96,11 @@ public record Parede(BigDecimal comprimento, BigDecimal altura, BigDecimal espes
 				"As aberturas entram em conflito: a soma das larguras não pode ser maior que o comprimento da parede"
 			);
 		}
+	}
+
+	private BigDecimal afastamentoAplicavel(Abertura abertura, boolean possuiElementosLocaisDeAlvenaria) {
+		return possuiElementosLocaisDeAlvenaria && abertura.largura().compareTo(new BigDecimal("1.50")) <= 0
+			? BigDecimal.ZERO : PoliticaPosicionamentoAberturas.AFASTAMENTO_OPERACIONAL;
 	}
 
 	private boolean naoRespeitamAfastamento(Abertura primeira, Abertura segunda, BigDecimal afastamento) {
