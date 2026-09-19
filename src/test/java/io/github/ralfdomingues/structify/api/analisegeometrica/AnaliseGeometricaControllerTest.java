@@ -48,12 +48,9 @@ class AnaliseGeometricaControllerTest {
 		when(analiseGeometricaService.analisar(
 			eq(new BigDecimal("4.00")), eq(new BigDecimal("2.80")), eq(new BigDecimal("0.09")),
 			eq("BLOCO_CERAMICO"), eq(List.of()), eq(entrada)
-		)).thenReturn(new ResultadoAnaliseGeometrica(
-			new BigDecimal("11.2"), new BigDecimal("1.008"), new BigDecimal("11.2"),
-			BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, new BigDecimal("11.2"), "memória",
-			new EstimativaMaterial("BLOCO_CERAMICO", "Bloco cerâmico", BigDecimal.ONE, "un", BigDecimal.ZERO, "memória"),
-			List.of(), viga
-		));
+		)).thenReturn(new AnaliseGeometricaService().analisar(
+			new BigDecimal("4.00"), new BigDecimal("2.80"), new BigDecimal("0.09"),
+			"BLOCO_CERAMICO", List.of(), entrada));
 
 		mockMvc.perform(post("/api/analises-geometricas")
 				.contentType(MediaType.APPLICATION_JSON)
@@ -62,9 +59,9 @@ class AnaliseGeometricaControllerTest {
 					 "viga":{"largura":0.12,"fck":25}}
 					"""))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.resultadoViga.codigoRegraGeometrica").value("VIGA-GEO-001"))
-			.andExpect(jsonPath("$.resultadoViga.alturaAdotada").value(0.40))
-			.andExpect(jsonPath("$.resultadoViga.estadoVerificacaoEstrutural").value("NAO_VERIFICADO"));
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoViga.codigoRegraGeometrica").value("VIGA-GEO-001"))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoViga.alturaAdotada").value(0.40))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoViga.estadoVerificacaoEstrutural").value("NAO_VERIFICADO"));
 	}
 
 	@Test

@@ -2,7 +2,6 @@ package io.github.ralfdomingues.structify.api.analisegeometrica;
 
 import static org.hamcrest.Matchers.hasItems;
 import static org.hamcrest.Matchers.hasSize;
-import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -35,8 +34,6 @@ class MatrizCombinacoesEstruturaisHttpTest {
 	void deveResponderParedeSemLajeVigaOuPilar() throws Exception {
 		mockMvc.perform(requisicao(corpoSemElementos()))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.resultadoViga").value(nullValue()))
-			.andExpect(jsonPath("$.resultadoPilar").value(nullValue()))
 			.andExpect(jsonPath("$.distribuicaoEstrutural.quantidadePaineis").value(1))
 			.andExpect(jsonPath("$.distribuicaoEstrutural.quantidadePilares").value(0))
 			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares", hasSize(0)))
@@ -55,8 +52,6 @@ class MatrizCombinacoesEstruturaisHttpTest {
 	void deveResponderVigaSemLajeOuPilar() throws Exception {
 		mockMvc.perform(requisicao(corpo(false, true, false)))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.resultadoViga").exists())
-			.andExpect(jsonPath("$.resultadoPilar").value(nullValue()))
 			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis", hasSize(1)))
 			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].comprimento").value(8.0))
 			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[*].resultadoViga", hasSize(1)))
@@ -85,9 +80,6 @@ class MatrizCombinacoesEstruturaisHttpTest {
 	void deveResponderLajeEVigaSemPilar() throws Exception {
 		mockMvc.perform(requisicao(corpo(true, true, false)))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.resultadoViga.parcelasCarga[*].codigo",
-				hasItems("LAJE_PERMANENTE", "LAJE_SOBRECARGA")))
-			.andExpect(jsonPath("$.resultadoPilar").value(nullValue()))
 			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoViga.parcelasCarga[*].codigo",
 				hasItems("LAJE_PERMANENTE", "LAJE_SOBRECARGA")))
 			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares", hasSize(0)))
@@ -99,9 +91,7 @@ class MatrizCombinacoesEstruturaisHttpTest {
 	void deveResponderVigaEPilarSemLaje() throws Exception {
 		mockMvc.perform(requisicao(corpo(false, true, true)))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.resultadoViga").exists())
-			.andExpect(jsonPath("$.resultadoPilar").exists())
-			.andExpect(jsonPath("$.resultadoViga.parcelasCarga[*].codigo",
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoViga.parcelasCarga[*].codigo",
 				hasItems("PESO_PROPRIO_VIGA", "PAREDE")))
 			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares[*].resultadoPilar", hasSize(3)))
 			.andExpect(jsonPath("$.avaliacaoConfiguracao.impedimentos", hasSize(0)));
@@ -111,9 +101,8 @@ class MatrizCombinacoesEstruturaisHttpTest {
 	void deveResponderLajeVigaEPilar() throws Exception {
 		mockMvc.perform(requisicao(corpo(true, true, true)))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.resultadoViga.parcelasCarga[*].codigo",
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoViga.parcelasCarga[*].codigo",
 				hasItems("LAJE_PERMANENTE", "LAJE_SOBRECARGA")))
-			.andExpect(jsonPath("$.resultadoPilar").exists())
 			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[*].resultadoViga", hasSize(2)))
 			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares[*].resultadoPilar", hasSize(3)))
 			.andExpect(jsonPath("$.avaliacaoConfiguracao.impedimentos", hasSize(0)));

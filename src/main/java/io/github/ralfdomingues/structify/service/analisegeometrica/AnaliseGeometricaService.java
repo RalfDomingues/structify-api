@@ -102,13 +102,11 @@ public class AnaliseGeometricaService {
 			List.of(regraCargaLinearParede.avaliar(parede, material, aberturas));
 		ResultadoDistribuicaoEstrutural distribuicaoEstrutural = criarDistribuicaoEstrutural(
 			comprimento, entradaViga, entradaPilar, resultadosRegras.getFirst().valor());
-		ResultadoViga resultadoViga = distribuicaoEstrutural.paineis().stream()
-			.map(PainelParede::resultadoViga).filter(java.util.Objects::nonNull).findFirst().orElse(null);
-		if (entradaPilar != null && resultadoViga == null) {
+		boolean possuiVigaCalculada = distribuicaoEstrutural.paineis().stream()
+			.map(PainelParede::resultadoViga).anyMatch(java.util.Objects::nonNull);
+		if (entradaPilar != null && !possuiVigaCalculada) {
 			throw new AnaliseGeometricaInvalidaException("O pilar exige uma viga calculada para fornecer sua reação de apoio");
 		}
-		ResultadoPilar resultadoPilar = distribuicaoEstrutural.pilares().stream()
-			.map(PilarDistribuido::resultadoPilar).filter(java.util.Objects::nonNull).findFirst().orElse(null);
 		var elementosVao = material.sistemaConstrutivo() == io.github.ralfdomingues.structify.dominio.material.SistemaConstrutivo.ALVENARIA
 			? calculadoraElementosVao.calcular(parede, aberturas) : List.<io.github.ralfdomingues.structify.dominio.analisegeometrica.ElementoVao>of();
 		var avaliacaoConfiguracao = avaliadorConfiguracao.avaliar(estimativaMaterial, resultadosRegras,
@@ -125,8 +123,6 @@ public class AnaliseGeometricaService {
 			"área total de aberturas = largura x altura x quantidade; área líquida = área bruta - área total de aberturas",
 			estimativaMaterial,
 			resultadosRegras,
-			resultadoViga,
-			resultadoPilar,
 			distribuicaoEstrutural,
 			avaliacaoConfiguracao,
 			elementosVao
@@ -191,8 +187,7 @@ public class AnaliseGeometricaService {
 			String classificacao = indice == 0 || indice == quantidadePaineis ? "EXTREMIDADE" : "INTERMEDIARIO";
 			ResultadoPilar pilar = null;
 			if (entradaPilar != null && !vigasConectadas.isEmpty()) {
-				String posicaoCalculo = quantidadePaineis == 1 ? entradaPilar.posicao() : classificacao;
-				pilar = calculadoraPilar.calcular(new EntradaPilar(entradaPilar.alturaLivre(), posicaoCalculo,
+				pilar = calculadoraPilar.calcular(new EntradaPilar(entradaPilar.alturaLivre(), classificacao,
 					entradaPilar.menorDimensao()), vigasConectadas);
 			}
 			BigDecimal dimensaoPilar = entradaPilar.menorDimensao();

@@ -55,7 +55,7 @@ public class AnaliseGeometricaController {
 				resultado = analiseGeometricaService.analisar(
 				request.comprimento(), request.altura(), request.espessura(), request.codigoMaterial(), aberturas,
 				entradaViga, new EntradaPilar(
-					request.pilar().alturaLivre(), request.pilar().posicao(), request.pilar().menorDimensao())
+					request.pilar().alturaLivre(), null, request.pilar().menorDimensao())
 			);
 			}
 		}
@@ -71,8 +71,6 @@ public class AnaliseGeometricaController {
 			resultado.memoriaCalculoAberturas(),
 			resultado.estimativaMaterial(),
 			resultado.resultadosRegrasTecnicas(),
-			resultado.resultadoViga(),
-			resultado.resultadoPilar(),
 			resultado.distribuicaoEstrutural(),
 			resultado.avaliacaoConfiguracao(),
 			resultado.elementosVao()

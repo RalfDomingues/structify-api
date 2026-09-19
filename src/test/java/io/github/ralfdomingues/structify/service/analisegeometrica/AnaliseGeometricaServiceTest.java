@@ -182,7 +182,8 @@ class AnaliseGeometricaServiceTest {
 		);
 
 		assertThat(resultado.distribuicaoEstrutural().quantidadePaineis()).isEqualTo(1);
-		assertThat(resultado.resultadoViga().vao()).isEqualByComparingTo("6.00");
+		assertThat(resultado.distribuicaoEstrutural().paineis().getFirst().resultadoViga().vao())
+			.isEqualByComparingTo("6.00");
 	}
 
 	@Test
