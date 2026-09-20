@@ -135,7 +135,16 @@ class MatrizCombinacoesEstruturaisHttpTest {
 			.andExpect(jsonPath("$.elementosVao[*].tipoElemento", hasItems("VERGA", "CONTRAVERGA")))
 			.andExpect(jsonPath("$.elementosVao[0].estadoVerificacaoEstrutural").value("NAO_VERIFICADO"))
 			.andExpect(jsonPath("$.elementosVao[0].fonte").exists())
-			.andExpect(jsonPath("$.elementosVao[0].memoriaCalculo").exists());
+			.andExpect(jsonPath("$.elementosVao[0].memoriaCalculo").exists())
+			.andExpect(jsonPath("$.elementosVao[0].solicitacao.codigoRegra").value("VERGA-SOL-001"))
+			.andExpect(jsonPath("$.elementosVao[0].solicitacao.aplicavel").value(true))
+			.andExpect(jsonPath("$.elementosVao[1].solicitacao.codigoRegra").value("CONTRAVERGA-SOL-001"))
+			.andExpect(jsonPath("$.elementosVao[1].solicitacao.pesoPorArea").value(2.5))
+			.andExpect(jsonPath("$.consolidacaoMateriais.totais[2].material").value("Peça pré-moldada de concreto armado"))
+			.andExpect(jsonPath("$.consolidacaoMateriais.totais[2].quantidade").value(34))
+			.andExpect(jsonPath("$.consolidacaoMateriais.totais[2].unidade").value("L"))
+			.andExpect(jsonPath("$.consolidacaoMateriais.totais[2].parcelas", hasSize(2)))
+			.andExpect(jsonPath("$.consolidacaoMateriais.totais[3].quantidade").value(4.42));
 	}
 
 	@Test

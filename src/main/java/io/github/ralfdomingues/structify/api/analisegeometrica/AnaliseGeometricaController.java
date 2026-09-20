@@ -73,7 +73,8 @@ public class AnaliseGeometricaController {
 			resultado.resultadosRegrasTecnicas(),
 			resultado.distribuicaoEstrutural(),
 			resultado.avaliacaoConfiguracao(),
-			resultado.elementosVao()
+			resultado.elementosVao(),
+			resultado.consolidacaoMateriais()
 		);
 	}
 }

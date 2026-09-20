@@ -42,10 +42,18 @@ public class CalculadoraEstimativaMaterial {
 		boolean comVaos,
 		Material material
 	) {
-		ComposicaoAlvenariaSinapi composicao = ComposicaoAlvenariaSinapi.selecionar(material, areaLiquida, comVaos);
-		BigDecimal blocosCalculados = areaLiquida.multiply(composicao.blocosPorMetroQuadrado());
+		return estimarAlvenaria(areaLiquida, BigDecimal.ZERO, espessura, comVaos, material);
+	}
+
+	public EstimativaMaterial estimarAlvenaria(
+		BigDecimal areaLiquida, BigDecimal areaElementosLocais, BigDecimal espessura,
+		boolean comVaos, Material material
+	) {
+		BigDecimal areaAlvenaria = areaLiquida.subtract(areaElementosLocais).max(BigDecimal.ZERO);
+		ComposicaoAlvenariaSinapi composicao = ComposicaoAlvenariaSinapi.selecionar(material, areaAlvenaria, comVaos);
+		BigDecimal blocosCalculados = areaAlvenaria.multiply(composicao.blocosPorMetroQuadrado());
 		BigDecimal blocosInteiros = blocosCalculados.setScale(0, RoundingMode.CEILING);
-		BigDecimal argamassa = areaLiquida
+		BigDecimal argamassa = areaAlvenaria
 			.multiply(composicao.argamassaPorMetroQuadrado())
 			.setScale(4, RoundingMode.HALF_UP);
 		BigDecimal argamassaLitros = argamassa
@@ -64,13 +72,16 @@ public class CalculadoraEstimativaMaterial {
 			blocosInteiros,
 			"un",
 			BigDecimal.ZERO,
-			"Composição controlada por área líquida, presença de vãos e bloco de 9 cm. " + referencia,
+			"Composição controlada por área de blocos, presença de vãos e bloco de 9 cm. Área de blocos = área líquida "
+				+ areaLiquida.stripTrailingZeros().toPlainString() + " m² - projeção de vergas/contravergas "
+				+ areaElementosLocais.stripTrailingZeros().toPlainString() + " m² = "
+				+ areaAlvenaria.stripTrailingZeros().toPlainString() + " m². " + referencia,
 			List.of(
 				new EstimativaComponente(
 					material == Material.BLOCO_CERAMICO ? "Blocos cerâmicos 9 x 19 x 19 cm" : "Blocos de concreto 9 x 19 x 39 cm",
 					blocosInteiros,
 					"un",
-					"área líquida x " + composicao.blocosPorMetroQuadrado().toPlainString() + " un/m² = " + blocosCalculados.setScale(4, RoundingMode.HALF_UP).toPlainString() + " un; arredondado para cima. O coeficiente SINAPI já considera perdas. " + referencia,
+					"área de blocos x " + composicao.blocosPorMetroQuadrado().toPlainString() + " un/m² = " + blocosCalculados.setScale(4, RoundingMode.HALF_UP).toPlainString() + " un; arredondado para cima. O coeficiente SINAPI já considera perdas. " + referencia,
 					"PERDA_INCORPORADA_NO_COEFICIENTE", null,
 					"SINAPI, Caderno Técnico de Alvenaria de Vedação, critério de aferição: o consumo dos blocos considera perdas por entulho durante a execução e no transporte do material",
 					"As perdas já integram o coeficiente de consumo dos blocos. Acréscimo adicional do Structify: 0%, para evitar contagem em duplicidade"
@@ -79,7 +90,7 @@ public class CalculadoraEstimativaMaterial {
 					"Argamassa de assentamento 1:2:8",
 					argamassaLitros,
 					"L",
-					argamassa.toPlainString() + " m³ totais = " + argamassaLitros.toPlainString() + " L; área líquida x " + composicao.argamassaPorMetroQuadrado().toPlainString() + " m³/m². Argamassa de assentamento 1:2:8 (cimento, cal e areia), preparada em betoneira, com junta média real de 10 mm; não é concreto e não utiliza pedra/brita. " + referencia,
+					argamassa.toPlainString() + " m³ totais = " + argamassaLitros.toPlainString() + " L; área de blocos x " + composicao.argamassaPorMetroQuadrado().toPlainString() + " m³/m². Argamassa de assentamento 1:2:8 (cimento, cal e areia), preparada em betoneira, com junta média real de 10 mm; não é concreto e não utiliza pedra/brita. " + referencia,
 					"INFORMACAO_DESCONHECIDA", null,
 					"A documentação consultada não confirmou separadamente perda incorporada no coeficiente de argamassa",
 					"Nenhum percentual adicional é aplicado pelo Structify; a presença de perda no coeficiente publicado permanece não confirmada"

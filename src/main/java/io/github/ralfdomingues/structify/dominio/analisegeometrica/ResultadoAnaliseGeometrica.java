@@ -1,6 +1,7 @@
 package io.github.ralfdomingues.structify.dominio.analisegeometrica;
 
 import io.github.ralfdomingues.structify.dominio.estimativa.EstimativaMaterial;
+import io.github.ralfdomingues.structify.dominio.estimativa.ConsolidacaoMateriais;
 import io.github.ralfdomingues.structify.dominio.regratecnica.ResultadoRegraTecnica;
 import java.math.BigDecimal;
 import java.util.List;
@@ -20,7 +21,8 @@ public record ResultadoAnaliseGeometrica(
 	List<ResultadoRegraTecnica> resultadosRegrasTecnicas,
 	ResultadoDistribuicaoEstrutural distribuicaoEstrutural,
 	AvaliacaoConfiguracao avaliacaoConfiguracao,
-	List<ElementoVao> elementosVao
+	List<ElementoVao> elementosVao,
+	ConsolidacaoMateriais consolidacaoMateriais
 ) {
 	public ResultadoAnaliseGeometrica(
 		BigDecimal area, BigDecimal volume, BigDecimal areaBruta, BigDecimal areaPortas,
@@ -29,7 +31,7 @@ public record ResultadoAnaliseGeometrica(
 		List<ResultadoRegraTecnica> resultadosRegrasTecnicas
 	) {
 		this(area, volume, areaBruta, areaPortas, areaJanelas, areaAberturas, areaLiquida,
-			memoriaCalculoAberturas, estimativaMaterial, resultadosRegrasTecnicas, null, null, List.of());
+			memoriaCalculoAberturas, estimativaMaterial, resultadosRegrasTecnicas, null, null, List.of(), null);
 	}
 
 	public ResultadoAnaliseGeometrica(
@@ -56,7 +58,8 @@ public record ResultadoAnaliseGeometrica(
 			List.of(),
 			null,
 			null,
-			List.of()
+			List.of(),
+			null
 		);
 	}
 }

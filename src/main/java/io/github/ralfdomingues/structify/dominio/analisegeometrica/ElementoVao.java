@@ -19,6 +19,7 @@ public record ElementoVao(
 	String estadoVerificacaoEstrutural,
 	String memoriaCalculo,
 	String fonte,
-	String limitacoes
+	String limitacoes,
+	SolicitacaoElementoVao solicitacao
 ) {
 }

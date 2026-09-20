@@ -4,6 +4,7 @@ import io.github.ralfdomingues.structify.dominio.analisegeometrica.Abertura;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.AnaliseGeometricaInvalidaException;
 import io.github.ralfdomingues.structify.dominio.estimativa.CalculadoraEstimativaMaterial;
 import io.github.ralfdomingues.structify.dominio.estimativa.EstimativaMaterial;
+import io.github.ralfdomingues.structify.dominio.estimativa.ConsolidadorMateriais;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.Parede;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.ResultadoAnaliseGeometrica;
 import io.github.ralfdomingues.structify.dominio.material.Material;
@@ -25,6 +26,7 @@ import java.math.RoundingMode;
 import java.util.ArrayList;
 import io.github.ralfdomingues.structify.dominio.avaliacao.AvaliadorConfiguracao;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.CalculadoraElementosVao;
+import io.github.ralfdomingues.structify.dominio.analisegeometrica.CalculadoraSolicitacoesVao;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -37,6 +39,8 @@ public class AnaliseGeometricaService {
 	private final RegraDistribuicaoPaineis regraDistribuicaoPaineis = new RegraDistribuicaoPaineis();
 	private final AvaliadorConfiguracao avaliadorConfiguracao = new AvaliadorConfiguracao();
 	private final CalculadoraElementosVao calculadoraElementosVao = new CalculadoraElementosVao();
+	private final CalculadoraSolicitacoesVao calculadoraSolicitacoesVao = new CalculadoraSolicitacoesVao();
+	private final ConsolidadorMateriais consolidadorMateriais = new ConsolidadorMateriais();
 
 	public ResultadoAnaliseGeometrica analisar(
 		BigDecimal comprimento,
@@ -94,12 +98,20 @@ public class AnaliseGeometricaService {
 		}
 
 		BigDecimal volumeLiquido = parede.calcularVolumeLiquido(aberturas);
+		var elementosVao = material.sistemaConstrutivo() == io.github.ralfdomingues.structify.dominio.material.SistemaConstrutivo.ALVENARIA
+			? calculadoraElementosVao.calcular(parede, aberturas) : List.<io.github.ralfdomingues.structify.dominio.analisegeometrica.ElementoVao>of();
+		BigDecimal areaElementosLocais = elementosVao.stream()
+			.filter(elemento -> elemento.aplicavel() && elemento.cabeNaParede())
+			.map(elemento -> elemento.comprimento().multiply(elemento.altura()))
+			.reduce(BigDecimal.ZERO, BigDecimal::add);
 		EstimativaMaterial estimativaMaterial = material.sistemaConstrutivo() == io.github.ralfdomingues.structify.dominio.material.SistemaConstrutivo.TABUA_E_MATA_JUNTA
 			? calculadoraEstimativaMaterial.estimarMadeira(parede, aberturas, material)
-			: calculadoraEstimativaMaterial.estimarAlvenaria(areaLiquida, espessura, !aberturas.isEmpty(), material);
+			: calculadoraEstimativaMaterial.estimarAlvenaria(areaLiquida, areaElementosLocais, espessura, !aberturas.isEmpty(), material);
 
 		List<io.github.ralfdomingues.structify.dominio.regratecnica.ResultadoRegraTecnica> resultadosRegras =
 			List.of(regraCargaLinearParede.avaliar(parede, material, aberturas));
+		elementosVao = calculadoraSolicitacoesVao.calcular(parede, aberturas, elementosVao,
+			resultadosRegras.getFirst(), entradaViga == null ? null : entradaViga.espessuraLaje());
 		ResultadoDistribuicaoEstrutural distribuicaoEstrutural = criarDistribuicaoEstrutural(
 			comprimento, entradaViga, entradaPilar, resultadosRegras.getFirst().valor());
 		boolean possuiVigaCalculada = distribuicaoEstrutural.paineis().stream()
@@ -107,8 +119,8 @@ public class AnaliseGeometricaService {
 		if (entradaPilar != null && !possuiVigaCalculada) {
 			throw new AnaliseGeometricaInvalidaException("O pilar exige uma viga calculada para fornecer sua reação de apoio");
 		}
-		var elementosVao = material.sistemaConstrutivo() == io.github.ralfdomingues.structify.dominio.material.SistemaConstrutivo.ALVENARIA
-			? calculadoraElementosVao.calcular(parede, aberturas) : List.<io.github.ralfdomingues.structify.dominio.analisegeometrica.ElementoVao>of();
+		var consolidacaoMateriais = consolidadorMateriais.consolidar(estimativaMaterial, elementosVao,
+			distribuicaoEstrutural, entradaViga);
 		var avaliacaoConfiguracao = avaliadorConfiguracao.avaliar(estimativaMaterial, resultadosRegras,
 			distribuicaoEstrutural, aberturas, elementosVao, entradaViga != null, entradaPilar != null);
 
@@ -125,7 +137,8 @@ public class AnaliseGeometricaService {
 			resultadosRegras,
 			distribuicaoEstrutural,
 			avaliacaoConfiguracao,
-			elementosVao
+			elementosVao,
+			consolidacaoMateriais
 		);
 	}
 
