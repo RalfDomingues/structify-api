@@ -37,12 +37,12 @@ public class AnaliseGeometricaController {
 		} else {
 			if (!request.viga().possuiDadosPrincipaisCompletos()) {
 				String mensagem = request.viga().possuiDadosLaje()
-					? "Para considerar a laje, informe os dados completos da viga: largura e classe do concreto"
-					: "Complete os dados da viga: largura e classe do concreto";
+					? "Para considerar a laje, informe a largura da viga"
+					: "Complete os dados da viga: largura";
 				throw new io.github.ralfdomingues.structify.dominio.analisegeometrica.AnaliseGeometricaInvalidaException(mensagem);
 			}
 			EntradaViga entradaViga = new EntradaViga(
-				request.viga().largura(), request.viga().fck(),
+				request.viga().largura(), request.viga().fck() == null ? java.math.BigDecimal.valueOf(25) : request.viga().fck(),
 				request.viga().cargaLajePorArea(), request.viga().areaInfluenciaLaje(),
 				request.viga().espessuraLaje(), request.viga().tipoUsoLaje(),
 				request.viga().sobrecargaPersonalizadaLaje(),

@@ -29,7 +29,8 @@ public class ComposicaoMadeiraTradicional {
 			.multiply(DOIS)
 			.setScale(2, RoundingMode.HALF_UP);
 
-		BigDecimal metrosMataJuntas = calcularMetrosMataJuntas(parede, aberturas);
+		BigDecimal metrosMataJuntas = GeometriaMadeira.metrosMataJuntas(parede, aberturas)
+			.setScale(2, RoundingMode.HALF_UP);
 		BigDecimal metrosEnquadramentoVaos = calcularEnquadramentoVaos(aberturas)
 			.setScale(2, RoundingMode.HALF_UP);
 		BigDecimal quadrosEquivalentes = calcularPecasEquivalentes(metrosQuadros, parede.comprimento());
@@ -101,43 +102,6 @@ public class ComposicaoMadeiraTradicional {
 			.setScale(0, RoundingMode.CEILING);
 	}
 
-	private BigDecimal calcularMetrosMataJuntas(Parede parede, List<Abertura> aberturas) {
-		List<IntervaloAbertura> intervalos = posicionarAberturas(aberturas);
-		BigDecimal metros = BigDecimal.ZERO;
-
-		for (BigDecimal posicao = MODULO_TABUA;
-			posicao.compareTo(parede.comprimento()) < 0;
-			posicao = posicao.add(MODULO_TABUA)) {
-			BigDecimal trechoNoVao = alturaDoVaoNaPosicao(intervalos, posicao);
-			metros = metros.add(parede.altura().subtract(trechoNoVao));
-		}
-
-		return metros.multiply(DOIS).setScale(2, RoundingMode.HALF_UP);
-	}
-
-	private BigDecimal alturaDoVaoNaPosicao(List<IntervaloAbertura> intervalos, BigDecimal posicao) {
-		return intervalos.stream()
-			.filter(intervalo -> intervalo.contem(posicao))
-			.map(IntervaloAbertura::altura)
-			.findFirst()
-			.orElse(BigDecimal.ZERO);
-	}
-
-	private List<IntervaloAbertura> posicionarAberturas(List<Abertura> aberturas) {
-		List<IntervaloAbertura> intervalos = new ArrayList<>();
-		BigDecimal inicio = BigDecimal.ZERO;
-
-		for (Abertura abertura : aberturas) {
-			for (int indice = 0; indice < abertura.quantidade(); indice++) {
-				BigDecimal fim = inicio.add(abertura.largura());
-				intervalos.add(new IntervaloAbertura(inicio, fim, abertura.altura()));
-				inicio = fim;
-			}
-		}
-
-		return intervalos;
-	}
-
 	private BigDecimal calcularEnquadramentoVaos(List<Abertura> aberturas) {
 		return aberturas.stream()
 			.map(abertura -> {
@@ -158,10 +122,4 @@ public class ComposicaoMadeiraTradicional {
 		return metrosLineares.divide(comprimentoPorPeca, 0, RoundingMode.CEILING);
 	}
 
-	private record IntervaloAbertura(BigDecimal inicio, BigDecimal fim, BigDecimal altura) {
-
-		private boolean contem(BigDecimal posicao) {
-			return posicao.compareTo(inicio) > 0 && posicao.compareTo(fim) < 0;
-		}
-	}
 }

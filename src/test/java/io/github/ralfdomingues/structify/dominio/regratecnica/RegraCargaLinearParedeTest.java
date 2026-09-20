@@ -59,6 +59,21 @@ class RegraCargaLinearParedeTest {
 	}
 
 	@Test
+	void deveUsarPosicaoDaJanelaNoPesoDaParedeDeMadeira() {
+		Parede parede = new Parede(new BigDecimal("2.00"), new BigDecimal("3.00"), new BigDecimal("0.10"));
+		Abertura sobreJunta = new Abertura(TipoAbertura.JANELA, new BigDecimal("0.20"),
+			new BigDecimal("1.00"), 1, new BigDecimal("0.44"), new BigDecimal("1.00"));
+		Abertura entreJuntas = new Abertura(TipoAbertura.JANELA, new BigDecimal("0.20"),
+			new BigDecimal("1.00"), 1, new BigDecimal("0.55"), new BigDecimal("1.00"));
+
+		ResultadoRegraTecnica cargaSobreJunta = regra.avaliar(parede, Material.TABUA_E_MATA_JUNTA, List.of(sobreJunta));
+		ResultadoRegraTecnica cargaEntreJuntas = regra.avaliar(parede, Material.TABUA_E_MATA_JUNTA, List.of(entreJuntas));
+
+		assertThat(cargaSobreJunta.memoriaCalculo()).contains("V mata-juntas = 0.037440");
+		assertThat(cargaEntreJuntas.memoriaCalculo()).contains("V mata-juntas = 0.038880");
+	}
+
+	@Test
 	void deveManterCargaLinearProporcionalAAltura() {
 		ResultadoRegraTecnica resultadoDoisMetros = regra.avaliar(
 			new Parede(new BigDecimal("4"), new BigDecimal("2"), new BigDecimal("0.09")), Material.BLOCO_CERAMICO);

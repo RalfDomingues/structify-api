@@ -31,6 +31,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class AnaliseGeometricaService {
+	private static final BigDecimal DIMENSAO_PADRAO_PILAR = new BigDecimal("0.19");
 
 	private final CalculadoraEstimativaMaterial calculadoraEstimativaMaterial = new CalculadoraEstimativaMaterial();
 	private final RegraCargaLinearParede regraCargaLinearParede = new RegraCargaLinearParede();
@@ -75,7 +76,8 @@ public class AnaliseGeometricaService {
 		Parede parede = new Parede(comprimento, altura, espessura);
 		Material material = Material.buscarPorCodigo(codigoMaterial)
 			.orElseThrow(() -> new MaterialNaoEncontradoException(codigoMaterial));
-		if (entradaPilar != null && entradaPilar.menorDimensao().multiply(BigDecimal.valueOf(2)).compareTo(comprimento) > 0) {
+		BigDecimal dimensaoPilar = entradaPilar == null ? null : dimensaoPilarAdotada(entradaPilar);
+		if (dimensaoPilar != null && dimensaoPilar.multiply(BigDecimal.valueOf(2)).compareTo(comprimento) > 0) {
 			throw new AnaliseGeometricaInvalidaException(
 				"A parede deve comportar integralmente os dois pilares extremos dentro do comprimento informado");
 		}
@@ -203,7 +205,7 @@ public class AnaliseGeometricaService {
 				pilar = calculadoraPilar.calcular(new EntradaPilar(entradaPilar.alturaLivre(), classificacao,
 					entradaPilar.menorDimensao()), vigasConectadas);
 			}
-			BigDecimal dimensaoPilar = entradaPilar.menorDimensao();
+			BigDecimal dimensaoPilar = dimensaoPilarAdotada(entradaPilar);
 			BigDecimal metadePilar = dimensaoPilar.divide(BigDecimal.valueOf(2));
 			BigDecimal posicaoNominal = indice == quantidadePaineis
 				? comprimentoParede : comprimentoPainel.multiply(BigDecimal.valueOf(indice));
@@ -231,5 +233,9 @@ public class AnaliseGeometricaService {
 			"NAO_VERIFICADO", memoriaDistribuicao,
 			"Melo (2013), diretrizes de concepção estrutural; Pinheiro, Muzardo e Santos, seção 4.4.",
 			"Distribuição geométrica preliminar. Não verifica resistência, estabilidade, vento, ligações, juntas ou fundações.");
+	}
+
+	private BigDecimal dimensaoPilarAdotada(EntradaPilar entradaPilar) {
+		return entradaPilar.menorDimensao() == null ? DIMENSAO_PADRAO_PILAR : entradaPilar.menorDimensao();
 	}
 }

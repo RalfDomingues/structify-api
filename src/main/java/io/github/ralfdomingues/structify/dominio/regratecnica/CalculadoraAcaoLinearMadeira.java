@@ -3,16 +3,15 @@ package io.github.ralfdomingues.structify.dominio.regratecnica;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.Abertura;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.Parede;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.TipoAbertura;
+import io.github.ralfdomingues.structify.dominio.estimativa.GeometriaMadeira;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.ArrayList;
 import java.util.List;
 
 /** Calcula o peso próprio instalado da composição controlada de madeira. */
 public class CalculadoraAcaoLinearMadeira {
 
 	private static final BigDecimal DUAS_FACES = new BigDecimal("2");
-	private static final BigDecimal MODULO_TABUA = new BigDecimal("0.22");
 	private static final BigDecimal ESPESSURA_TABUA = new BigDecimal("0.022");
 	private static final BigDecimal ESPACAMENTO_ESTEIOS = new BigDecimal("0.60");
 	private static final BigDecimal SECAO_ESTEIO = new BigDecimal("0.10").multiply(new BigDecimal("0.10"));
@@ -27,7 +26,7 @@ public class CalculadoraAcaoLinearMadeira {
 			.divide(ESPACAMENTO_ESTEIOS, 0, RoundingMode.CEILING).add(BigDecimal.ONE);
 		BigDecimal volumeEsteios = quantidadeEsteios.multiply(parede.altura()).multiply(SECAO_ESTEIO);
 		BigDecimal volumeQuadros = parede.comprimento().multiply(DUAS_FACES).multiply(SECAO_QUADRO);
-		BigDecimal volumeMataJuntas = calcularMetrosMataJuntasInstalados(parede, aberturas).multiply(SECAO_MATA_JUNTA);
+		BigDecimal volumeMataJuntas = GeometriaMadeira.metrosMataJuntas(parede, aberturas).multiply(SECAO_MATA_JUNTA);
 		BigDecimal volumeEnquadramento = calcularEnquadramentoVaos(aberturas).multiply(SECAO_CAIBRO);
 		BigDecimal volumeTotal = volumeTabuas.add(volumeEsteios).add(volumeQuadros)
 			.add(volumeMataJuntas).add(volumeEnquadramento);
@@ -39,32 +38,6 @@ public class CalculadoraAcaoLinearMadeira {
 			volumeTabuas.setScale(6, RoundingMode.HALF_UP), volumeEsteios.setScale(6, RoundingMode.HALF_UP),
 			volumeQuadros.setScale(6, RoundingMode.HALF_UP), volumeMataJuntas.setScale(6, RoundingMode.HALF_UP),
 			volumeEnquadramento.setScale(6, RoundingMode.HALF_UP));
-	}
-
-	private BigDecimal calcularMetrosMataJuntasInstalados(Parede parede, List<Abertura> aberturas) {
-		List<IntervaloAbertura> intervalos = posicionarAberturas(aberturas);
-		BigDecimal metros = BigDecimal.ZERO;
-		for (BigDecimal posicao = MODULO_TABUA; posicao.compareTo(parede.comprimento()) < 0;
-			posicao = posicao.add(MODULO_TABUA)) {
-			BigDecimal posicaoAtual = posicao;
-			BigDecimal alturaNoVao = intervalos.stream().filter(intervalo -> intervalo.contem(posicaoAtual))
-				.map(IntervaloAbertura::altura).findFirst().orElse(BigDecimal.ZERO);
-			metros = metros.add(parede.altura().subtract(alturaNoVao));
-		}
-		return metros.multiply(DUAS_FACES);
-	}
-
-	private List<IntervaloAbertura> posicionarAberturas(List<Abertura> aberturas) {
-		List<IntervaloAbertura> intervalos = new ArrayList<>();
-		BigDecimal inicio = BigDecimal.ZERO;
-		for (Abertura abertura : aberturas) {
-			for (int indice = 0; indice < abertura.quantidade(); indice++) {
-				BigDecimal fim = inicio.add(abertura.largura());
-				intervalos.add(new IntervaloAbertura(inicio, fim, abertura.altura()));
-				inicio = fim;
-			}
-		}
-		return intervalos;
 	}
 
 	private BigDecimal calcularEnquadramentoVaos(List<Abertura> aberturas) {
@@ -81,9 +54,4 @@ public class CalculadoraAcaoLinearMadeira {
 		BigDecimal volumeTabuas, BigDecimal volumeEsteios, BigDecimal volumeQuadros,
 		BigDecimal volumeMataJuntas, BigDecimal volumeEnquadramento) { }
 
-	private record IntervaloAbertura(BigDecimal inicio, BigDecimal fim, BigDecimal altura) {
-		private boolean contem(BigDecimal posicao) {
-			return posicao.compareTo(inicio) > 0 && posicao.compareTo(fim) < 0;
-		}
-	}
 }

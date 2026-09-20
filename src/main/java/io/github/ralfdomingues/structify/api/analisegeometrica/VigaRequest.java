@@ -36,6 +36,6 @@ public record VigaRequest(
 	}
 
 	public boolean possuiDadosPrincipaisCompletos() {
-		return largura != null && fck != null;
+		return largura != null;
 	}
 }

@@ -65,7 +65,7 @@ class MatrizCombinacoesEstruturaisHttpTest {
 		mockMvc.perform(requisicao(corpo(true, false, false)))
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.mensagem").value(
-				"Para considerar a laje, informe os dados completos da viga: largura e classe do concreto"));
+				"Para considerar a laje, informe a largura da viga"));
 	}
 
 	@Test
@@ -73,7 +73,7 @@ class MatrizCombinacoesEstruturaisHttpTest {
 		mockMvc.perform(requisicao(corpo(true, false, true)))
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.mensagem").value(
-				"Para considerar a laje, informe os dados completos da viga: largura e classe do concreto"));
+				"Para considerar a laje, informe a largura da viga"));
 	}
 
 	@Test
@@ -98,6 +98,18 @@ class MatrizCombinacoesEstruturaisHttpTest {
 	}
 
 	@Test
+	void deveAceitarDimensaoOmitidaDoPilarEExporPadraoNaCena() throws Exception {
+		mockMvc.perform(requisicao("""
+			{"comprimento":8,"altura":3,"espessura":0.09,"codigoMaterial":"BLOCO_CERAMICO",
+			 "viga":{"largura":0.12,"fck":25},"pilar":{"alturaLivre":3}}
+			"""))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares", hasSize(3)))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares[0].dimensaoLongitudinal").value(0.19))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares[1].resultadoPilar.menorDimensao").value(0.19));
+	}
+
+	@Test
 	void deveResponderLajeVigaEPilar() throws Exception {
 		mockMvc.perform(requisicao(corpo(true, true, true)))
 			.andExpect(status().isOk())
@@ -113,15 +125,15 @@ class MatrizCombinacoesEstruturaisHttpTest {
 		mockMvc.perform(requisicao(
 			"{\"comprimento\":8,\"altura\":2.8,\"espessura\":0.09,\"codigoMaterial\":\"BLOCO_CERAMICO\",\"viga\":{}}"))
 			.andExpect(status().isBadRequest())
-			.andExpect(jsonPath("$.mensagem").value("Complete os dados da viga: largura e classe do concreto"));
+			.andExpect(jsonPath("$.mensagem").value("Complete os dados da viga: largura"));
 	}
 
 	@Test
-	void deveRejeitarVigaComSomenteUmDadoPrincipal() throws Exception {
+	void deveAdotarC25ParaVigaSemClasseInformada() throws Exception {
 		mockMvc.perform(requisicao(
 			"{\"comprimento\":8,\"altura\":2.8,\"espessura\":0.09,\"codigoMaterial\":\"BLOCO_CERAMICO\",\"viga\":{\"largura\":0.12}}"))
-			.andExpect(status().isBadRequest())
-			.andExpect(jsonPath("$.mensagem").value("Complete os dados da viga: largura e classe do concreto"));
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoViga.fck").value(25));
 	}
 
 	@Test

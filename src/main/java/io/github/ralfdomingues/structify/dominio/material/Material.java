@@ -25,7 +25,7 @@ public enum Material {
 	),
 	TABUA_E_MATA_JUNTA(
 		"TABUA_E_MATA_JUNTA",
-		"Vedação simplificada de madeira em duas faces",
+		"Vedação de tábuas de madeira com mata-juntas nas duas faces",
 		"m²",
 		BigDecimal.ZERO,
 		new BigDecimal("0.10"),

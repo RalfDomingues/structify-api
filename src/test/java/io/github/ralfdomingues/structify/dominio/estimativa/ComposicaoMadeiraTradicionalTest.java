@@ -15,6 +15,22 @@ class ComposicaoMadeiraTradicionalTest {
 	private final ComposicaoMadeiraTradicional composicao = new ComposicaoMadeiraTradicional();
 
 	@Test
+	void deveDescontarMataJuntasNaPosicaoRealDaJanela() {
+		Parede parede = new Parede(new BigDecimal("2.00"), new BigDecimal("3.00"), new BigDecimal("0.10"));
+		Abertura sobreJunta = new Abertura(TipoAbertura.JANELA, new BigDecimal("0.20"),
+			new BigDecimal("1.00"), 1, new BigDecimal("0.44"), new BigDecimal("1.00"));
+		Abertura entreJuntas = new Abertura(TipoAbertura.JANELA, new BigDecimal("0.20"),
+			new BigDecimal("1.00"), 1, new BigDecimal("0.55"), new BigDecimal("1.00"));
+
+		assertThat(GeometriaMadeira.metrosMataJuntas(parede, List.of(sobreJunta)))
+			.isEqualByComparingTo("52.00");
+		assertThat(GeometriaMadeira.metrosMataJuntas(parede, List.of(entreJuntas)))
+			.isEqualByComparingTo("54.00");
+		assertThat(componente(composicao.estimar(parede, List.of(sobreJunta),
+			Material.TABUA_E_MATA_JUNTA), "Mata-juntas de 6 cm").memoriaCalculo()).contains("52.00 m lineares");
+	}
+
+	@Test
 	void deveEstimarParedeCurtaSemCriarMataJuntaInexistente() {
 		Parede parede = new Parede(new BigDecimal("0.15"), new BigDecimal("3.00"), new BigDecimal("0.10"));
 
