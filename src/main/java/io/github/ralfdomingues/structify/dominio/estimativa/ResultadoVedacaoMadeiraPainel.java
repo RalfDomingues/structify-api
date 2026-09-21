@@ -1,0 +1,11 @@
+package io.github.ralfdomingues.structify.dominio.estimativa;
+
+import java.math.BigDecimal;
+
+/** Quantidades instaladas e carga da vedacao no trecho geometricamente delimitado. */
+public record ResultadoVedacaoMadeiraPainel(
+	BigDecimal areaTabuas, BigDecimal metrosMataJuntas,
+	BigDecimal volumeTabuas, BigDecimal volumeMataJuntas, BigDecimal volumeTotal,
+	BigDecimal pesoProprio, BigDecimal cargaLinearMedia,
+	String memoriaCalculo, String fonte, String limitacoes
+) { }

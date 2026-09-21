@@ -144,21 +144,48 @@ class AnaliseGeometricaServiceTest {
 
 		assertThat(resultado.areaLiquida()).isEqualByComparingTo("10.0000");
 		assertThat(resultado.estimativaMaterial().quantidade()).isEqualByComparingTo("10.0000");
-		assertThat(resultado.estimativaMaterial().componentes()).hasSize(6);
+		assertThat(resultado.estimativaMaterial().componentes()).hasSize(3);
 		assertThat(resultado.estimativaMaterial().componentes()).anySatisfy(componente -> {
-			assertThat(componente.componente()).isEqualTo("Mata-juntas de 6 cm");
-			assertThat(componente.quantidade()).isEqualByComparingTo("31");
-			assertThat(componente.memoriaCalculo()).contains("92.00 m lineares / 3.00 m por peça");
-		});
-		assertThat(resultado.estimativaMaterial().componentes()).anySatisfy(componente -> {
-			assertThat(componente.componente()).isEqualTo("Caibros para enquadramento dos vãos");
-			assertThat(componente.quantidade()).isEqualByComparingTo("2");
+			assertThat(componente.componente()).isEqualTo("Mata-juntas nas duas faces");
+			assertThat(componente.quantidade()).isEqualByComparingTo("22");
+			assertThat(componente.memoriaCalculo()).contains("66.00 m instalados");
 		});
 		assertThat(resultado.resultadosRegrasTecnicas()).singleElement().satisfies(regra -> {
 			assertThat(regra.codigoRegra()).isEqualTo("CARGA_LINEAR_MADEIRA_001");
 			assertThat(regra.aplicavel()).isTrue();
-			assertThat(regra.valor()).isEqualByComparingTo("1.15");
+			assertThat(regra.valor().setScale(2, java.math.RoundingMode.HALF_UP))
+				.isEqualByComparingTo("0.40");
 		});
+	}
+
+	@Test
+	void deveConservarVedacaoPorPainelEAplicarCargaLocalNaVigaDeConcreto() {
+		Abertura janela = new Abertura(TipoAbertura.JANELA, new BigDecimal("1.20"),
+			new BigDecimal("1.00"), 1, new BigDecimal("5.00"), new BigDecimal("1.00"));
+		var resultado = analiseGeometricaService.analisar(new BigDecimal("8.00"),
+			new BigDecimal("3.00"), new BigDecimal("0.10"), "TABUA_E_MATA_JUNTA", List.of(janela),
+			new EntradaViga(new BigDecimal("0.12"), new BigDecimal("25"), null, null, null),
+			new EntradaPilar(new BigDecimal("3.00"), "EXTREMIDADE", new BigDecimal("0.19")));
+		var paineis = resultado.distribuicaoEstrutural().paineis();
+		var primeiro = paineis.get(0).resultadoVedacaoMadeira();
+		var segundo = paineis.get(1).resultadoVedacaoMadeira();
+		assertThat(paineis).hasSize(2);
+		assertThat(primeiro.areaTabuas().add(segundo.areaTabuas()))
+			.isEqualByComparingTo(resultado.areaLiquida());
+		assertThat(primeiro.metrosMataJuntas().add(segundo.metrosMataJuntas()))
+			.isGreaterThan(BigDecimal.ZERO);
+		assertThat(segundo.pesoProprio()).isLessThan(primeiro.pesoProprio());
+		for (var painel : paineis) {
+			var parcelaParede = painel.resultadoViga().parcelasCarga().stream()
+				.filter(parcela -> parcela.codigo().equals("PAREDE")).findFirst().orElseThrow();
+			assertThat(parcelaParede.valor())
+				.isEqualByComparingTo(painel.resultadoVedacaoMadeira().cargaLinearMedia());
+		}
+		assertThat(resultado.avaliacaoConfiguracao().ressalvas())
+			.anyMatch(texto -> texto.contains("seção de 6 × 1,2 cm"))
+			.anyMatch(texto -> texto.contains("área ocupada pelos pilares de concreto"));
+		assertThat(resultado.avaliacaoConfiguracao().criteriosAtendidos())
+			.anyMatch(texto -> texto.contains("vigas de concreto da opção mista"));
 	}
 
 	@Test

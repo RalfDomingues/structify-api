@@ -81,9 +81,9 @@ class ConsolidacaoMateriaisIntegradaTest {
 	void deveManterVolumeDaVigaForaDoConsumoEEquivalenciaDeTabuasForaDoTotal() {
 		var resultado = service.analisar(bd("4"), bd("3"), bd("0.10"), "TABUA_E_MATA_JUNTA", List.of());
 		assertThat(resultado.consolidacaoMateriais().totais())
-			.noneMatch(total -> total.material().equals("Tábuas equivalentes de 22 cm"));
+			.noneMatch(total -> total.material().equals("Tábuas equivalentes de 30 cm"));
 		assertThat(resultado.estimativaMaterial().componentes())
-			.anyMatch(componente -> componente.componente().equals("Tábuas equivalentes de 22 cm"));
+			.anyMatch(componente -> componente.componente().equals("Tábuas equivalentes de 30 cm"));
 		assertThat(resultado.consolidacaoMateriais().volumesSemComposicao()).isEmpty();
 	}
 

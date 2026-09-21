@@ -21,15 +21,14 @@ class CalculadoraEstimativaMaterialTest {
 
 		assertThat(estimativa.quantidade()).isEqualByComparingTo("12.0000");
 		assertThat(estimativa.unidade()).isEqualTo("m²");
-		assertThat(estimativa.componentes()).hasSize(5);
-		assertThat(estimativa.componentes().get(1).quantidade()).isEqualByComparingTo("19");
-		assertThat(estimativa.componentes().get(2).quantidade()).isEqualByComparingTo("8");
-		assertThat(estimativa.componentes().get(3).quantidade()).isEqualByComparingTo("2");
-		assertThat(estimativa.componentes().get(4).quantidade()).isEqualByComparingTo("36");
-		assertThat(estimativa.componentes().subList(2, 5)).allSatisfy(componente ->
+		assertThat(estimativa.componentes()).hasSize(3);
+		assertThat(estimativa.componentes().get(1).quantidade()).isEqualByComparingTo("14");
+		assertThat(estimativa.componentes().get(2).quantidade()).isEqualByComparingTo("26");
+		assertThat(estimativa.componentes().subList(1, 3)).allSatisfy(componente ->
 			assertThat(componente.unidade()).isEqualTo("un")
 		);
-		assertThat(estimativa.memoriaCalculo()).contains("norte do Paraná", "Zani (2013)", "não dimensiona");
+		assertThat(estimativa.memoriaCalculo()).contains("Casa de Araucaria", "Batista (2007)")
+			.doesNotContain("norte do Paraná", "esteios a cada");
 		assertThat(estimativa.percentualPerda()).isEqualByComparingTo(BigDecimal.ZERO);
 		assertThat(estimativa.componentes()).allSatisfy(componente -> {
 			assertThat(componente.metodoPerda()).isEqualTo("NENHUMA_PERDA_CONSIDERADA");

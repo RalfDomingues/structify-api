@@ -37,6 +37,25 @@ class AnaliseGeometricaControllerTest {
 	private AnaliseGeometricaService analiseGeometricaService;
 
 	@Test
+	void devolveInventarioDoPainelDeMadeiraNoContratoHttp() throws Exception {
+		when(analiseGeometricaService.analisar(eq(new BigDecimal("4.00")),
+			eq(new BigDecimal("3.00")), eq(new BigDecimal("0.10")),
+			eq("TABUA_E_MATA_JUNTA"), eq(List.of())))
+			.thenReturn(new AnaliseGeometricaService().analisar(new BigDecimal("4.00"),
+				new BigDecimal("3.00"), new BigDecimal("0.10"), "TABUA_E_MATA_JUNTA", List.of()));
+		mockMvc.perform(post("/api/analises-geometricas")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"comprimento":4.00,"altura":3.00,"espessura":0.10,
+					 "codigoMaterial":"TABUA_E_MATA_JUNTA"}
+					"""))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoVedacaoMadeira.areaTabuas").value(12.00))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoVedacaoMadeira.metrosMataJuntas").value(78.00))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoVedacaoMadeira.cargaLinearMedia").isNumber());
+	}
+
+	@Test
 	void deveReceberEDevolverPreDimensionamentoDaViga() throws Exception {
 		EntradaViga entrada = new EntradaViga(new BigDecimal("0.12"), new BigDecimal("25"), null, null, null);
 		ResultadoViga viga = new ResultadoViga(

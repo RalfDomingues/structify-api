@@ -11,74 +11,54 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class ComposicaoMadeiraTradicionalTest {
-
 	private final ComposicaoMadeiraTradicional composicao = new ComposicaoMadeiraTradicional();
 
 	@Test
-	void deveDescontarMataJuntasNaPosicaoRealDaJanela() {
-		Parede parede = new Parede(new BigDecimal("2.00"), new BigDecimal("3.00"), new BigDecimal("0.10"));
+	void usaPosicaoRealDoVaoNaModulacaoDeTrintaCentimetros() {
+		Parede parede = new Parede(new BigDecimal("1.20"), new BigDecimal("3.00"), new BigDecimal("0.10"));
 		Abertura sobreJunta = new Abertura(TipoAbertura.JANELA, new BigDecimal("0.20"),
-			new BigDecimal("1.00"), 1, new BigDecimal("0.44"), new BigDecimal("1.00"));
+			new BigDecimal("1.00"), 1, new BigDecimal("0.60"), new BigDecimal("1.00"));
 		Abertura entreJuntas = new Abertura(TipoAbertura.JANELA, new BigDecimal("0.20"),
-			new BigDecimal("1.00"), 1, new BigDecimal("0.55"), new BigDecimal("1.00"));
+			new BigDecimal("1.00"), 1, new BigDecimal("0.75"), new BigDecimal("1.00"));
 
-		assertThat(GeometriaMadeira.metrosMataJuntas(parede, List.of(sobreJunta)))
-			.isEqualByComparingTo("52.00");
-		assertThat(GeometriaMadeira.metrosMataJuntas(parede, List.of(entreJuntas)))
-			.isEqualByComparingTo("54.00");
+		assertThat(GeometriaMadeira.metrosMataJuntas(parede, List.of(sobreJunta), new BigDecimal("0.30")))
+			.isEqualByComparingTo("16.00");
+		assertThat(GeometriaMadeira.metrosMataJuntas(parede, List.of(entreJuntas), new BigDecimal("0.30")))
+			.isEqualByComparingTo("18.00");
 		assertThat(componente(composicao.estimar(parede, List.of(sobreJunta),
-			Material.TABUA_E_MATA_JUNTA), "Mata-juntas de 6 cm").memoriaCalculo()).contains("52.00 m lineares");
+			Material.TABUA_E_MATA_JUNTA), "Mata-juntas nas duas faces").memoriaCalculo())
+			.contains("16.00 m instalados");
 	}
 
 	@Test
-	void deveEstimarParedeCurtaSemCriarMataJuntaInexistente() {
-		Parede parede = new Parede(new BigDecimal("0.15"), new BigDecimal("3.00"), new BigDecimal("0.10"));
-
-		EstimativaMaterial estimativa = composicao.estimar(parede, List.of(), Material.TABUA_E_MATA_JUNTA);
-
-		assertThat(componente(estimativa, "Tábuas equivalentes de 22 cm").quantidade()).isEqualByComparingTo("1");
-		assertThat(componente(estimativa, "Mata-juntas de 6 cm").quantidade()).isEqualByComparingTo("0");
-	}
-
-	@Test
-	void deveDescontarVaoTotalDoFechamentoEDasMataJuntas() {
+	void naoCriaPecasEstruturaisOuEnquadramentoAutomaticoNoFechamento() {
 		Parede parede = new Parede(new BigDecimal("4.00"), new BigDecimal("3.00"), new BigDecimal("0.10"));
-		List<Abertura> aberturas = List.of(
-			new Abertura(TipoAbertura.JANELA, new BigDecimal("4.00"), new BigDecimal("3.00"), 1)
-		);
-
-		EstimativaMaterial estimativa = composicao.estimar(parede, aberturas, Material.TABUA_E_MATA_JUNTA);
-
-		assertThat(estimativa.quantidade()).isEqualByComparingTo("0.0000");
-		assertThat(componente(estimativa, "Tábuas equivalentes de 22 cm").quantidade()).isEqualByComparingTo("0");
-		assertThat(componente(estimativa, "Mata-juntas de 6 cm").quantidade()).isEqualByComparingTo("0");
-		assertThat(componente(estimativa, "Caibros para enquadramento dos vãos").quantidade())
-			.isEqualByComparingTo("5");
-	}
-
-	@Test
-	void deveTratarMultiplasAberturasNoFechamentoMataJuntasEEnquadramento() {
-		Parede parede = new Parede(new BigDecimal("4.00"), new BigDecimal("3.00"), new BigDecimal("0.10"));
-		List<Abertura> aberturas = List.of(
-			new Abertura(TipoAbertura.PORTA, new BigDecimal("0.80"), new BigDecimal("2.10"), 1),
-			new Abertura(TipoAbertura.JANELA, new BigDecimal("1.20"), new BigDecimal("1.00"), 2)
-		);
+		List<Abertura> aberturas = List.of(new Abertura(TipoAbertura.PORTA,
+			new BigDecimal("0.80"), new BigDecimal("2.10"), 1),
+			new Abertura(TipoAbertura.JANELA, new BigDecimal("1.20"), new BigDecimal("1.00"), 2));
 
 		EstimativaMaterial estimativa = composicao.estimar(parede, aberturas, Material.TABUA_E_MATA_JUNTA);
 
 		assertThat(estimativa.quantidade()).isEqualByComparingTo("7.9200");
-		assertThat(componente(estimativa, "Tábuas equivalentes de 22 cm").quantidade()).isEqualByComparingTo("12");
-		assertThat(componente(estimativa, "Mata-juntas de 6 cm").quantidade()).isEqualByComparingTo("25");
-		assertThat(componente(estimativa, "Caibros para enquadramento dos vãos").quantidade())
-			.isEqualByComparingTo("5");
-		assertThat(componente(estimativa, "Quadros inferior e superior").quantidade())
-			.isEqualByComparingTo("2");
+		assertThat(estimativa.componentes()).hasSize(3);
+		assertThat(componente(estimativa, "Tábuas equivalentes de 30 cm").quantidade())
+			.isEqualByComparingTo("9");
+		assertThat(componente(estimativa, "Mata-juntas nas duas faces").memoriaCalculo())
+			.contains("53.60 m instalados");
+	}
+
+	@Test
+	void vaoDeAreaTotalZeraOFechamento() {
+		Parede parede = new Parede(new BigDecimal("4.00"), new BigDecimal("3.00"), new BigDecimal("0.10"));
+		var estimativa = composicao.estimar(parede, List.of(new Abertura(TipoAbertura.JANELA,
+			new BigDecimal("4.00"), new BigDecimal("3.00"), 1)), Material.TABUA_E_MATA_JUNTA);
+		assertThat(estimativa.quantidade()).isEqualByComparingTo("0");
+		assertThat(componente(estimativa, "Mata-juntas nas duas faces").quantidade())
+			.isEqualByComparingTo("0");
 	}
 
 	private EstimativaComponente componente(EstimativaMaterial estimativa, String nome) {
 		return estimativa.componentes().stream()
-			.filter(componente -> componente.componente().equals(nome))
-			.findFirst()
-			.orElseThrow();
+			.filter(componente -> componente.componente().equals(nome)).findFirst().orElseThrow();
 	}
 }

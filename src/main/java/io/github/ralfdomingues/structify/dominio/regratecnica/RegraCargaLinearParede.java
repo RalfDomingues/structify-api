@@ -53,18 +53,17 @@ public class RegraCargaLinearParede {
 				true,
 				"Ação linear média calculada pelo peso próprio dos componentes instalados da composição de madeira.",
 				calculo.acaoLinear(), "kN/m",
-				"V tábuas = " + calculo.volumeTabuas() + " m³; V esteios = " + calculo.volumeEsteios() +
-					" m³; V quadros = " + calculo.volumeQuadros() + " m³; V mata-juntas = " + calculo.volumeMataJuntas() +
-					" m³; V enquadramento = " + calculo.volumeEnquadramento() + " m³; V total instalado = " +
-					calculo.volumeTotal() + " m³; peso = V total × 7,65 kN/m³ = " + calculo.pesoTotal() +
+				"V tábuas = " + calculo.volumeTabuas() + " m³; V mata-juntas = " + calculo.volumeMataJuntas() +
+					" m³; V total instalado da vedação = " +
+					calculo.volumeTotal() + " m³; peso = V total × 5,3955 kN/m³ = " + calculo.pesoTotal() +
 					" kN; ação linear média = peso / " + parede.comprimento().toPlainString() + " m = " +
 					calculo.acaoLinear().toPlainString() + " kN/m.",
-				"ABNT NBR 6120:2019, itens 5.2 e 5.3 e Tabela 1; Zani (2013), p. 60-75, especialmente desenho da p. 74; LPF/SFB, Madeiras Tropicais Brasileiras, peroba-rosa",
-				"Estimativa de peso próprio, não de resistência. Usa peroba-rosa a 7,65 kN/m³, seções fixas documentadas e espaçamento geométrico preliminar de 0,60 m entre esteios. Distribui o peso como ação linear média; não verifica ligações, estabilidade, viga ou fundação.",
+				"ABNT NBR 6120:2019, itens 5.2 e 5.3; Szucs e Batista (2007), Casa de Araucária; Batista (2007), sec. 3.5; IPT, ficha pinho-do-paraná",
+				"Estimativa de peso próprio somente da vedação, não de resistência. Usa pinho-do-paraná a 5,3955 kN/m³ (densidade aparente de 550 kg/m³ a 15% de umidade). A seção da mata-junta de 6 x 1,2 cm é hipótese provisória tomada de outra variante. Vigas, pilares, barrotes e piso superior não estão nesta parcela; cada um requer cálculo separado.",
 				"2.1.0",
 				"O resultado representa a ação permanente média do peso da própria parede sobre eventual apoio. Não representa capacidade resistente ou dimensionamento.",
-				"A composição possui dimensões nominais documentadas e densidade institucional; a quantidade de esteios usa uma hipótese geométrica explícita de 0,60 m.",
-				"A densidade aparente de 0,78 g/cm³ da peroba-rosa foi convertida para aproximadamente 7,65 kN/m³. O espaçamento dos esteios ainda requer validação documental para uso além da estimativa preliminar.",
+				"A tábua de 30 x 2,5 cm é descrita para a Casa de Araucária; a seção da mata-junta permanece hipótese provisória.",
+				"A densidade aparente de 550 kg/m³ do pinho-do-paraná (IPT, a 15% de umidade) foi convertida por 9,81 m/s². Não determina classe resistente ou seção segura.",
 				"APLICÁVEL COM HIPÓTESE GEOMÉTRICA", "NÃO VERIFICADO", "Ação permanente linear média",
 				"Parede de madeira como carga sobre eventual viga", "Comprimento total da parede",
 				"SOLICITAÇÃO — PARCELA DO PESO PRÓPRIO DA VEDAÇÃO"

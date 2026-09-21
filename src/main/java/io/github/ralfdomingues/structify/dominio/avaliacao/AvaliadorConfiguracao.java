@@ -29,6 +29,8 @@ public class AvaliadorConfiguracao {
 		List<String> impedimentos = new ArrayList<>();
 		List<String> ressalvas = new ArrayList<>();
 		List<String> atendidos = new ArrayList<>();
+		boolean vedacaoMadeira = distribuicao.paineis().stream()
+			.anyMatch(painel -> painel.resultadoVedacaoMadeira() != null);
 
 		atendidos.add("Geometria da parede e das aberturas calculada sem conflitos.");
 		if (!pilarSolicitado && !vigaSolicitada)
@@ -121,11 +123,18 @@ public class AvaliadorConfiguracao {
 		if (!estimativa.aplicavel()) impedimentos.add("A estimativa de materiais não é aplicável à configuração informada.");
 		else if (estimativa.aviso() != null && !estimativa.aviso().isBlank()) ressalvas.add(estimativa.aviso());
 		else atendidos.add("Estimativa de materiais aplicável.");
+		if (vedacaoMadeira) {
+			atendidos.add("Tábuas, mata-juntas e peso próprio da vedação de madeira calculados por painel.");
+			ressalvas.add("A seção de 6 × 1,2 cm das mata-juntas é provisória para a Casa de Araucária; confirme a peça antes de usar o quantitativo para compra.");
+			if (pilarSolicitado) ressalvas.add("A área ocupada pelos pilares de concreto ainda não foi descontada do fechamento de madeira; confira a interface entre os materiais.");
+		}
 
 		if (!vigaSolicitada) ressalvas.add("A análise não inclui vigas e pilares pré-dimensionados.");
 		else if (distribuicao.paineis().stream().anyMatch(painel -> painel.resultadoViga() == null))
 			impedimentos.add("Nem todos os painéis possuem uma viga calculada.");
-		else atendidos.add("Todas as vigas possuem cargas, esforços e reações calculados.");
+		else atendidos.add(vedacaoMadeira
+			? "Todas as vigas de concreto da opção mista recebem a carga local da vedação de madeira e possuem esforços e reações calculados."
+			: "Todas as vigas possuem cargas, esforços e reações calculados.");
 
 		if (vigaSolicitada && !pilarSolicitado)
 			ressalvas.add("A viga foi calculada como um único trecho preliminar, mas não possui pilares configurados para materializar seus apoios.");
@@ -133,7 +142,9 @@ public class AvaliadorConfiguracao {
 			if (distribuicao.pilares().stream().anyMatch(pilar -> pilar.resultadoPilar() == null))
 				impedimentos.add("Nem todos os pilares propostos possuem seção preliminar calculada.");
 			else {
-				atendidos.add("Todos os pilares recebem as reações correspondentes e possuem seção preliminar.");
+				atendidos.add(vedacaoMadeira
+					? "Todos os pilares de concreto recebem as reações correspondentes e possuem seção preliminar."
+					: "Todos os pilares recebem as reações correspondentes e possuem seção preliminar.");
 				if (distribuicao.pilares().stream().map(pilar -> pilar.resultadoPilar().menorDimensao())
 					.anyMatch(dimensao -> dimensao.compareTo(new BigDecimal("0.19")) < 0))
 					ressalvas.add("Há pilares na faixa dimensional excepcional de 14 cm a 18 cm.");

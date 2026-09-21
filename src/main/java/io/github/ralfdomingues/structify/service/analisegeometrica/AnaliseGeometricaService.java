@@ -5,11 +5,16 @@ import io.github.ralfdomingues.structify.dominio.analisegeometrica.AnaliseGeomet
 import io.github.ralfdomingues.structify.dominio.estimativa.CalculadoraEstimativaMaterial;
 import io.github.ralfdomingues.structify.dominio.estimativa.EstimativaMaterial;
 import io.github.ralfdomingues.structify.dominio.estimativa.ConsolidadorMateriais;
+import io.github.ralfdomingues.structify.dominio.estimativa.ComposicaoMadeiraTradicional;
+import io.github.ralfdomingues.structify.dominio.estimativa.InventarioVedacaoMadeira;
+import io.github.ralfdomingues.structify.dominio.estimativa.GeometriaMadeira;
+import io.github.ralfdomingues.structify.dominio.estimativa.ResultadoVedacaoMadeiraPainel;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.Parede;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.ResultadoAnaliseGeometrica;
 import io.github.ralfdomingues.structify.dominio.material.Material;
 import io.github.ralfdomingues.structify.dominio.material.MaterialNaoEncontradoException;
 import io.github.ralfdomingues.structify.dominio.regratecnica.RegraCargaLinearParede;
+import io.github.ralfdomingues.structify.dominio.regratecnica.CalculadoraAcaoLinearMadeira;
 import java.math.BigDecimal;
 import java.util.List;
 import io.github.ralfdomingues.structify.dominio.viga.CalculadoraVigaBiapoiada;
@@ -42,6 +47,7 @@ public class AnaliseGeometricaService {
 	private final CalculadoraElementosVao calculadoraElementosVao = new CalculadoraElementosVao();
 	private final CalculadoraSolicitacoesVao calculadoraSolicitacoesVao = new CalculadoraSolicitacoesVao();
 	private final ConsolidadorMateriais consolidadorMateriais = new ConsolidadorMateriais();
+	private final CalculadoraAcaoLinearMadeira calculadoraAcaoMadeira = new CalculadoraAcaoLinearMadeira();
 
 	public ResultadoAnaliseGeometrica analisar(
 		BigDecimal comprimento,
@@ -87,6 +93,7 @@ public class AnaliseGeometricaService {
 		}
 		parede.validarEncaixeAberturas(aberturas,
 			material.sistemaConstrutivo() == io.github.ralfdomingues.structify.dominio.material.SistemaConstrutivo.ALVENARIA);
+		if (material == Material.TABUA_E_MATA_JUNTA) GeometriaMadeira.validarVaosResolvidos(parede, aberturas);
 		validarReservaDaLaje(altura, entradaViga, aberturas,
 			material.sistemaConstrutivo() == io.github.ralfdomingues.structify.dominio.material.SistemaConstrutivo.ALVENARIA);
 		BigDecimal areaBruta = parede.calcularArea();
@@ -115,7 +122,7 @@ public class AnaliseGeometricaService {
 		elementosVao = calculadoraSolicitacoesVao.calcular(parede, aberturas, elementosVao,
 			resultadosRegras.getFirst(), entradaViga == null ? null : entradaViga.espessuraLaje());
 		ResultadoDistribuicaoEstrutural distribuicaoEstrutural = criarDistribuicaoEstrutural(
-			comprimento, entradaViga, entradaPilar, resultadosRegras.getFirst().valor());
+			parede, aberturas, material, entradaViga, entradaPilar, resultadosRegras.getFirst().valor());
 		boolean possuiVigaCalculada = distribuicaoEstrutural.paineis().stream()
 			.map(PainelParede::resultadoViga).anyMatch(java.util.Objects::nonNull);
 		if (entradaPilar != null && !possuiVigaCalculada) {
@@ -164,8 +171,10 @@ public class AnaliseGeometricaService {
 	}
 
 	private ResultadoDistribuicaoEstrutural criarDistribuicaoEstrutural(
-		BigDecimal comprimentoParede, EntradaViga entradaViga, EntradaPilar entradaPilar, BigDecimal acaoLinearParede
+		Parede parede, List<Abertura> aberturas, Material material, EntradaViga entradaViga,
+		EntradaPilar entradaPilar, BigDecimal acaoLinearParede
 	) {
+		BigDecimal comprimentoParede = parede.comprimento();
 		boolean possuiEstruturaCompleta = entradaViga != null && entradaPilar != null;
 		int quantidadePaineis = possuiEstruturaCompleta
 			? regraDistribuicaoPaineis.calcularQuantidadePaineis(comprimentoParede) : 1;
@@ -174,6 +183,22 @@ public class AnaliseGeometricaService {
 		for (int indice = 0; indice < quantidadePaineis; indice++) {
 			BigDecimal inicio = comprimentoPainel.multiply(BigDecimal.valueOf(indice));
 			BigDecimal fim = indice == quantidadePaineis - 1 ? comprimentoParede : comprimentoPainel.multiply(BigDecimal.valueOf(indice + 1));
+			ResultadoVedacaoMadeiraPainel resultadoMadeira = null;
+			BigDecimal cargaParedePainel = acaoLinearParede;
+			if (material == Material.TABUA_E_MATA_JUNTA) {
+				var inventario = InventarioVedacaoMadeira.calcularTrecho(parede, aberturas,
+					ComposicaoMadeiraTradicional.parametros(), inicio, fim);
+				var acao = calculadoraAcaoMadeira.calcularTrecho(parede, aberturas, inicio, fim);
+				cargaParedePainel = acao.acaoLinear();
+				resultadoMadeira = new ResultadoVedacaoMadeiraPainel(inventario.areaTabuas(),
+					inventario.metrosMataJuntas(), inventario.volumeTabuas(), inventario.volumeMataJuntas(),
+					inventario.volumeTotal(), acao.pesoTotal(), acao.acaoLinear(),
+					"Área de tábuas e trechos de mata-junta recortados de " + inicio + " a " + fim
+						+ " m; peso = volume instalado × 5,3955 kN/m³; q = peso / comprimento do trecho.",
+					"Szucs e Batista (2007); Batista (2007); IPT, ficha pinho-do-paraná.",
+					"Estimativa da vedação sem verificação resistente. Mata-junta 6 × 1,2 cm provisória. "
+						+ "Pilares e vigas de concreto, se informados, têm cálculos separados.");
+			}
 			ResultadoViga viga = null;
 			if (entradaViga != null && acaoLinearParede != null) {
 				BigDecimal areaInfluencia = entradaViga.areaInfluenciaLaje() == null ? null
@@ -181,9 +206,9 @@ public class AnaliseGeometricaService {
 				EntradaViga entradaPainel = new EntradaViga(entradaViga.largura(), entradaViga.fck(),
 					entradaViga.cargaLajePorArea(), areaInfluencia, entradaViga.espessuraLaje(), entradaViga.tipoUsoLaje(),
 					entradaViga.sobrecargaPersonalizadaLaje(), entradaViga.cargaAdicionalLinear(), entradaViga.naturezaCargaAdicional());
-				viga = calculadoraViga.calcular(entradaPainel, acaoLinearParede, fim.subtract(inicio));
+				viga = calculadoraViga.calcular(entradaPainel, cargaParedePainel, fim.subtract(inicio));
 			}
-			paineis.add(new PainelParede(indice + 1, inicio, fim, fim.subtract(inicio), viga));
+			paineis.add(new PainelParede(indice + 1, inicio, fim, fim.subtract(inicio), viga, resultadoMadeira));
 		}
 
 		List<PilarDistribuido> pilares = new ArrayList<>();
