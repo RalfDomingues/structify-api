@@ -123,6 +123,13 @@ public class AnaliseGeometricaService {
 			resultadosRegras.getFirst(), entradaViga == null ? null : entradaViga.espessuraLaje());
 		ResultadoDistribuicaoEstrutural distribuicaoEstrutural = criarDistribuicaoEstrutural(
 			parede, aberturas, material, entradaViga, entradaPilar, resultadosRegras.getFirst().valor());
+		if (material == Material.TABUA_E_MATA_JUNTA && entradaPilar != null) {
+			var inventarioSemPilares = somarInventariosDosPaineis(distribuicaoEstrutural);
+			estimativaMaterial = calculadoraEstimativaMaterial.estimarMadeira(parede, material,
+				inventarioSemPilares,
+				"A vedação foi recortada nas faces dos pilares de concreto explicitamente configurados; "
+					+ "as faixas ocupadas pelos pilares não foram contadas como tábuas ou mata-juntas.");
+		}
 		boolean possuiVigaCalculada = distribuicaoEstrutural.paineis().stream()
 			.map(PainelParede::resultadoViga).anyMatch(java.util.Objects::nonNull);
 		if (entradaPilar != null && !possuiVigaCalculada) {
@@ -183,18 +190,31 @@ public class AnaliseGeometricaService {
 		for (int indice = 0; indice < quantidadePaineis; indice++) {
 			BigDecimal inicio = comprimentoPainel.multiply(BigDecimal.valueOf(indice));
 			BigDecimal fim = indice == quantidadePaineis - 1 ? comprimentoParede : comprimentoPainel.multiply(BigDecimal.valueOf(indice + 1));
+			BigDecimal inicioVedacao = inicio;
+			BigDecimal fimVedacao = fim;
+			if (material == Material.TABUA_E_MATA_JUNTA && possuiEstruturaCompleta) {
+				BigDecimal dimensaoPilar = dimensaoPilarAdotada(entradaPilar);
+				BigDecimal metadePilar = dimensaoPilar.divide(BigDecimal.valueOf(2));
+				inicioVedacao = inicio.add(indice == 0 ? dimensaoPilar : metadePilar);
+				fimVedacao = fim.subtract(indice == quantidadePaineis - 1 ? dimensaoPilar : metadePilar);
+				if (fimVedacao.compareTo(inicioVedacao) <= 0) {
+					throw new AnaliseGeometricaInvalidaException(
+						"A distribuição não deixa largura positiva para a vedação entre os pilares");
+				}
+			}
 			ResultadoVedacaoMadeiraPainel resultadoMadeira = null;
 			BigDecimal cargaParedePainel = acaoLinearParede;
 			if (material == Material.TABUA_E_MATA_JUNTA) {
 				var inventario = InventarioVedacaoMadeira.calcularTrecho(parede, aberturas,
-					ComposicaoMadeiraTradicional.parametros(), inicio, fim);
-				var acao = calculadoraAcaoMadeira.calcularTrecho(parede, aberturas, inicio, fim);
-				cargaParedePainel = acao.acaoLinear();
+					ComposicaoMadeiraTradicional.parametros(), inicioVedacao, fimVedacao);
+				var acao = calculadoraAcaoMadeira.calcularTrecho(parede, aberturas, inicioVedacao, fimVedacao);
+				cargaParedePainel = acao.pesoTotal().divide(fim.subtract(inicio), 8, RoundingMode.HALF_UP);
 				resultadoMadeira = new ResultadoVedacaoMadeiraPainel(inventario.areaTabuas(),
 					inventario.metrosMataJuntas(), inventario.volumeTabuas(), inventario.volumeMataJuntas(),
-					inventario.volumeTotal(), acao.pesoTotal(), acao.acaoLinear(),
-					"Área de tábuas e trechos de mata-junta recortados de " + inicio + " a " + fim
-						+ " m; peso = volume instalado × 5,3955 kN/m³; q = peso / comprimento do trecho.",
+					inventario.volumeTotal(), acao.pesoTotal(), cargaParedePainel,
+					"Área de tábuas e trechos de mata-junta recortados de " + inicioVedacao + " a " + fimVedacao
+						+ " m; peso = volume instalado × 5,3955 kN/m³; q equivalente = peso / vão nominal da viga, "
+						+ "para conservar a carga total transmitida.",
 					"Szucs e Batista (2007); Batista (2007); IPT, ficha pinho-do-paraná.",
 					"Estimativa da vedação sem verificação resistente. Mata-junta 6 × 1,2 cm provisória. "
 						+ "Pilares e vigas de concreto, se informados, têm cálculos separados.");
@@ -208,7 +228,8 @@ public class AnaliseGeometricaService {
 					entradaViga.sobrecargaPersonalizadaLaje(), entradaViga.cargaAdicionalLinear(), entradaViga.naturezaCargaAdicional());
 				viga = calculadoraViga.calcular(entradaPainel, cargaParedePainel, fim.subtract(inicio));
 			}
-			paineis.add(new PainelParede(indice + 1, inicio, fim, fim.subtract(inicio), viga, resultadoMadeira));
+			paineis.add(new PainelParede(indice + 1, inicio, fim, fim.subtract(inicio), viga, resultadoMadeira,
+				inicioVedacao, fimVedacao, fimVedacao.subtract(inicioVedacao)));
 		}
 
 		List<PilarDistribuido> pilares = new ArrayList<>();
@@ -258,6 +279,24 @@ public class AnaliseGeometricaService {
 			"NAO_VERIFICADO", memoriaDistribuicao,
 			"Melo (2013), diretrizes de concepção estrutural; Pinheiro, Muzardo e Santos, seção 4.4.",
 			"Distribuição geométrica preliminar. Não verifica resistência, estabilidade, vento, ligações, juntas ou fundações.");
+	}
+
+	private InventarioVedacaoMadeira.Resultado somarInventariosDosPaineis(
+		ResultadoDistribuicaoEstrutural distribuicao) {
+		BigDecimal area = BigDecimal.ZERO;
+		BigDecimal metros = BigDecimal.ZERO;
+		BigDecimal volumeTabuas = BigDecimal.ZERO;
+		BigDecimal volumeMataJuntas = BigDecimal.ZERO;
+		for (PainelParede painel : distribuicao.paineis()) {
+			ResultadoVedacaoMadeiraPainel resultado = painel.resultadoVedacaoMadeira();
+			if (resultado == null) continue;
+			area = area.add(resultado.areaTabuas());
+			metros = metros.add(resultado.metrosMataJuntas());
+			volumeTabuas = volumeTabuas.add(resultado.volumeTabuas());
+			volumeMataJuntas = volumeMataJuntas.add(resultado.volumeMataJuntas());
+		}
+		return new InventarioVedacaoMadeira.Resultado(area, metros, volumeTabuas, volumeMataJuntas,
+			volumeTabuas.add(volumeMataJuntas), List.of());
 	}
 
 	private BigDecimal dimensaoPilarAdotada(EntradaPilar entradaPilar) {

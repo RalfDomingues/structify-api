@@ -126,7 +126,7 @@ public class AvaliadorConfiguracao {
 		if (vedacaoMadeira) {
 			atendidos.add("Tábuas, mata-juntas e peso próprio da vedação de madeira calculados por painel.");
 			ressalvas.add("A seção de 6 × 1,2 cm das mata-juntas é provisória para a Casa de Araucária; confirme a peça antes de usar o quantitativo para compra.");
-			if (pilarSolicitado) ressalvas.add("A área ocupada pelos pilares de concreto ainda não foi descontada do fechamento de madeira; confira a interface entre os materiais.");
+			if (pilarSolicitado) atendidos.add("A vedação de madeira foi recortada nas faces dos pilares de concreto da opção mista, sem duplicar materiais nas faixas ocupadas pelos apoios.");
 		}
 
 		if (!vigaSolicitada) ressalvas.add("A análise não inclui vigas e pilares pré-dimensionados.");

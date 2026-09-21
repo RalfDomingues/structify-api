@@ -171,7 +171,12 @@ class AnaliseGeometricaServiceTest {
 		var segundo = paineis.get(1).resultadoVedacaoMadeira();
 		assertThat(paineis).hasSize(2);
 		assertThat(primeiro.areaTabuas().add(segundo.areaTabuas()))
-			.isEqualByComparingTo(resultado.areaLiquida());
+			.isEqualByComparingTo("21.09");
+		assertThat(resultado.estimativaMaterial().quantidade()).isEqualByComparingTo("21.0900");
+		assertThat(paineis.getFirst().inicioVedacao()).isEqualByComparingTo("0.19");
+		assertThat(paineis.getFirst().fimVedacao()).isEqualByComparingTo("3.905");
+		assertThat(paineis.getLast().inicioVedacao()).isEqualByComparingTo("4.095");
+		assertThat(paineis.getLast().fimVedacao()).isEqualByComparingTo("7.81");
 		assertThat(primeiro.metrosMataJuntas().add(segundo.metrosMataJuntas()))
 			.isGreaterThan(BigDecimal.ZERO);
 		assertThat(segundo.pesoProprio()).isLessThan(primeiro.pesoProprio());
@@ -182,10 +187,10 @@ class AnaliseGeometricaServiceTest {
 				.isEqualByComparingTo(painel.resultadoVedacaoMadeira().cargaLinearMedia());
 		}
 		assertThat(resultado.avaliacaoConfiguracao().ressalvas())
-			.anyMatch(texto -> texto.contains("seção de 6 × 1,2 cm"))
-			.anyMatch(texto -> texto.contains("área ocupada pelos pilares de concreto"));
+			.anyMatch(texto -> texto.contains("seção de 6 × 1,2 cm"));
 		assertThat(resultado.avaliacaoConfiguracao().criteriosAtendidos())
-			.anyMatch(texto -> texto.contains("vigas de concreto da opção mista"));
+			.anyMatch(texto -> texto.contains("vigas de concreto da opção mista"))
+			.anyMatch(texto -> texto.contains("recortada nas faces dos pilares de concreto"));
 	}
 
 	@Test

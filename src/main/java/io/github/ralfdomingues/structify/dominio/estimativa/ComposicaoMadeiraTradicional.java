@@ -23,6 +23,11 @@ public class ComposicaoMadeiraTradicional {
 
 	public EstimativaMaterial estimar(Parede parede, List<Abertura> aberturas, Material material) {
 		var inventario = InventarioVedacaoMadeira.calcular(parede, aberturas, PARAMETROS);
+		return estimar(parede, material, inventario, "");
+	}
+
+	public EstimativaMaterial estimar(Parede parede, Material material,
+		InventarioVedacaoMadeira.Resultado inventario, String complementoMemoria) {
 		BigDecimal tabuasEquivalentes = inventario.areaTabuas()
 			.divide(MODULO_TABUA.multiply(parede.altura()), 8, RoundingMode.HALF_UP)
 			.setScale(0, RoundingMode.CEILING);
@@ -31,7 +36,8 @@ public class ComposicaoMadeiraTradicional {
 		return new EstimativaMaterial(material.codigo(), material.nome(),
 			inventario.areaTabuas().setScale(4, RoundingMode.HALF_UP), "m²", material.percentualPerda(),
 			"Fechamento de uma camada de tabuas verticais e mata-juntas nas duas faces. " + FONTE
-				+ " Pilares, vigas e piso superior nao fazem parte do quantitativo da vedacao.",
+				+ " Pilares, vigas e piso superior nao fazem parte do quantitativo da vedacao."
+				+ (complementoMemoria == null || complementoMemoria.isBlank() ? "" : " " + complementoMemoria),
 			List.of(
 				new EstimativaComponente("Tábuas verticais de fechamento",
 					inventario.areaTabuas().setScale(4, RoundingMode.HALF_UP), "m²",

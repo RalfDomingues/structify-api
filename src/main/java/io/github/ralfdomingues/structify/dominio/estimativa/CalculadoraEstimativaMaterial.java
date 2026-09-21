@@ -23,6 +23,17 @@ public class CalculadoraEstimativaMaterial {
 
 	public EstimativaMaterial estimarMadeira(Parede parede, List<Abertura> aberturas, Material material) {
 		EstimativaMaterial estimativa = composicaoMadeira.estimar(parede, aberturas, material);
+		return incluirAvisoEspessura(parede, material, estimativa);
+	}
+
+	public EstimativaMaterial estimarMadeira(Parede parede, Material material,
+		InventarioVedacaoMadeira.Resultado inventario, String complementoMemoria) {
+		EstimativaMaterial estimativa = composicaoMadeira.estimar(parede, material, inventario, complementoMemoria);
+		return incluirAvisoEspessura(parede, material, estimativa);
+	}
+
+	private EstimativaMaterial incluirAvisoEspessura(Parede parede, Material material,
+		EstimativaMaterial estimativa) {
 		if (parede.espessura().compareTo(material.espessuraNominalMetros()) == 0) {
 			return estimativa;
 		}
