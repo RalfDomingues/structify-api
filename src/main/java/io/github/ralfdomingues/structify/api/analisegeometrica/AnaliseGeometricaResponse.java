@@ -23,6 +23,7 @@ public record AnaliseGeometricaResponse(
 	ResultadoDistribuicaoEstrutural distribuicaoEstrutural,
 	AvaliacaoConfiguracao avaliacaoConfiguracao,
 	List<ElementoVao> elementosVao,
-	ConsolidacaoMateriais consolidacaoMateriais
+	ConsolidacaoMateriais consolidacaoMateriais,
+	io.github.ralfdomingues.structify.dominio.madeira.ResultadoCasaAraucaria casaAraucaria
 ) {
 }

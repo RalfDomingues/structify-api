@@ -48,6 +48,108 @@ public class AnaliseGeometricaService {
 	private final CalculadoraSolicitacoesVao calculadoraSolicitacoesVao = new CalculadoraSolicitacoesVao();
 	private final ConsolidadorMateriais consolidadorMateriais = new ConsolidadorMateriais();
 	private final CalculadoraAcaoLinearMadeira calculadoraAcaoMadeira = new CalculadoraAcaoLinearMadeira();
+	private final io.github.ralfdomingues.structify.dominio.madeira.AnaliseCasaAraucaria analiseCasaAraucaria =
+		new io.github.ralfdomingues.structify.dominio.madeira.AnaliseCasaAraucaria();
+
+	public ResultadoAnaliseGeometrica reconciliarCasaAraucaria(ResultadoAnaliseGeometrica base,
+		BigDecimal comprimento, BigDecimal altura, BigDecimal espessura,
+		io.github.ralfdomingues.structify.dominio.madeira.ResultadoCasaAraucaria casa) {
+		BigDecimal area = BigDecimal.ZERO;
+		BigDecimal metros = BigDecimal.ZERO;
+		BigDecimal volumeTabuas = BigDecimal.ZERO;
+		BigDecimal volumeMataJuntas = BigDecimal.ZERO;
+		for (var painel : casa.paineis()) {
+			var vedacao = painel.vedacao();
+			area = area.add(vedacao.areaTabuas());
+			metros = metros.add(vedacao.metrosMataJuntas());
+			volumeTabuas = volumeTabuas.add(vedacao.volumeTabuas());
+			volumeMataJuntas = volumeMataJuntas.add(vedacao.volumeMataJuntas());
+		}
+		Parede parede = new Parede(comprimento, altura, espessura);
+		var inventario = new InventarioVedacaoMadeira.Resultado(area, metros, volumeTabuas,
+			volumeMataJuntas, volumeTabuas.add(volumeMataJuntas), List.of());
+		var estimativa = calculadoraEstimativaMaterial.estimarMadeira(parede,
+			Material.TABUA_E_MATA_JUNTA, inventario,
+			"Fechamento recortado nas faces dos esteios de madeira; peças estruturais têm inventário separado.");
+		var consolidacaoBase = consolidadorMateriais.consolidar(estimativa, List.of(),
+			base.distribuicaoEstrutural(), null);
+		List<io.github.ralfdomingues.structify.dominio.estimativa.TotalMaterial> totais =
+			new ArrayList<>(consolidacaoBase.totais());
+		var parcelasEstrutura = casa.inventarioEstrutura().pecas().stream()
+			.map(peca -> new io.github.ralfdomingues.structify.dominio.estimativa.ParcelaMaterial(
+				peca.tipo() + " " + peca.indice(), peca.volume(),
+				"Comprimento × seção; peso próprio " + peca.pesoProprio() + " kN.",
+				casa.fonte(), "Volume instalado sem perda comercial."))
+			.toList();
+		totais.add(new io.github.ralfdomingues.structify.dominio.estimativa.TotalMaterial(
+			"Madeira da estrutura (baldrames, frechais e esteios)", "m³",
+			casa.inventarioEstrutura().volumeTotal(), parcelasEstrutura));
+		if (casa.pisoSuperior() != null) {
+			var piso = casa.pisoSuperior();
+			totais.add(new io.github.ralfdomingues.structify.dominio.estimativa.TotalMaterial(
+				"Tábuas de assoalho superior", "m³", piso.volumeAssoalho(), List.of(
+					new io.github.ralfdomingues.structify.dominio.estimativa.ParcelaMaterial("Piso superior",
+						piso.volumeAssoalho(), "Área × espessura.", piso.fonte(),
+						"Volume instalado sem perda comercial."))));
+			totais.add(new io.github.ralfdomingues.structify.dominio.estimativa.TotalMaterial(
+				"Barrotes do piso superior", "m³", piso.volumeBarrotes(),
+				piso.barrotes().stream().map(barrote ->
+					new io.github.ralfdomingues.structify.dominio.estimativa.ParcelaMaterial(
+						"Barrote " + barrote.indice(), barrote.volume(),
+						"Vão × 0,06 m × 0,10 m.", piso.fonte(),
+						"Volume instalado sem perda comercial.")).toList()));
+		}
+		var consolidacao = new io.github.ralfdomingues.structify.dominio.estimativa.ConsolidacaoMateriais(
+			List.copyOf(totais), consolidacaoBase.volumesSemComposicao(),
+			"Volumes instalados de madeira separados por função; sem perdas de compra ou verificação resistente.");
+		var regraOriginal = base.resultadosRegrasTecnicas().getFirst();
+		BigDecimal pesoVedacao = casa.paineis().stream().map(painel -> painel.vedacao().pesoProprio())
+			.reduce(BigDecimal.ZERO, BigDecimal::add);
+		BigDecimal q = pesoVedacao.divide(comprimento, 8, RoundingMode.HALF_UP);
+		var regra = new io.github.ralfdomingues.structify.dominio.regratecnica.ResultadoRegraTecnica(
+			regraOriginal.codigoRegra(), regraOriginal.nome(), regraOriginal.nivel(), true,
+			"Peso próprio somente da vedação instalada entre as faces dos pilares de madeira.",
+			q, "kN/m", "Soma dos pesos dos painéis / comprimento total = " + pesoVedacao
+				+ " kN / " + comprimento + " m.", regraOriginal.fonte(), regraOriginal.limitacoes(),
+			regraOriginal.versao(), regraOriginal.interpretacao(), regraOriginal.motivoAplicabilidade(),
+			regraOriginal.referenciaAtualRelacionada(), regraOriginal.confiabilidadeRegra(),
+			regraOriginal.estadoVerificacaoEstrutural(), regraOriginal.grandeza(),
+			regraOriginal.elementoAnalisado(), regraOriginal.trechoAtuacao(),
+			regraOriginal.naturezaResultado());
+		var ressalvas = new ArrayList<String>();
+		ressalvas.add("Seção das mata-juntas provisória; confirme antes de usar o quantitativo para compra.");
+		ressalvas.add("Seções das vigas e pilares e distribuição dos vãos são hipóteses geométricas, sem verificação resistente.");
+		if (casa.paineis().size() == 1 && comprimento.compareTo(new BigDecimal("7")) > 0)
+			ressalvas.add("O vão único supera a faixa geométrica preliminar de 7 m; considere esteios intermediários e avaliação estrutural profissional.");
+		if (casa.pisoSuperior() != null) ressalvas.add("O piso superior usa barrotes biapoiados e um segundo apoio externo ao trecho; confirme a geometria real de apoio.");
+		if (casa.pisoSuperior() != null && casa.pisoSuperior().sobrecargaUsoPorArea().signum() == 0)
+			ressalvas.add("Nenhuma sobrecarga de uso foi atribuída ao piso superior; selecione um uso antes de interpretar as reações como cenário de ocupação.");
+		if (estimativa.aviso() != null && !estimativa.aviso().isBlank()) ressalvas.add(estimativa.aviso());
+		var avaliacao = new io.github.ralfdomingues.structify.dominio.avaliacao.AvaliacaoConfiguracao(
+			io.github.ralfdomingues.structify.dominio.avaliacao.EstadoAvaliacao.CONFIGURACAO_COM_RESSALVAS,
+			"Configuração com ressalvas", "A análise geométrica e de cargas foi concluída com hipóteses preliminares.",
+			List.of(), List.copyOf(ressalvas), List.of(
+				"Vedação, baldrames, frechais e pilares de madeira possuem inventários separados.",
+				"Reações das vigas foram transmitidas aos pilares correspondentes."));
+		return new ResultadoAnaliseGeometrica(base.area(), base.volume(), base.areaBruta(),
+			base.areaPortas(), base.areaJanelas(), base.areaAberturas(), base.areaLiquida(),
+			base.memoriaCalculoAberturas(), estimativa, List.of(regra),
+			base.distribuicaoEstrutural(), avaliacao, base.elementosVao(), consolidacao);
+	}
+
+	public io.github.ralfdomingues.structify.dominio.madeira.ResultadoCasaAraucaria calcularCasaAraucaria(
+		BigDecimal comprimento, BigDecimal altura, BigDecimal espessura, String codigoMaterial,
+		List<Abertura> aberturas, BigDecimal larguraPilar, boolean incluirEsteiosIntermediarios,
+		io.github.ralfdomingues.structify.dominio.madeira.AnaliseCasaAraucaria.EntradaPiso piso) {
+		if (Material.buscarPorCodigo(codigoMaterial).orElseThrow(() ->
+			new MaterialNaoEncontradoException(codigoMaterial)) != Material.TABUA_E_MATA_JUNTA) {
+			throw new AnaliseGeometricaInvalidaException("Estrutura de madeira exige vedação de tábuas e mata-juntas");
+		}
+		Parede parede = new Parede(comprimento, altura, espessura);
+		parede.validarEncaixeAberturas(aberturas, false);
+		GeometriaMadeira.validarVaosResolvidos(parede, aberturas);
+		return analiseCasaAraucaria.calcular(parede, aberturas, larguraPilar, incluirEsteiosIntermediarios, piso);
+	}
 
 	public ResultadoAnaliseGeometrica analisar(
 		BigDecimal comprimento,

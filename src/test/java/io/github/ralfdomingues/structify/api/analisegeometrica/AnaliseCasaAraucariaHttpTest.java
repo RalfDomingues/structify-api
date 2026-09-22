@@ -1,0 +1,87 @@
+package io.github.ralfdomingues.structify.api.analisegeometrica;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class AnaliseCasaAraucariaHttpTest {
+	@Autowired MockMvc mockMvc;
+
+	@Test
+	void deveManterDoisEsteiosExtremosSemIntermediarios() throws Exception {
+		mockMvc.perform(post("/api/analises-geometricas")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"comprimento":8,"altura":3,"espessura":0.10,
+					 "codigoMaterial":"TABUA_E_MATA_JUNTA",
+					 "estruturaMadeira":{"larguraPilar":0.19}}
+					"""))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.casaAraucaria.paineis.length()").value(1))
+			.andExpect(jsonPath("$.casaAraucaria.inventarioEstrutura.pecas.length()").value(4))
+			.andExpect(jsonPath("$.casaAraucaria.pisoSuperior").doesNotExist());
+	}
+
+	@Test
+	void deveExporEstruturaEPisoDeMadeiraSemConcreto() throws Exception {
+		mockMvc.perform(post("/api/analises-geometricas")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"comprimento":8,"altura":3,"espessura":0.10,
+					 "codigoMaterial":"TABUA_E_MATA_JUNTA",
+					 "estruturaMadeira":{"larguraPilar":0.19,"incluirEsteiosIntermediarios":true,
+					   "pisoSuperior":{"profundidade":3,"espessura":0.025,
+					      "tipoUso":"RESIDENCIAL_GERAL"}}}
+					"""))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.casaAraucaria.paineis.length()").value(2))
+			.andExpect(jsonPath("$.casaAraucaria.inventarioEstrutura.pecas.length()").value(7))
+			.andExpect(jsonPath("$.casaAraucaria.pisoSuperior.barrotes.length()").value(16))
+			.andExpect(jsonPath("$.casaAraucaria.solicitacoes.frechais[0].estadoVerificacaoEstrutural")
+				.value("NAO_VERIFICADO"))
+			.andExpect(jsonPath("$.consolidacaoMateriais.totais[2].material")
+				.value("Madeira da estrutura (baldrames, frechais e esteios)"))
+			.andExpect(jsonPath("$.consolidacaoMateriais.totais[3].material")
+				.value("Tábuas de assoalho superior"))
+			.andExpect(jsonPath("$.avaliacaoConfiguracao.estado").value("CONFIGURACAO_COM_RESSALVAS"));
+	}
+
+	@Test
+	void deveRecusarMisturaImplicitaDeEstruturas() throws Exception {
+		mockMvc.perform(post("/api/analises-geometricas")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"comprimento":4,"altura":3,"espessura":0.10,
+					 "codigoMaterial":"TABUA_E_MATA_JUNTA",
+					 "viga":{"largura":0.12},"estruturaMadeira":{"larguraPilar":0.19}}
+					"""))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.mensagem").value(
+				"Escolha estrutura de madeira ou estrutura de concreto; não combine as duas na mesma análise"));
+	}
+
+	@Test
+	void deveRecusarJanelaSobreEsteioIntermediario() throws Exception {
+		mockMvc.perform(post("/api/analises-geometricas")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"comprimento":8,"altura":3,"espessura":0.10,
+					 "codigoMaterial":"TABUA_E_MATA_JUNTA",
+					 "aberturas":[{"tipo":"JANELA","largura":1,"altura":1,
+					   "quantidade":1,"centroHorizontal":4,"distanciaPiso":1}],
+					 "estruturaMadeira":{"larguraPilar":0.19,"incluirEsteiosIntermediarios":true}}
+					"""))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.mensagem").value(
+				"Uma abertura atravessa pilar ou junta do painel de madeira; reposicione o vão"));
+	}
+}

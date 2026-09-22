@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class InventarioEstruturaMadeiraTest {
@@ -39,6 +40,30 @@ class InventarioEstruturaMadeiraTest {
 			assertThat(resultado.pecasDoTipo(tipo).stream().map(InventarioEstruturaMadeira.Peca::comprimento)
 				.reduce(BigDecimal.ZERO, BigDecimal::add)).isEqualByComparingTo("10.00");
 		}
+	}
+
+	@Test
+	void deveUsarEixosReaisDaDistribuicaoSemUniformizarOsVaos() {
+		var resultado = InventarioEstruturaMadeira.calcular(
+			List.of(BigDecimal.ZERO, new BigDecimal("3.00"), new BigDecimal("8.00")),
+			new BigDecimal("3.00"), PARAMETROS);
+
+		assertThat(resultado.pecasDoTipo(InventarioEstruturaMadeira.TipoPeca.BALDRAME))
+			.extracting(InventarioEstruturaMadeira.Peca::comprimento)
+			.containsExactly(new BigDecimal("3.00"), new BigDecimal("5.00"));
+		assertThat(resultado.pecasDoTipo(InventarioEstruturaMadeira.TipoPeca.PILAR))
+			.extracting(InventarioEstruturaMadeira.Peca::inicioHorizontal)
+			.containsExactly(BigDecimal.ZERO, new BigDecimal("3.00"), new BigDecimal("8.00"));
+		assertThat(resultado.volumeTotal()).isEqualByComparingTo("0.2832");
+	}
+
+	@Test
+	void deveRejeitarEixosSobrepostos() {
+		assertThatThrownBy(() -> InventarioEstruturaMadeira.calcular(
+			List.of(BigDecimal.ZERO, new BigDecimal("3.00"), new BigDecimal("3.00")),
+			new BigDecimal("3.00"), PARAMETROS))
+			.isInstanceOf(IllegalArgumentException.class)
+			.hasMessageContaining("estritamente crescentes");
 	}
 
 	@Test

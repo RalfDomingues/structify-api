@@ -27,7 +27,25 @@ public class AnaliseGeometricaController {
 				.map(AberturaRequest::paraDominio)
 				.toList();
 		ResultadoAnaliseGeometrica resultado;
-		if (request.viga() == null) {
+		io.github.ralfdomingues.structify.dominio.madeira.ResultadoCasaAraucaria casaAraucaria = null;
+		if (request.estruturaMadeira() != null) {
+			if (request.viga() != null || request.pilar() != null) {
+				throw new io.github.ralfdomingues.structify.dominio.analisegeometrica.AnaliseGeometricaInvalidaException(
+					"Escolha estrutura de madeira ou estrutura de concreto; não combine as duas na mesma análise");
+			}
+			resultado = analiseGeometricaService.analisar(request.comprimento(), request.altura(),
+				request.espessura(), request.codigoMaterial(), aberturas);
+			casaAraucaria = analiseGeometricaService.calcularCasaAraucaria(request.comprimento(),
+				request.altura(), request.espessura(), request.codigoMaterial(), aberturas,
+				request.estruturaMadeira().larguraPilar(), request.estruturaMadeira().incluirEsteiosIntermediarios(), request.estruturaMadeira().pisoSuperior() == null
+					? null : new io.github.ralfdomingues.structify.dominio.madeira.AnaliseCasaAraucaria.EntradaPiso(
+						request.estruturaMadeira().pisoSuperior().profundidade(),
+						request.estruturaMadeira().pisoSuperior().espessura(),
+						request.estruturaMadeira().pisoSuperior().tipoUso(),
+						request.estruturaMadeira().pisoSuperior().sobrecargaPersonalizada()));
+			resultado = analiseGeometricaService.reconciliarCasaAraucaria(resultado,
+				request.comprimento(), request.altura(), request.espessura(), casaAraucaria);
+		} else if (request.viga() == null) {
 			if (request.pilar() != null) {
 				throw new io.github.ralfdomingues.structify.dominio.analisegeometrica.AnaliseGeometricaInvalidaException(
 					"O pilar exige os dados completos da viga");
@@ -74,7 +92,8 @@ public class AnaliseGeometricaController {
 			resultado.distribuicaoEstrutural(),
 			resultado.avaliacaoConfiguracao(),
 			resultado.elementosVao(),
-			resultado.consolidacaoMateriais()
+			resultado.consolidacaoMateriais(),
+			casaAraucaria
 		);
 	}
 }

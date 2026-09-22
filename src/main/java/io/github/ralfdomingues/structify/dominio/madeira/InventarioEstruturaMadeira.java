@@ -15,22 +15,38 @@ public final class InventarioEstruturaMadeira {
 	public static Resultado calcular(BigDecimal comprimento, BigDecimal altura, int quantidadePaineis,
 		Parametros parametros) {
 		validarPositivo(comprimento, "Comprimento");
-		validarPositivo(altura, "Altura");
 		if (quantidadePaineis < 1) throw new IllegalArgumentException("Quantidade de paineis deve ser positiva");
-		if (parametros == null) throw new IllegalArgumentException("Parametros da estrutura sao obrigatorios");
-
 		BigDecimal vao = comprimento.divide(BigDecimal.valueOf(quantidadePaineis), 12, RoundingMode.HALF_UP);
+		List<BigDecimal> eixos = new ArrayList<>();
+		for (int indice = 0; indice <= quantidadePaineis; indice++) {
+			eixos.add(indice == quantidadePaineis ? comprimento : vao.multiply(BigDecimal.valueOf(indice)));
+		}
+		return calcular(eixos, altura, parametros);
+	}
+
+	/** Usa os mesmos eixos da distribuicao exibida na cena, sem redistribuir os paineis. */
+	public static Resultado calcular(List<BigDecimal> eixos, BigDecimal altura, Parametros parametros) {
+		validarPositivo(altura, "Altura");
+		if (parametros == null) throw new IllegalArgumentException("Parametros da estrutura sao obrigatorios");
+		if (eixos == null || eixos.size() < 2 || eixos.getFirst() == null
+			|| eixos.getFirst().compareTo(BigDecimal.ZERO) != 0) {
+			throw new IllegalArgumentException("Eixos devem iniciar em zero e conter ao menos um painel");
+		}
+		for (int indice = 1; indice < eixos.size(); indice++) {
+			if (eixos.get(indice) == null || eixos.get(indice).compareTo(eixos.get(indice - 1)) <= 0) {
+				throw new IllegalArgumentException("Eixos dos paineis devem ser estritamente crescentes");
+			}
+		}
+		int quantidadePaineis = eixos.size() - 1;
 		List<Peca> pecas = new ArrayList<>();
 		for (int indice = 0; indice < quantidadePaineis; indice++) {
-			BigDecimal inicio = vao.multiply(BigDecimal.valueOf(indice));
-			BigDecimal fim = indice == quantidadePaineis - 1
-				? comprimento : vao.multiply(BigDecimal.valueOf(indice + 1));
+			BigDecimal inicio = eixos.get(indice);
+			BigDecimal fim = eixos.get(indice + 1);
 			pecas.add(criarViga(TipoPeca.BALDRAME, indice + 1, inicio, fim, parametros));
 			pecas.add(criarViga(TipoPeca.FRECHAL, indice + 1, inicio, fim, parametros));
 		}
 		for (int indice = 0; indice <= quantidadePaineis; indice++) {
-			BigDecimal eixo = indice == quantidadePaineis
-				? comprimento : vao.multiply(BigDecimal.valueOf(indice));
+			BigDecimal eixo = eixos.get(indice);
 			BigDecimal volume = altura.multiply(parametros.larguraPilar()).multiply(parametros.profundidadePilar());
 			pecas.add(new Peca(TipoPeca.PILAR, indice + 1, eixo, eixo, BigDecimal.ZERO, altura,
 				parametros.larguraPilar(), parametros.profundidadePilar(), volume,
