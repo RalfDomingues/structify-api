@@ -1,6 +1,7 @@
 package io.github.ralfdomingues.structify.service.analisegeometrica;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.data.Offset.offset;
 
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.Abertura;
@@ -109,16 +110,14 @@ class CenariosIntegradosEstruturaCompletaTest {
 	}
 
 	@Test
-	void naoDeveGerarElementosDeAlvenariaParaParedeDeMadeira() {
-		ResultadoAnaliseGeometrica resultado = service.analisar(
+	void deveRecusarEstruturaDeConcretoParaParedeDeMadeira() {
+		assertThatThrownBy(() -> service.analisar(
 			bd("12.00"), bd("3.00"), bd("0.10"), "TABUA_E_MATA_JUNTA",
 			List.of(janela("1.20", "1.00", "2.00", "0.90")),
 			new EntradaViga(bd("0.12"), bd("25"), null, null, null),
-			new EntradaPilar(bd("3.00"), "EXTREMIDADE", bd("0.19")));
-
-		assertThat(resultado.elementosVao()).isEmpty();
-		assertThat(resultado.avaliacaoConfiguracao().impedimentos())
-			.noneMatch(motivo -> motivo.contains("Verga") || motivo.contains("Contraverga"));
+			new EntradaPilar(bd("3.00"), "EXTREMIDADE", bd("0.19"))))
+			.isInstanceOf(io.github.ralfdomingues.structify.dominio.analisegeometrica.AnaliseGeometricaInvalidaException.class)
+			.hasMessageContaining("não pode ser combinada com estrutura de concreto");
 	}
 
 	@Test

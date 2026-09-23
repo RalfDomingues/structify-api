@@ -27,7 +27,7 @@ class ComposicaoMadeiraTradicionalTest {
 			.isEqualByComparingTo("18.00");
 		assertThat(componente(composicao.estimar(parede, List.of(sobreJunta),
 			Material.TABUA_E_MATA_JUNTA), "Mata-juntas nas duas faces").memoriaCalculo())
-			.contains("16.00 m instalados");
+			.contains("16.00 m instalados", "trechos físicos");
 	}
 
 	@Test
@@ -39,9 +39,9 @@ class ComposicaoMadeiraTradicionalTest {
 
 		EstimativaMaterial estimativa = composicao.estimar(parede, aberturas, Material.TABUA_E_MATA_JUNTA);
 
-		assertThat(estimativa.quantidade()).isEqualByComparingTo("7.9200");
-		assertThat(estimativa.componentes()).hasSize(3);
-		assertThat(componente(estimativa, "Tábuas equivalentes de 30 cm").quantidade())
+		assertThat(estimativa.quantidade()).isEqualByComparingTo("9");
+		assertThat(estimativa.componentes()).hasSize(2);
+		assertThat(componente(estimativa, "Tábuas verticais de fechamento").quantidade())
 			.isEqualByComparingTo("9");
 		assertThat(componente(estimativa, "Mata-juntas nas duas faces").memoriaCalculo())
 			.contains("53.60 m instalados");

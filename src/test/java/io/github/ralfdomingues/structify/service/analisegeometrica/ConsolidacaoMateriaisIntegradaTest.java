@@ -78,12 +78,13 @@ class ConsolidacaoMateriaisIntegradaTest {
 	}
 
 	@Test
-	void deveManterVolumeDaVigaForaDoConsumoEEquivalenciaDeTabuasForaDoTotal() {
+	void deveConsolidarTabuasDeMadeiraDiretamenteEmUnidades() {
 		var resultado = service.analisar(bd("4"), bd("3"), bd("0.10"), "TABUA_E_MATA_JUNTA", List.of());
 		assertThat(resultado.consolidacaoMateriais().totais())
-			.noneMatch(total -> total.material().equals("Tábuas equivalentes de 30 cm"));
+			.anyMatch(total -> total.material().equals("Tábuas verticais de fechamento")
+				&& total.unidade().equals("un") && total.quantidade().stripTrailingZeros().toPlainString().equals("14"));
 		assertThat(resultado.estimativaMaterial().componentes())
-			.anyMatch(componente -> componente.componente().equals("Tábuas equivalentes de 30 cm"));
+			.noneMatch(componente -> componente.componente().equals("Tábuas equivalentes de 30 cm"));
 		assertThat(resultado.consolidacaoMateriais().volumesSemComposicao()).isEmpty();
 	}
 

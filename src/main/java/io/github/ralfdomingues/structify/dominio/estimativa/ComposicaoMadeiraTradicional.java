@@ -31,25 +31,21 @@ public class ComposicaoMadeiraTradicional {
 		BigDecimal tabuasEquivalentes = inventario.areaTabuas()
 			.divide(MODULO_TABUA.multiply(parede.altura()), 8, RoundingMode.HALF_UP)
 			.setScale(0, RoundingMode.CEILING);
-		BigDecimal mataJuntasEquivalentes = inventario.metrosMataJuntas()
-			.divide(parede.altura(), 0, RoundingMode.CEILING);
+		BigDecimal mataJuntasEquivalentes = BigDecimal.valueOf(inventario.quantidadeMataJuntas());
 		return new EstimativaMaterial(material.codigo(), material.nome(),
-			inventario.areaTabuas().setScale(4, RoundingMode.HALF_UP), "m²", material.percentualPerda(),
-			"Fechamento de uma camada de tabuas verticais e mata-juntas nas duas faces. " + FONTE
+			tabuasEquivalentes, "un", material.percentualPerda(),
+			"Fechamento de uma camada de tabuas verticais, com mata-juntas nas faces interna e externa. " + FONTE
 				+ " Pilares, vigas e piso superior nao fazem parte do quantitativo da vedacao."
 				+ (complementoMemoria == null || complementoMemoria.isBlank() ? "" : " " + complementoMemoria),
 			List.of(
 				new EstimativaComponente("Tábuas verticais de fechamento",
-					inventario.areaTabuas().setScale(4, RoundingMode.HALF_UP), "m²",
-					"Área líquida; espessura nominal 2,5 cm; volume instalado "
+					tabuasEquivalentes, "un",
+					"Área líquida / (0,30 m × altura), arredondada para cima; espessura nominal 2,5 cm; volume instalado "
 						+ inventario.volumeTabuas().toPlainString() + " m³. " + FONTE,
 					"NENHUMA_PERDA_CONSIDERADA", null, "Não se aplica", "Sem reserva de compra"),
-				new EstimativaComponente("Tábuas equivalentes de 30 cm", tabuasEquivalentes, "un",
-					"Área líquida / (0,30 m × altura), arredondada para cima; equivalência comercial, não peças posicionadas.",
-					"NENHUMA_PERDA_CONSIDERADA", null, "Não se aplica", "Sem reserva de compra"),
 				new EstimativaComponente("Mata-juntas nas duas faces", mataJuntasEquivalentes, "un",
-					inventario.metrosMataJuntas().toPlainString() + " m instalados / "
-						+ parede.altura().toPlainString() + " m de referência; volume "
+					inventario.quantidadeMataJuntas() + " trechos físicos do inventário; "
+						+ inventario.metrosMataJuntas().toPlainString() + " m instalados; volume "
 						+ inventario.volumeMataJuntas().toPlainString() + " m³. " + FONTE,
 					"NENHUMA_PERDA_CONSIDERADA", null, "Não se aplica", "Sem reserva de compra")
 			));

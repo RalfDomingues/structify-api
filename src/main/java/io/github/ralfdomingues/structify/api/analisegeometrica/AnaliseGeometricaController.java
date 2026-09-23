@@ -22,6 +22,15 @@ public class AnaliseGeometricaController {
 
 	@PostMapping
 	public AnaliseGeometricaResponse analisar(@Valid @RequestBody AnaliseGeometricaRequest request) {
+		boolean madeira = "TABUA_E_MATA_JUNTA".equals(request.codigoMaterial());
+		if (madeira && (request.viga() != null || request.pilar() != null)) {
+			throw new io.github.ralfdomingues.structify.dominio.analisegeometrica.AnaliseGeometricaInvalidaException(
+				"A Casa de Araucária não pode ser combinada com estrutura de concreto");
+		}
+		if (!madeira && request.estruturaMadeira() != null) {
+			throw new io.github.ralfdomingues.structify.dominio.analisegeometrica.AnaliseGeometricaInvalidaException(
+				"Estrutura de madeira exige o cenário Casa de Araucária");
+		}
 		var aberturas = request.aberturasNormalizadas()
 				.stream()
 				.map(AberturaRequest::paraDominio)
@@ -37,7 +46,7 @@ public class AnaliseGeometricaController {
 				request.espessura(), request.codigoMaterial(), aberturas);
 			casaAraucaria = analiseGeometricaService.calcularCasaAraucaria(request.comprimento(),
 				request.altura(), request.espessura(), request.codigoMaterial(), aberturas,
-				request.estruturaMadeira().larguraPilar(), request.estruturaMadeira().incluirEsteiosIntermediarios(), request.estruturaMadeira().pisoSuperior() == null
+				request.estruturaMadeira().larguraPilar(), true, request.estruturaMadeira().pisoSuperior() == null
 					? null : new io.github.ralfdomingues.structify.dominio.madeira.AnaliseCasaAraucaria.EntradaPiso(
 						request.estruturaMadeira().pisoSuperior().profundidade(),
 						request.estruturaMadeira().pisoSuperior().espessura(),

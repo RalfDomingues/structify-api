@@ -70,4 +70,18 @@ class AnaliseCasaAraucariaTest {
 		assertThat(resultado.paineis().getFirst().vedacao().areaTabuas())
 			.isLessThan(resultado.paineis().get(1).vedacao().areaTabuas());
 	}
+
+	@Test
+	void deveQuantificarPecasDiscretasPorPainelSemFracoes() {
+		var janela = new Abertura(TipoAbertura.JANELA, new BigDecimal("1.20"),
+			new BigDecimal("1.00"), 1, new BigDecimal("6.00"), new BigDecimal("0.80"));
+		var resultado = analise.calcular(parede, List.of(janela), new BigDecimal("0.19"));
+
+		assertThat(resultado.paineis()).allSatisfy(painel -> {
+			assertThat(painel.vedacao().quantidadeTabuas()).isPositive();
+			assertThat(painel.vedacao().quantidadeMataJuntas()).isPositive();
+		});
+		assertThat(resultado.paineis().stream().mapToInt(p -> p.vedacao().quantidadeTabuas()).sum())
+			.isEqualTo(resultado.paineis().stream().map(p -> p.vedacao().quantidadeTabuas()).reduce(0, Integer::sum));
+	}
 }

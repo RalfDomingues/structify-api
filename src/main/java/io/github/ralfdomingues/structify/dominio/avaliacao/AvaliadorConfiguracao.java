@@ -126,15 +126,12 @@ public class AvaliadorConfiguracao {
 		if (vedacaoMadeira) {
 			atendidos.add("Tábuas, mata-juntas e peso próprio da vedação de madeira calculados por painel.");
 			ressalvas.add("A seção de 6 × 1,2 cm das mata-juntas é provisória para a Casa de Araucária; confirme a peça antes de usar o quantitativo para compra.");
-			if (pilarSolicitado) atendidos.add("A vedação de madeira foi recortada nas faces dos pilares de concreto da opção mista, sem duplicar materiais nas faixas ocupadas pelos apoios.");
 		}
 
 		if (!vigaSolicitada) ressalvas.add("A análise não inclui vigas e pilares pré-dimensionados.");
 		else if (distribuicao.paineis().stream().anyMatch(painel -> painel.resultadoViga() == null))
 			impedimentos.add("Nem todos os painéis possuem uma viga calculada.");
-		else atendidos.add(vedacaoMadeira
-			? "Todas as vigas de concreto da opção mista recebem a carga local da vedação de madeira e possuem esforços e reações calculados."
-			: "Todas as vigas possuem cargas, esforços e reações calculados.");
+		else atendidos.add("Todas as vigas possuem cargas, esforços e reações calculados.");
 
 		if (vigaSolicitada && !pilarSolicitado)
 			ressalvas.add("A viga foi calculada como um único trecho preliminar, mas não possui pilares configurados para materializar seus apoios.");
@@ -142,9 +139,7 @@ public class AvaliadorConfiguracao {
 			if (distribuicao.pilares().stream().anyMatch(pilar -> pilar.resultadoPilar() == null))
 				impedimentos.add("Nem todos os pilares propostos possuem seção preliminar calculada.");
 			else {
-				atendidos.add(vedacaoMadeira
-					? "Todos os pilares de concreto recebem as reações correspondentes e possuem seção preliminar."
-					: "Todos os pilares recebem as reações correspondentes e possuem seção preliminar.");
+				atendidos.add("Todos os pilares recebem as reações correspondentes e possuem seção preliminar.");
 				if (distribuicao.pilares().stream().map(pilar -> pilar.resultadoPilar().menorDimensao())
 					.anyMatch(dimensao -> dimensao.compareTo(new BigDecimal("0.19")) < 0))
 					ressalvas.add("Há pilares na faixa dimensional excepcional de 14 cm a 18 cm.");

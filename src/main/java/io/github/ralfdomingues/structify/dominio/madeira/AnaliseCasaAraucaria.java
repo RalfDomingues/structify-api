@@ -71,7 +71,8 @@ public final class AnaliseCasaAraucaria {
 			BigDecimal peso = vedacao.volumeTotal().multiply(PESO_ESPECIFICO);
 			BigDecimal q = peso.divide(fim.subtract(inicio), 12, RoundingMode.HALF_UP);
 			var resultadoVedacao = new ResultadoVedacaoMadeiraPainel(vedacao.areaTabuas(),
-				vedacao.metrosMataJuntas(), vedacao.volumeTabuas(), vedacao.volumeMataJuntas(),
+				vedacao.metrosMataJuntas(), vedacao.quantidadeTabuas(parede.altura(), new BigDecimal("0.30")),
+				vedacao.quantidadeMataJuntas(), vedacao.volumeTabuas(), vedacao.volumeMataJuntas(),
 				vedacao.volumeTotal(), peso, q,
 				"Trecho entre as faces dos esteios: " + inicioVedacao + " a " + fimVedacao
 					+ " m; peso = volume instalado × 5,3955 kN/m³; q = peso / vão nominal do baldrame.",

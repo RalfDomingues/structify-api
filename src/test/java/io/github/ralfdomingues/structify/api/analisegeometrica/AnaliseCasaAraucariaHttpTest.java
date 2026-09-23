@@ -17,18 +17,16 @@ class AnaliseCasaAraucariaHttpTest {
 	@Autowired MockMvc mockMvc;
 
 	@Test
-	void deveManterDoisEsteiosExtremosSemIntermediarios() throws Exception {
+	void naoDeveCriarEsteiosOcultosQuandoEstruturaNaoForInformada() throws Exception {
 		mockMvc.perform(post("/api/analises-geometricas")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("""
 					{"comprimento":8,"altura":3,"espessura":0.10,
-					 "codigoMaterial":"TABUA_E_MATA_JUNTA",
-					 "estruturaMadeira":{"larguraPilar":0.19}}
+					 "codigoMaterial":"TABUA_E_MATA_JUNTA"}
 					"""))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.casaAraucaria.paineis.length()").value(1))
-			.andExpect(jsonPath("$.casaAraucaria.inventarioEstrutura.pecas.length()").value(4))
-			.andExpect(jsonPath("$.casaAraucaria.pisoSuperior").doesNotExist());
+			.andExpect(jsonPath("$.casaAraucaria").doesNotExist())
+			.andExpect(jsonPath("$.distribuicaoEstrutural.quantidadePilares").value(0));
 	}
 
 	@Test
@@ -38,7 +36,7 @@ class AnaliseCasaAraucariaHttpTest {
 				.content("""
 					{"comprimento":8,"altura":3,"espessura":0.10,
 					 "codigoMaterial":"TABUA_E_MATA_JUNTA",
-					 "estruturaMadeira":{"larguraPilar":0.19,"incluirEsteiosIntermediarios":true,
+					 "estruturaMadeira":{"larguraPilar":0.19,
 					   "pisoSuperior":{"profundidade":3,"espessura":0.025,
 					      "tipoUso":"RESIDENCIAL_GERAL"}}}
 					"""))
@@ -48,11 +46,12 @@ class AnaliseCasaAraucariaHttpTest {
 			.andExpect(jsonPath("$.casaAraucaria.pisoSuperior.barrotes.length()").value(16))
 			.andExpect(jsonPath("$.casaAraucaria.solicitacoes.frechais[0].estadoVerificacaoEstrutural")
 				.value("NAO_VERIFICADO"))
-			.andExpect(jsonPath("$.consolidacaoMateriais.totais[2].material")
-				.value("Madeira da estrutura (baldrames, frechais e esteios)"))
-			.andExpect(jsonPath("$.consolidacaoMateriais.totais[3].material")
-				.value("Tábuas de assoalho superior"))
-			.andExpect(jsonPath("$.avaliacaoConfiguracao.estado").value("CONFIGURACAO_COM_RESSALVAS"));
+			.andExpect(jsonPath("$.consolidacaoMateriais.totais[0].unidade").value("un"))
+			.andExpect(jsonPath("$.consolidacaoMateriais.totais[2].material").value("Baldrames de madeira"))
+			.andExpect(jsonPath("$.consolidacaoMateriais.totais[5].material").value("Tábuas de assoalho superior"))
+			.andExpect(jsonPath("$.consolidacaoMateriais.totais[6].quantidade").value(16))
+			.andExpect(jsonPath("$.avaliacaoConfiguracao.estado").value("CONFIGURACAO_COERENTE"))
+			.andExpect(jsonPath("$.avaliacaoConfiguracao.ressalvas.length()").value(0));
 	}
 
 	@Test
@@ -66,7 +65,7 @@ class AnaliseCasaAraucariaHttpTest {
 					"""))
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.mensagem").value(
-				"Escolha estrutura de madeira ou estrutura de concreto; não combine as duas na mesma análise"));
+				"A Casa de Araucária não pode ser combinada com estrutura de concreto"));
 	}
 
 	@Test
@@ -78,7 +77,7 @@ class AnaliseCasaAraucariaHttpTest {
 					 "codigoMaterial":"TABUA_E_MATA_JUNTA",
 					 "aberturas":[{"tipo":"JANELA","largura":1,"altura":1,
 					   "quantidade":1,"centroHorizontal":4,"distanciaPiso":1}],
-					 "estruturaMadeira":{"larguraPilar":0.19,"incluirEsteiosIntermediarios":true}}
+					 "estruturaMadeira":{"larguraPilar":0.19}}
 					"""))
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.mensagem").value(

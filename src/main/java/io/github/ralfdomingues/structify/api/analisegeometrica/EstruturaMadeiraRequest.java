@@ -9,6 +9,5 @@ public record EstruturaMadeiraRequest(
 	@NotNull(message = "largura do pilar de madeira é obrigatória")
 	@Positive(message = "largura do pilar de madeira deve ser positiva")
 	BigDecimal larguraPilar,
-	boolean incluirEsteiosIntermediarios,
 	@jakarta.validation.Valid PisoMadeiraRequest pisoSuperior
 ) { }

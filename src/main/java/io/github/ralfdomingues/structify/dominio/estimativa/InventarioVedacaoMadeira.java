@@ -66,5 +66,10 @@ public final class InventarioVedacaoMadeira {
 
 	public record Resultado(BigDecimal areaTabuas, BigDecimal metrosMataJuntas,
 		BigDecimal volumeTabuas, BigDecimal volumeMataJuntas, BigDecimal volumeTotal,
-		List<GeometriaMadeira.TrechoMataJunta> trechosMataJuntas) { }
+		List<GeometriaMadeira.TrechoMataJunta> trechosMataJuntas) {
+		public int quantidadeTabuas(BigDecimal altura, BigDecimal moduloTabua) {
+			return areaTabuas.divide(altura.multiply(moduloTabua), 0, java.math.RoundingMode.CEILING).intValueExact();
+		}
+		public int quantidadeMataJuntas() { return trechosMataJuntas.size(); }
+	}
 }

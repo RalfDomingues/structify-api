@@ -24,8 +24,6 @@ public class ConsolidadorMateriais {
 		Map<String, List<ParcelaMaterial>> parcelasPorMaterial = new LinkedHashMap<>();
 		Map<String, String> unidades = new LinkedHashMap<>();
 		for (EstimativaComponente componente : estimativa.componentes()) {
-			// A quantidade equivalente de tábuas é outra leitura das mesmas tábuas de fechamento.
-			if (componente.componente().equals("Tábuas equivalentes de 30 cm")) continue;
 			adicionar(parcelasPorMaterial, unidades, componente.componente(), componente.unidade(),
 				new ParcelaMaterial("Parede", componente.quantidade(), componente.memoriaCalculo()
 					+ detalhePerdas(componente),

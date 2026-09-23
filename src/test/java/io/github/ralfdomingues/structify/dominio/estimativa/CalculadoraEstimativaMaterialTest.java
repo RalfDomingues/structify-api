@@ -19,12 +19,12 @@ class CalculadoraEstimativaMaterialTest {
 
 		EstimativaMaterial estimativa = calculadora.estimar(parede, Material.TABUA_E_MATA_JUNTA);
 
-		assertThat(estimativa.quantidade()).isEqualByComparingTo("12.0000");
-		assertThat(estimativa.unidade()).isEqualTo("m²");
-		assertThat(estimativa.componentes()).hasSize(3);
-		assertThat(estimativa.componentes().get(1).quantidade()).isEqualByComparingTo("14");
-		assertThat(estimativa.componentes().get(2).quantidade()).isEqualByComparingTo("26");
-		assertThat(estimativa.componentes().subList(1, 3)).allSatisfy(componente ->
+		assertThat(estimativa.quantidade()).isEqualByComparingTo("14");
+		assertThat(estimativa.unidade()).isEqualTo("un");
+		assertThat(estimativa.componentes()).hasSize(2);
+		assertThat(estimativa.componentes().get(0).quantidade()).isEqualByComparingTo("14");
+		assertThat(estimativa.componentes().get(1).quantidade()).isEqualByComparingTo("26");
+		assertThat(estimativa.componentes()).allSatisfy(componente ->
 			assertThat(componente.unidade()).isEqualTo("un")
 		);
 		assertThat(estimativa.memoriaCalculo()).contains("Casa de Araucaria", "Batista (2007)")
@@ -76,17 +76,23 @@ class CalculadoraEstimativaMaterialTest {
 		assertThat(estimativa.componentes().get(1).metodoPerda()).isEqualTo("INFORMACAO_DESCONHECIDA");
 	}
 
-	@Test
-	void deveArredondarQuantidadeDeBlocosParaCima() {
+	@ParameterizedTest
+	@CsvSource({
+		"BLOCO_CERAMICO, 28",
+		"BLOCO_CONCRETO, 14"
+	})
+	void deveArredondarQuantidadeDeBlocosParaCimaNosDoisCenarios(Material material, String esperado) {
 		EstimativaMaterial estimativa = calculadora.estimarAlvenaria(
 			new BigDecimal("1.00"),
 			new BigDecimal("0.09"),
 			false,
-			Material.BLOCO_CERAMICO
+			material
 		);
 
-		assertThat(estimativa.quantidade()).isEqualByComparingTo("28");
-		assertThat(estimativa.componentes().getFirst().memoriaCalculo()).contains("27.9300", "arredondado para cima");
+		assertThat(estimativa.quantidade()).isEqualByComparingTo(esperado);
+		assertThat(estimativa.quantidade().scale()).isZero();
+		assertThat(estimativa.componentes().getFirst().quantidade()).isEqualByComparingTo(esperado);
+		assertThat(estimativa.componentes().getFirst().memoriaCalculo()).contains("arredondado para cima");
 	}
 
 	@Test
