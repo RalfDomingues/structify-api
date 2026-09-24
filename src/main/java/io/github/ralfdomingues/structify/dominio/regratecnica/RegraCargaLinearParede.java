@@ -114,6 +114,12 @@ public class RegraCargaLinearParede {
 		);
 	}
 
+	/** Retorna o peso nominal por area da mesma referencia discreta usada pela regra linear. */
+	public BigDecimal pesoPorAreaNominal(Parede parede, Material material) {
+		ReferenciaPeso referencia = localizarReferenciaPeso(material, parede.espessura());
+		return referencia == null ? null : referencia.pesoPorArea();
+	}
+
 	private ReferenciaPeso localizarReferenciaPeso(Material material, BigDecimal espessura) {
 		return PESOS_POR_AREA.entrySet().stream()
 			.filter(entry -> entry.getKey().material() == material)

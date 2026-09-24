@@ -4,6 +4,7 @@ import io.github.ralfdomingues.structify.dominio.analisegeometrica.Abertura;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.AnaliseGeometricaInvalidaException;
 import io.github.ralfdomingues.structify.dominio.estimativa.CalculadoraEstimativaMaterial;
 import io.github.ralfdomingues.structify.dominio.estimativa.EstimativaMaterial;
+import io.github.ralfdomingues.structify.dominio.estimativa.EstimativaComponente;
 import io.github.ralfdomingues.structify.dominio.estimativa.ConsolidadorMateriais;
 import io.github.ralfdomingues.structify.dominio.estimativa.ComposicaoMadeiraTradicional;
 import io.github.ralfdomingues.structify.dominio.estimativa.InventarioVedacaoMadeira;
@@ -71,6 +72,29 @@ public class AnaliseGeometricaService {
 		var estimativa = calculadoraEstimativaMaterial.estimarMadeira(parede,
 			Material.TABUA_E_MATA_JUNTA, inventario,
 			"Fechamento recortado nas faces dos esteios de madeira; peças estruturais têm inventário separado.");
+		BigDecimal totalTabuas = casa.paineis().stream()
+			.map(painel -> BigDecimal.valueOf(painel.vedacao().quantidadeTabuas()))
+			.reduce(BigDecimal.ZERO, BigDecimal::add);
+		BigDecimal totalMataJuntas = casa.paineis().stream()
+			.map(painel -> BigDecimal.valueOf(painel.vedacao().quantidadeMataJuntas()))
+			.reduce(BigDecimal.ZERO, BigDecimal::add);
+		List<EstimativaComponente> componentesReconciliados = estimativa.componentes().stream()
+			.map(componente -> {
+				BigDecimal quantidade = componente.componente().equals("Tábuas verticais de fechamento")
+					? totalTabuas : componente.componente().equals("Mata-juntas nas duas faces")
+						? totalMataJuntas : componente.quantidade();
+				String memoria = componente.componente().equals("Tábuas verticais de fechamento")
+					? "Soma das tábuas inteiras calculadas por painel, sem reaproveitamento de cortes: "
+						+ totalTabuas.toPlainString() + " un. " + componente.memoriaCalculo()
+					: componente.memoriaCalculo();
+				return new EstimativaComponente(componente.componente(), quantidade, componente.unidade(),
+					memoria, componente.metodoPerda(), componente.percentualPerda(),
+					componente.fontePerda(), componente.incidenciaPerda());
+			})
+			.toList();
+		estimativa = new EstimativaMaterial(estimativa.codigoMaterial(), estimativa.nomeMaterial(), totalTabuas,
+			estimativa.unidade(), estimativa.percentualPerda(), estimativa.memoriaCalculo(),
+			componentesReconciliados, estimativa.aplicavel(), estimativa.motivoNaoAplicabilidade(), estimativa.aviso());
 		var consolidacaoBase = consolidadorMateriais.consolidar(estimativa, List.of(),
 			base.distribuicaoEstrutural(), null);
 		List<io.github.ralfdomingues.structify.dominio.estimativa.TotalMaterial> totais =
@@ -256,7 +280,8 @@ public class AnaliseGeometricaService {
 		List<io.github.ralfdomingues.structify.dominio.regratecnica.ResultadoRegraTecnica> resultadosRegras =
 			List.of(regraCargaLinearParede.avaliar(parede, material, aberturas));
 		elementosVao = calculadoraSolicitacoesVao.calcular(parede, aberturas, elementosVao,
-			resultadosRegras.getFirst(), entradaViga == null ? null : entradaViga.espessuraLaje());
+			resultadosRegras.getFirst(), regraCargaLinearParede.pesoPorAreaNominal(parede, material),
+			entradaViga == null ? null : entradaViga.espessuraLaje());
 		ResultadoDistribuicaoEstrutural distribuicaoEstrutural = criarDistribuicaoEstrutural(
 			parede, aberturas, material, entradaViga, entradaPilar, resultadosRegras.getFirst().valor());
 		if (material == Material.TABUA_E_MATA_JUNTA && entradaPilar != null) {

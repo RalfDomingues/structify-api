@@ -14,7 +14,7 @@ public class CalculadoraSolicitacoesVao {
 	private static final BigDecimal PESO_ESPECIFICO_CONCRETO_ARMADO = new BigDecimal("25");
 
 	public List<ElementoVao> calcular(Parede parede, List<Abertura> aberturas, List<ElementoVao> elementos,
-		ResultadoRegraTecnica cargaParede, BigDecimal espessuraLaje) {
+		ResultadoRegraTecnica cargaParede, BigDecimal pesoPorAreaNominal, BigDecimal espessuraLaje) {
 		List<ElementoVao> calculados = new ArrayList<>();
 		BigDecimal topoAlvenaria = parede.altura().subtract(espessuraLaje == null ? BigDecimal.ZERO : espessuraLaje);
 		for (ElementoVao elemento : elementos) {
@@ -35,14 +35,15 @@ public class CalculadoraSolicitacoesVao {
 					"A pressão média é uma ação local, sem verificação de resistência. Momento fletor, cortante e reação lateral exigem modelo de apoio e cargas locais que não foram informados; não se atribui à contraverga a carga da alvenaria acima do vão.");
 			} else if (elemento.tipoElemento() == TipoElementoVao.VERGA) {
 				Abertura abertura = aberturas.get(elemento.indiceAbertura() - 1);
-				String motivo = motivoInaplicabilidade(elemento, abertura, aberturas, topoAlvenaria, cargaParede);
+				String motivo = motivoInaplicabilidade(elemento, abertura, aberturas, topoAlvenaria,
+					cargaParede, pesoPorAreaNominal);
 				if (motivo != null) {
 					solicitacao = new SolicitacaoElementoVao("VERGA-SOL-001", false, null, null, null, null, null,
 						motivo, FONTE, HIPOTESE, LIMITACAO);
 				} else {
 					BigDecimal alturaFaixa = topoAlvenaria.subtract(elemento.topo());
 					BigDecimal area = abertura.largura().multiply(alturaFaixa);
-					BigDecimal pesoPorArea = cargaParede.valor().divide(parede.altura(), 8, RoundingMode.HALF_UP);
+					BigDecimal pesoPorArea = pesoPorAreaNominal;
 					BigDecimal carga = pesoPorArea.multiply(area).setScale(6, RoundingMode.HALF_UP);
 					BigDecimal reacao = carga.divide(new BigDecimal("2"));
 					solicitacao = new SolicitacaoElementoVao("VERGA-SOL-001", true, area, pesoPorArea,
@@ -64,9 +65,10 @@ public class CalculadoraSolicitacoesVao {
 	}
 
 	private String motivoInaplicabilidade(ElementoVao elemento, Abertura abertura, List<Abertura> aberturas,
-		BigDecimal topoAlvenaria, ResultadoRegraTecnica cargaParede) {
+		BigDecimal topoAlvenaria, ResultadoRegraTecnica cargaParede, BigDecimal pesoPorAreaNominal) {
 		if (!elemento.aplicavel() || !elemento.cabeNaParede()) return "Peça fora do recorte geométrico controlado.";
-		if (cargaParede == null || !cargaParede.aplicavel() || cargaParede.valor() == null)
+		if (cargaParede == null || !cargaParede.aplicavel() || cargaParede.valor() == null
+			|| pesoPorAreaNominal == null)
 			return "Peso por área da alvenaria indisponível para esta configuração.";
 		if (elemento.topo().compareTo(topoAlvenaria) >= 0)
 			return "Não há faixa de alvenaria acima da verga e abaixo da laje.";

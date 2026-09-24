@@ -51,6 +51,17 @@ class SolicitacaoElementoVaoIntegradaTest {
 	}
 
 	@Test
+	void deveUsarPesoPorAreaNominalSemRetrodividirCargaLinearArredondada() {
+		var resultado = service.analisar(bd("4"), bd("2.85"), bd("0.09"), "BLOCO_CERAMICO", List.of(
+			new Abertura(TipoAbertura.JANELA, bd("1.2"), bd("1.2"), 1, bd("2"), bd("0.8"))));
+		var verga = resultado.elementosVao().stream()
+			.filter(elemento -> elemento.tipoElemento() == TipoElementoVao.VERGA).findFirst().orElseThrow();
+
+		assertThat(resultado.resultadosRegrasTecnicas().getFirst().valor()).isEqualByComparingTo("2.00");
+		assertThat(verga.solicitacao().pesoPorArea()).isEqualByComparingTo("0.7");
+	}
+
+	@Test
 	void deveRecusarFaixaQuandoOutraAberturaInterferirAcimaDaVerga() {
 		var resultado = service.analisar(bd("4"), bd("3"), bd("0.09"), "BLOCO_CERAMICO", List.of(
 			new Abertura(TipoAbertura.JANELA, bd("0.8"), bd("0.6"), 1, bd("2"), bd("0.6")),
