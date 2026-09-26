@@ -1,0 +1,87 @@
+package io.github.ralfdomingues.structify.dominio.madeira;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import io.github.ralfdomingues.structify.dominio.analisegeometrica.Abertura;
+import io.github.ralfdomingues.structify.dominio.analisegeometrica.Parede;
+import io.github.ralfdomingues.structify.dominio.analisegeometrica.TipoAbertura;
+import java.math.BigDecimal;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class AnaliseCasaAraucariaTest {
+	private final AnaliseCasaAraucaria analise = new AnaliseCasaAraucaria();
+	private final Parede parede = new Parede(new BigDecimal("8.00"), new BigDecimal("3.00"),
+		new BigDecimal("0.10"));
+
+	@Test
+	void deveConservarCargasDaVedacaoEDoPisoAteApoiosCorretos() {
+		var resultado = analise.calcular(parede, List.of(), new BigDecimal("0.12"),
+			new AnaliseCasaAraucaria.EntradaPiso(new BigDecimal("3.00"),
+				new BigDecimal("0.025"), "RESIDENCIAL_GERAL", null));
+
+		assertThat(resultado.paineis()).hasSize(2);
+		assertThat(resultado.inventarioEstrutura().pecasDoTipo(InventarioEstruturaMadeira.TipoPeca.PILAR))
+			.hasSize(3);
+		assertThat(resultado.pisoSuperior().barrotes()).hasSize(16);
+		BigDecimal cargaBarrotes = resultado.pisoSuperior().barrotes().stream()
+			.map(barrote -> barrote.solicitacao().cargaTotal())
+			.reduce(BigDecimal.ZERO, BigDecimal::add);
+		BigDecimal cargaApoioExterno = resultado.pisoSuperior().barrotes().stream()
+			.map(CalculadoraPisoMadeira.Barrote::reacaoApoioExterno)
+			.reduce(BigDecimal.ZERO, BigDecimal::add);
+		BigDecimal cargaNoFrechal = resultado.pisoSuperior().reacoesNoFrechalPorPainel().stream()
+			.reduce(BigDecimal.ZERO, BigDecimal::add);
+		assertThat(cargaApoioExterno.add(cargaNoFrechal)).isEqualByComparingTo(cargaBarrotes);
+		BigDecimal cargaPilares = resultado.solicitacoes().cargasAxiaisPilares().stream()
+			.reduce(BigDecimal.ZERO, BigDecimal::add);
+		BigDecimal pesoVedacao = resultado.paineis().stream().map(painel -> painel.vedacao().pesoProprio())
+			.reduce(BigDecimal.ZERO, BigDecimal::add);
+		assertThat(cargaPilares).isEqualByComparingTo(
+			pesoVedacao.add(resultado.inventarioEstrutura().pesoProprioTotal()).add(cargaNoFrechal));
+		assertThat(resultado.volumeTotalMadeira()).isEqualByComparingTo(resultado.volumeVedacao()
+			.add(resultado.inventarioEstrutura().volumeTotal()).add(resultado.pisoSuperior().volumeTotal()));
+	}
+
+	@Test
+	void deveImpedirAberturaSobreEsteioSemMoverOVao() {
+		var abertura = new Abertura(TipoAbertura.JANELA, new BigDecimal("1.00"),
+			new BigDecimal("1.00"), 1, new BigDecimal("4.00"), new BigDecimal("0.80"));
+		assertThatThrownBy(() -> analise.calcular(parede, List.of(abertura), new BigDecimal("0.12")))
+			.hasMessageContaining("atravessa pilar ou junta");
+	}
+
+	@Test
+	void deveDistribuirEsteiosAdicionaisSemInventarCargaDePiso() {
+		var paredeLonga = new Parede(new BigDecimal("20.00"), new BigDecimal("3.00"),
+			new BigDecimal("0.10"));
+		var janela = new Abertura(TipoAbertura.JANELA, new BigDecimal("1.00"),
+			new BigDecimal("1.00"), 1, new BigDecimal("2.00"), new BigDecimal("1.00"));
+		var resultado = analise.calcular(paredeLonga, List.of(janela), new BigDecimal("0.14"));
+
+		assertThat(resultado.paineis()).hasSize(4);
+		assertThat(resultado.inventarioEstrutura().pecasDoTipo(InventarioEstruturaMadeira.TipoPeca.PILAR))
+			.hasSize(5);
+		assertThat(resultado.pisoSuperior()).isNull();
+		assertThat(resultado.solicitacoes().frechais()).allSatisfy(frechal ->
+			assertThat(frechal.parcelasCarga()).extracting(CalculadoraVigaMadeira.ParcelaCarga::codigo)
+				.containsExactly("PESO_PROPRIO"));
+		assertThat(resultado.paineis().getFirst().vedacao().areaTabuas())
+			.isLessThan(resultado.paineis().get(1).vedacao().areaTabuas());
+	}
+
+	@Test
+	void deveQuantificarPecasDiscretasPorPainelSemFracoes() {
+		var janela = new Abertura(TipoAbertura.JANELA, new BigDecimal("1.20"),
+			new BigDecimal("1.00"), 1, new BigDecimal("6.00"), new BigDecimal("0.80"));
+		var resultado = analise.calcular(parede, List.of(janela), new BigDecimal("0.19"));
+
+		assertThat(resultado.paineis()).allSatisfy(painel -> {
+			assertThat(painel.vedacao().quantidadeTabuas()).isPositive();
+			assertThat(painel.vedacao().quantidadeMataJuntas()).isPositive();
+		});
+		assertThat(resultado.paineis().stream().mapToInt(p -> p.vedacao().quantidadeTabuas()).sum())
+			.isEqualTo(resultado.paineis().stream().map(p -> p.vedacao().quantidadeTabuas()).reduce(0, Integer::sum));
+	}
+}

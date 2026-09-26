@@ -115,12 +115,12 @@ class MatrizCenariosAnaliseGeometricaTest {
 
 	private static Stream<Arguments> cenariosValidosPorMaterial() {
 		return Stream.of(
-			cenario("sem aberturas", List.of(), "0", "0", "0", "24.00", "3.1200", "671", "321", "24.0000"),
-			cenario("uma porta", List.of(porta("0.80", "2.10", 1)), "1.6800", "0", "1.6800", "22.3200", "2.901600", "632", "304", "22.3200"),
-			cenario("uma janela", List.of(janela("1.20", "1.00", 1)), "0", "1.2000", "1.2000", "22.8000", "2.964000", "646", "311", "22.8000"),
-			cenario("uma porta e uma janela", List.of(porta("0.80", "2.10", 1), janela("1.20", "1.00", 1)), "1.6800", "1.2000", "2.8800", "21.1200", "2.745600", "598", "288", "21.1200"),
-			cenario("varias portas e janelas", List.of(porta("0.80", "2.10", 2), janela("1.20", "1.00", 2)), "3.3600", "2.4000", "5.7600", "18.2400", "2.371200", "517", "249", "18.2400"),
-			cenario("portas de tamanhos diferentes", List.of(porta("0.80", "2.10", 1), porta("1.20", "2.40", 1)), "4.5600", "0", "4.5600", "19.4400", "2.527200", "551", "265", "19.4400")
+			cenario("sem aberturas", List.of(), "0", "0", "0", "24.00", "3.1200", "671", "321", "27"),
+			cenario("uma porta", List.of(porta("0.80", "2.10", 1)), "1.6800", "0", "1.6800", "22.3200", "2.901600", "632", "304", "25"),
+			cenario("uma janela", List.of(janela("1.20", "1.00", 1)), "0", "1.2000", "1.2000", "22.8000", "2.964000", "646", "311", "26"),
+			cenario("uma porta e uma janela", List.of(porta("0.80", "2.10", 1), janela("1.20", "1.00", 1)), "1.6800", "1.2000", "2.8800", "21.1200", "2.745600", "598", "288", "24"),
+			cenario("varias portas e janelas", List.of(porta("0.80", "2.10", 2), janela("1.20", "1.00", 2)), "3.3600", "2.4000", "5.7600", "18.2400", "2.371200", "517", "249", "21"),
+			cenario("portas de tamanhos diferentes", List.of(porta("0.80", "2.10", 1), porta("1.20", "2.40", 1)), "4.5600", "0", "4.5600", "19.4400", "2.527200", "551", "265", "22")
 		).flatMap(stream -> stream);
 	}
 
@@ -139,7 +139,7 @@ class MatrizCenariosAnaliseGeometricaTest {
 		return Stream.of(
 			Arguments.of(nome, "BLOCO_CERAMICO", aberturas, areaPortas, areaJanelas, areaAberturas, areaLiquida, volume, estimativaCeramico, "un"),
 			Arguments.of(nome, "BLOCO_CONCRETO", aberturas, areaPortas, areaJanelas, areaAberturas, areaLiquida, volume, estimativaConcreto, "un"),
-			Arguments.of(nome, "TABUA_E_MATA_JUNTA", aberturas, areaPortas, areaJanelas, areaAberturas, areaLiquida, volume, estimativaMadeira, "m²")
+			Arguments.of(nome, "TABUA_E_MATA_JUNTA", aberturas, areaPortas, areaJanelas, areaAberturas, areaLiquida, volume, estimativaMadeira, "un")
 		);
 	}
 

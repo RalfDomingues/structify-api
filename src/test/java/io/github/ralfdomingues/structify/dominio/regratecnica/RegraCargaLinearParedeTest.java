@@ -7,6 +7,7 @@ import io.github.ralfdomingues.structify.dominio.analisegeometrica.Abertura;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.TipoAbertura;
 import io.github.ralfdomingues.structify.dominio.material.Material;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -51,11 +52,27 @@ class RegraCargaLinearParedeTest {
 
 		assertThat(resultado.codigoRegra()).isEqualTo("CARGA_LINEAR_MADEIRA_001");
 		assertThat(resultado.aplicavel()).isTrue();
-		assertThat(resultado.valor()).isEqualByComparingTo("1.04");
+		assertThat(resultado.valor().setScale(2, RoundingMode.HALF_UP)).isEqualByComparingTo("0.36");
 		assertThat(resultado.unidade()).isEqualTo("kN/m");
-		assertThat(resultado.memoriaCalculo()).contains("V tábuas", "V esteios", "ação linear média");
-		assertThat(resultado.fonte()).contains("NBR 6120:2019", "Zani (2013)", "LPF/SFB");
-		assertThat(resultado.limitacoes()).contains("0,60 m", "não de resistência");
+		assertThat(resultado.memoriaCalculo()).contains("V tábuas", "V mata-juntas", "ação linear média")
+			.doesNotContain("V esteios", "V quadros", "V enquadramento");
+		assertThat(resultado.fonte()).contains("NBR 6120:2019", "Batista (2007)", "IPT");
+		assertThat(resultado.limitacoes()).contains("5,3955 kN/m³", "não de resistência");
+	}
+
+	@Test
+	void deveUsarPosicaoDaJanelaNoPesoDaParedeDeMadeira() {
+		Parede parede = new Parede(new BigDecimal("2.00"), new BigDecimal("3.00"), new BigDecimal("0.10"));
+		Abertura sobreJunta = new Abertura(TipoAbertura.JANELA, new BigDecimal("0.20"),
+			new BigDecimal("1.00"), 1, new BigDecimal("0.60"), new BigDecimal("1.00"));
+		Abertura entreJuntas = new Abertura(TipoAbertura.JANELA, new BigDecimal("0.20"),
+			new BigDecimal("1.00"), 1, new BigDecimal("0.75"), new BigDecimal("1.00"));
+
+		ResultadoRegraTecnica cargaSobreJunta = regra.avaliar(parede, Material.TABUA_E_MATA_JUNTA, List.of(sobreJunta));
+		ResultadoRegraTecnica cargaEntreJuntas = regra.avaliar(parede, Material.TABUA_E_MATA_JUNTA, List.of(entreJuntas));
+
+		assertThat(cargaSobreJunta.memoriaCalculo()).contains("V mata-juntas = 0.024480");
+		assertThat(cargaEntreJuntas.memoriaCalculo()).contains("V mata-juntas = 0.025920");
 	}
 
 	@Test

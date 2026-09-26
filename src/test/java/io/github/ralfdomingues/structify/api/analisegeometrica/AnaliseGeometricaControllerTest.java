@@ -1,6 +1,7 @@
 package io.github.ralfdomingues.structify.api.analisegeometrica;
 
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -16,11 +17,14 @@ import io.github.ralfdomingues.structify.dominio.material.MaterialNaoEncontradoE
 import io.github.ralfdomingues.structify.dominio.regratecnica.NivelResultadoRegra;
 import io.github.ralfdomingues.structify.dominio.regratecnica.ResultadoRegraTecnica;
 import io.github.ralfdomingues.structify.service.analisegeometrica.AnaliseGeometricaService;
+import io.github.ralfdomingues.structify.service.analisegeometrica.ComandoAnaliseGeometrica;
+import io.github.ralfdomingues.structify.service.analisegeometrica.ResultadoCasoUsoAnaliseGeometrica;
 import io.github.ralfdomingues.structify.dominio.viga.EntradaViga;
 import io.github.ralfdomingues.structify.dominio.viga.ResultadoViga;
 import java.math.BigDecimal;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.MediaType;
@@ -36,6 +40,52 @@ class AnaliseGeometricaControllerTest {
 	@MockitoBean
 	private AnaliseGeometricaService analiseGeometricaService;
 
+	@BeforeEach
+	void adaptarMockLegadoAoCasoDeUso() {
+		when(analiseGeometricaService.executar(any()))
+			.thenAnswer(invocacao -> {
+				ComandoAnaliseGeometrica comando = invocacao.getArgument(0);
+				if (comando.casaAraucaria() != null) {
+					return new AnaliseGeometricaService().executar(comando);
+				}
+				ResultadoAnaliseGeometrica resultado;
+				if (comando.viga() == null && comando.pilar() == null) {
+					resultado = analiseGeometricaService.analisar(comando.comprimento(), comando.altura(),
+						comando.espessura(), comando.codigoMaterial(), comando.aberturas());
+				} else if (comando.pilar() == null) {
+					resultado = analiseGeometricaService.analisar(comando.comprimento(), comando.altura(),
+						comando.espessura(), comando.codigoMaterial(), comando.aberturas(), comando.viga());
+				} else {
+					resultado = analiseGeometricaService.analisar(comando.comprimento(), comando.altura(),
+						comando.espessura(), comando.codigoMaterial(), comando.aberturas(), comando.viga(), comando.pilar());
+				}
+				if (resultado == null) {
+					resultado = new AnaliseGeometricaService().analisar(comando.comprimento(), comando.altura(),
+						comando.espessura(), comando.codigoMaterial(), comando.aberturas(), comando.viga(), comando.pilar());
+				}
+				return new ResultadoCasoUsoAnaliseGeometrica(resultado, null);
+			});
+	}
+
+	@Test
+	void devolveInventarioDoPainelDeMadeiraNoContratoHttp() throws Exception {
+		when(analiseGeometricaService.analisar(eq(new BigDecimal("4.00")),
+			eq(new BigDecimal("3.00")), eq(new BigDecimal("0.10")),
+			eq("TABUA_E_MATA_JUNTA"), eq(List.of())))
+			.thenReturn(new AnaliseGeometricaService().analisar(new BigDecimal("4.00"),
+				new BigDecimal("3.00"), new BigDecimal("0.10"), "TABUA_E_MATA_JUNTA", List.of()));
+		mockMvc.perform(post("/api/analises-geometricas")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"comprimento":4.00,"altura":3.00,"espessura":0.10,
+					 "codigoMaterial":"TABUA_E_MATA_JUNTA"}
+					"""))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoVedacaoMadeira.areaTabuas").value(12.00))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoVedacaoMadeira.metrosMataJuntas").value(78.00))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoVedacaoMadeira.cargaLinearMedia").isNumber());
+	}
+
 	@Test
 	void deveReceberEDevolverPreDimensionamentoDaViga() throws Exception {
 		EntradaViga entrada = new EntradaViga(new BigDecimal("0.12"), new BigDecimal("25"), null, null, null);
@@ -48,12 +98,9 @@ class AnaliseGeometricaControllerTest {
 		when(analiseGeometricaService.analisar(
 			eq(new BigDecimal("4.00")), eq(new BigDecimal("2.80")), eq(new BigDecimal("0.09")),
 			eq("BLOCO_CERAMICO"), eq(List.of()), eq(entrada)
-		)).thenReturn(new ResultadoAnaliseGeometrica(
-			new BigDecimal("11.2"), new BigDecimal("1.008"), new BigDecimal("11.2"),
-			BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, new BigDecimal("11.2"), "memória",
-			new EstimativaMaterial("BLOCO_CERAMICO", "Bloco cerâmico", BigDecimal.ONE, "un", BigDecimal.ZERO, "memória"),
-			List.of(), viga
-		));
+		)).thenReturn(new AnaliseGeometricaService().analisar(
+			new BigDecimal("4.00"), new BigDecimal("2.80"), new BigDecimal("0.09"),
+			"BLOCO_CERAMICO", List.of(), entrada));
 
 		mockMvc.perform(post("/api/analises-geometricas")
 				.contentType(MediaType.APPLICATION_JSON)
@@ -62,9 +109,9 @@ class AnaliseGeometricaControllerTest {
 					 "viga":{"largura":0.12,"fck":25}}
 					"""))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.resultadoViga.codigoRegraGeometrica").value("VIGA-GEO-001"))
-			.andExpect(jsonPath("$.resultadoViga.alturaAdotada").value(0.40))
-			.andExpect(jsonPath("$.resultadoViga.estadoVerificacaoEstrutural").value("NAO_VERIFICADO"));
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoViga.codigoRegraGeometrica").value("VIGA-GEO-001"))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoViga.alturaAdotada").value(0.40))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoViga.estadoVerificacaoEstrutural").value("NAO_VERIFICADO"));
 	}
 
 	@Test

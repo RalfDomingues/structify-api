@@ -45,7 +45,10 @@ public class CalculadoraElementosVao {
 			+ observacao;
 		String estado = aplicavel ? "NAO_VERIFICADO" : "NAO_SE_APLICA";
 		return new ElementoVao(indice, abertura.tipo(), tipo, inicio, fim, base, topo, fim.subtract(inicio),
-			ALTURA_PECA, espessuraAdotada, traspasse, aplicavel, cabe, estado, memoria, FONTE, LIMITACOES);
+			ALTURA_PECA, espessuraAdotada, traspasse, aplicavel, cabe, estado, memoria, FONTE,
+			LIMITACOES + (tipo == TipoElementoVao.CONTRAVERGA
+				? " A contraverga distribui tensões locais para reduzir fissuração sob a janela; nenhuma transferência vertical quantificada é atribuída a ela neste modelo."
+				: ""), null);
 	}
 
 	private BigDecimal aproximarEspessura(BigDecimal espessura) {
