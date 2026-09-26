@@ -81,7 +81,7 @@ class MatrizCombinacoesEstruturaisHttpTest {
 		mockMvc.perform(requisicao(corpo(true, true, false)))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoViga.parcelasCarga[*].codigo",
-				hasItems("LAJE_PERMANENTE", "LAJE_SOBRECARGA")))
+				hasItems("LAJE_PERMANENTE_ADICIONAL", "LAJE_SOBRECARGA")))
 			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares", hasSize(0)))
 			.andExpect(jsonPath("$.avaliacaoConfiguracao.ressalvas",
 				hasItems("A viga foi calculada como um único trecho preliminar, mas não possui pilares configurados para materializar seus apoios.")));
@@ -93,6 +93,8 @@ class MatrizCombinacoesEstruturaisHttpTest {
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoViga.parcelasCarga[*].codigo",
 				hasItems("PESO_PROPRIO_VIGA", "PAREDE")))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoViga.resistenciaFlexao.estado")
+				.value("CALCULADO_COMPARAVEL"))
 			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares[*].resultadoPilar", hasSize(3)))
 			.andExpect(jsonPath("$.avaliacaoConfiguracao.impedimentos", hasSize(0)));
 	}
@@ -114,7 +116,7 @@ class MatrizCombinacoesEstruturaisHttpTest {
 		mockMvc.perform(requisicao(corpo(true, true, true)))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoViga.parcelasCarga[*].codigo",
-				hasItems("LAJE_PERMANENTE", "LAJE_SOBRECARGA")))
+				hasItems("LAJE_PERMANENTE_ADICIONAL", "LAJE_SOBRECARGA")))
 			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[*].resultadoViga", hasSize(2)))
 			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares[*].resultadoPilar", hasSize(3)))
 			.andExpect(jsonPath("$.avaliacaoConfiguracao.impedimentos", hasSize(0)));

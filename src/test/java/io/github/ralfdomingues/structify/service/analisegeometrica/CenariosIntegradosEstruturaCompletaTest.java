@@ -39,7 +39,7 @@ class CenariosIntegradosEstruturaCompletaTest {
 
 		BigDecimal cargaPermanenteLaje = resultado.distribuicaoEstrutural().paineis().stream()
 			.map(painel -> painel.resultadoViga().parcelasCarga().stream()
-				.filter(parcela -> parcela.codigo().equals("LAJE_PERMANENTE"))
+				.filter(parcela -> parcela.codigo().equals("LAJE_PERMANENTE_ADICIONAL") || parcela.codigo().equals("LAJE_PESO_PROPRIO"))
 				.findFirst().orElseThrow().valor().multiply(painel.comprimento()))
 			.reduce(BigDecimal.ZERO, BigDecimal::add);
 		assertThat(cargaPermanenteLaje).isCloseTo(bd("960"), offset(bd("0.000001")));

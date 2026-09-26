@@ -21,6 +21,7 @@ class CalculadoraEstruturaMadeiraTest {
 
 		assertThat(resultado.baldrames()).hasSize(2);
 		assertThat(resultado.frechais()).hasSize(2);
+		assertThat(resultado.baldrames().getFirst().vao()).isEqualByComparingTo("2.98");
 		assertThat(resultado.frechais()).allSatisfy(frechal ->
 			assertThat(frechal.parcelasCarga()).extracting(CalculadoraVigaMadeira.ParcelaCarga::codigo)
 				.containsExactly("PESO_PROPRIO"));
@@ -29,5 +30,23 @@ class CalculadoraEstruturaMadeiraTest {
 		assertThat(cargasNosPilares).isEqualByComparingTo(
 			inventario.pesoProprioTotal().add(new BigDecimal("5.00")));
 		assertThat(resultado.estadoVerificacaoEstrutural()).isEqualTo("NAO_VERIFICADO");
+	}
+
+	@Test
+	void deveManterParcelasPermanentesEVariaveisDoPisoAteOFrechal() {
+		var parametros = new InventarioEstruturaMadeira.Parametros(new BigDecimal("0.06"),
+			new BigDecimal("0.16"), new BigDecimal("0.12"), new BigDecimal("0.12"),
+			new BigDecimal("5.3955"));
+		var inventario = InventarioEstruturaMadeira.calcular(new BigDecimal("4"),
+			new BigDecimal("3"), 1, parametros);
+		var resultado = new CalculadoraEstruturaMadeira().calcular(inventario,
+			List.of(new BigDecimal("2")), List.of(new BigDecimal("1.20")), List.of(new BigDecimal("0.80")));
+		var frechal = resultado.frechais().getFirst();
+
+		assertThat(frechal.parcelasCarga()).extracting(CalculadoraVigaMadeira.ParcelaCarga::natureza)
+			.containsExactly("PERMANENTE", "VARIAVEL", "PERMANENTE");
+		assertThat(frechal.momentoPermanenteCaracteristico().add(frechal.momentoVariavelCaracteristico()))
+			.isEqualByComparingTo(frechal.momentoFletorMaximo());
+		assertThat(frechal.resistenciaFlexao().estado()).isEqualTo("CALCULADO_COMPARAVEL");
 	}
 }

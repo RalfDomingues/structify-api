@@ -21,6 +21,7 @@ public record ResultadoViga(
 	String estadoVerificacaoEstrutural,
 	String memoriaCalculo,
 	String fonte,
-	String limitacoes
+	String limitacoes,
+	CalculadoraResistenciaFlexaoConcreto.Resultado resistenciaFlexao
 ) {
 }

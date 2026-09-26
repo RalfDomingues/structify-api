@@ -89,7 +89,9 @@ public final class AnaliseCasaAraucaria {
 		var resultadoPiso = piso == null ? null : calculadoraPiso.calcular(parede.comprimento(),
 			piso.profundidade(), piso.espessura(), piso.tipoUso(), piso.sobrecargaPersonalizada(), eixos);
 		var solicitacoes = resultadoPiso == null ? calculadora.calcular(inventario, pesos)
-			: calculadora.calcular(inventario, pesos, resultadoPiso.reacoesNoFrechalPorPainel());
+			: calculadora.calcular(inventario, pesos,
+				resultadoPiso.reacoesPermanentesNoFrechalPorPainel(),
+				resultadoPiso.reacoesVariaveisNoFrechalPorPainel());
 		return new ResultadoCasaAraucaria(List.copyOf(paineis), inventario, solicitacoes, resultadoPiso,
 			volumeVedacao, volumeVedacao.add(inventario.volumeTotal())
 				.add(resultadoPiso == null ? BigDecimal.ZERO : resultadoPiso.volumeTotal()),

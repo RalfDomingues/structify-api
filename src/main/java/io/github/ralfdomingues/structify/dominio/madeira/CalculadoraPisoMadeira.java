@@ -34,7 +34,13 @@ public final class CalculadoraPisoMadeira {
 		BigDecimal cargaPermanentePorArea = espessura.multiply(PESO_ESPECIFICO);
 		List<Barrote> barrotes = new ArrayList<>();
 		List<BigDecimal> reacoesPaineis = new ArrayList<>();
-		for (int indice = 1; indice < eixosPaineis.size(); indice++) reacoesPaineis.add(BigDecimal.ZERO);
+		List<BigDecimal> reacoesPermanentesPaineis = new ArrayList<>();
+		List<BigDecimal> reacoesVariaveisPaineis = new ArrayList<>();
+		for (int indice = 1; indice < eixosPaineis.size(); indice++) {
+			reacoesPaineis.add(BigDecimal.ZERO);
+			reacoesPermanentesPaineis.add(BigDecimal.ZERO);
+			reacoesVariaveisPaineis.add(BigDecimal.ZERO);
+		}
 		for (int indice = 0; indice < quantidade; indice++) {
 			BigDecimal inicioFaixa = faixa.multiply(BigDecimal.valueOf(indice));
 			BigDecimal fimFaixa = indice == quantidade - 1 ? comprimento : faixa.multiply(BigDecimal.valueOf(indice + 1));
@@ -50,6 +56,10 @@ public final class CalculadoraPisoMadeira {
 						"q = sobrecarga de uso × largura tributária"))));
 			int painel = localizarPainel(posicao, eixosPaineis);
 			reacoesPaineis.set(painel, reacoesPaineis.get(painel).add(calculo.reacaoApoioA()));
+			reacoesPermanentesPaineis.set(painel, reacoesPermanentesPaineis.get(painel)
+				.add(calculo.reacaoPermanenteCaracteristica()));
+			reacoesVariaveisPaineis.set(painel, reacoesVariaveisPaineis.get(painel)
+				.add(calculo.reacaoVariavelCaracteristica()));
 			barrotes.add(new Barrote(indice + 1, posicao, larguraTributaria, painel + 1,
 				profundidade.multiply(LARGURA_BARROTE).multiply(ALTURA_BARROTE), calculo,
 				calculo.reacaoApoioB()));
@@ -61,6 +71,7 @@ public final class CalculadoraPisoMadeira {
 		return new Resultado(area, espessura, profundidade, volumeAssoalho, volumeBarrotes,
 			volumeAssoalho.add(volumeBarrotes), cargaPermanentePorArea, sobrecarga,
 			List.copyOf(barrotes), List.copyOf(reacoesPaineis), "NAO_VERIFICADO",
+			List.copyOf(reacoesPermanentesPaineis), List.copyOf(reacoesVariaveisPaineis),
 			"Tábuas apoiadas em barrotes a até 0,50 m (hipótese). Cada barrote biapoiado recebe "
 				+ "sua faixa tributária e entrega metade da carga ao frechal desta parede; a outra metade "
 				+ "segue ao apoio externo explicitado na cena.",
@@ -84,5 +95,7 @@ public final class CalculadoraPisoMadeira {
 		BigDecimal volumeAssoalho, BigDecimal volumeBarrotes, BigDecimal volumeTotal,
 		BigDecimal pesoAssoalhoPorArea, BigDecimal sobrecargaUsoPorArea,
 		List<Barrote> barrotes, List<BigDecimal> reacoesNoFrechalPorPainel,
-		String estadoVerificacaoEstrutural, String memoriaCalculo, String fonte, String limitacoes) { }
+		String estadoVerificacaoEstrutural, List<BigDecimal> reacoesPermanentesNoFrechalPorPainel,
+		List<BigDecimal> reacoesVariaveisNoFrechalPorPainel,
+		String memoriaCalculo, String fonte, String limitacoes) { }
 }

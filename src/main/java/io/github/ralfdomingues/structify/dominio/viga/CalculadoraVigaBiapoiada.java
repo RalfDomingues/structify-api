@@ -53,12 +53,16 @@ public class CalculadoraVigaBiapoiada {
 				avisoCargaLaje = "A carga permanente conhecida é menor que o peso próprio calculado pela espessura. Revise o valor informado.";
 			}
 			BigDecimal fatorConversaoLinear = entrada.areaInfluenciaLaje().divide(vao, 8, RoundingMode.HALF_UP);
-			BigDecimal cargaPermanenteLinear = cargaPermanente.multiply(fatorConversaoLinear);
+			BigDecimal pesoProprioLaje = pesoCalculado == null ? BigDecimal.ZERO : pesoCalculado.min(cargaPermanente);
+			BigDecimal permanenteAdicionalLaje = cargaPermanente.subtract(pesoProprioLaje);
+			BigDecimal pesoProprioLajeLinear = pesoProprioLaje.multiply(fatorConversaoLinear);
+			BigDecimal permanenteAdicionalLajeLinear = permanenteAdicionalLaje.multiply(fatorConversaoLinear);
 			BigDecimal sobrecargaLinear = sobrecargaUso.multiply(fatorConversaoLinear);
-			cargaLajeLinear = cargaPermanenteLinear.add(sobrecargaLinear);
-			parcelas.add(new ParcelaCargaViga("LAJE_PERMANENTE", "Carga permanente da laje", cargaPermanenteLinear,
-				"kN/m", "PERMANENTE", "q_G,laje = carga permanente x área ligada à viga / vão; permanente = "
-					+ cargaPermanente + " kN/m²" + (pesoCalculado == null ? "" : "; peso próprio calculado pela espessura = " + pesoCalculado + " kN/m²")));
+			cargaLajeLinear = pesoProprioLajeLinear.add(permanenteAdicionalLajeLinear).add(sobrecargaLinear);
+			if (pesoProprioLaje.signum() > 0) parcelas.add(new ParcelaCargaViga("LAJE_PESO_PROPRIO", "Peso próprio da laje", pesoProprioLajeLinear,
+				"kN/m", "PERMANENTE", "q_G,laje,pp = espessura x 25 kN/m³ x área ligada à viga / vão"));
+			if (permanenteAdicionalLaje.signum() > 0) parcelas.add(new ParcelaCargaViga("LAJE_PERMANENTE_ADICIONAL", "Carga permanente adicional da laje", permanenteAdicionalLajeLinear,
+				"kN/m", "PERMANENTE", "Carga permanente total informada menos o peso próprio calculado, quando disponível; multiplicada pela área ligada à viga / vão."));
 			if (sobrecargaUso.compareTo(BigDecimal.ZERO) > 0) {
 				parcelas.add(new ParcelaCargaViga("LAJE_SOBRECARGA", "Sobrecarga de uso da laje", sobrecargaLinear,
 					"kN/m", "VARIAVEL", "q_Q,laje = sobrecarga de uso x área ligada à viga / vão; sobrecarga = "
@@ -76,6 +80,21 @@ public class CalculadoraVigaBiapoiada {
 		BigDecimal cargaTotal = pesoProprio.add(acaoLinearParede).add(cargaLajeLinear).add(cargaAdicional);
 		BigDecimal momento = cargaTotal.multiply(vao.pow(2)).divide(new BigDecimal("8"), 8, RoundingMode.HALF_UP);
 		BigDecimal cortante = cargaTotal.multiply(vao).divide(new BigDecimal("2"), 8, RoundingMode.HALF_UP);
+		BigDecimal momentoPermanenteEstrutural = pesoProprio.multiply(vao.pow(2))
+			.divide(new BigDecimal("8"), 8, RoundingMode.HALF_UP).add(parcelas.stream()
+			.filter(p -> p.codigo().equals("LAJE_PESO_PROPRIO"))
+			.map(p -> p.valor().multiply(vao.pow(2)).divide(new BigDecimal("8"), 8, RoundingMode.HALF_UP))
+			.reduce(BigDecimal.ZERO, BigDecimal::add));
+		BigDecimal momentoPermanenteOutros = parcelas.stream()
+			.filter(p -> p.natureza().equals("PERMANENTE") && !p.codigo().equals("PESO_PROPRIO_VIGA") && !p.codigo().equals("LAJE_PESO_PROPRIO"))
+			.map(p -> p.valor().multiply(vao.pow(2)).divide(new BigDecimal("8"), 8, RoundingMode.HALF_UP))
+			.reduce(BigDecimal.ZERO, BigDecimal::add);
+		BigDecimal momentoVariavel = parcelas.stream().filter(p -> p.natureza().equals("VARIAVEL"))
+			.map(p -> p.valor().multiply(vao.pow(2)).divide(new BigDecimal("8"), 8, RoundingMode.HALF_UP))
+			.reduce(BigDecimal.ZERO, BigDecimal::add);
+		CalculadoraResistenciaFlexaoConcreto.Resultado resistencia = new CalculadoraResistenciaFlexaoConcreto()
+			.calcular(entrada.largura(), alturaAdotada, entrada.fck(), momentoPermanenteEstrutural,
+				momentoPermanenteOutros, momentoVariavel);
 
 		return new ResultadoViga(
 			"VIGA-GEO-001", "VIGA-CARGA-001", vao, entrada.largura(),
@@ -85,7 +104,8 @@ public class CalculadoraVigaBiapoiada {
 				+ "q_total,k = soma das parcelas; M_k = q_total,k x L² / 8; V_k = R_A,k = R_B,k = q_total,k x L / 2",
 			"Melo (2013), p. 28-38; ABNT NBR 6118:2023, 13.2.2; ABNT NBR 6120:2019, 5.2, 5.3 e Tabela 1",
 			"Estimativa preliminar para um único tramo biapoiado com cargas uniformemente distribuídas. "
-				+ "Os esforços são característicos; não há combinação ELU/ELS nem verificação resistente."
+				+ "A armadura inferior é uma proposta interna para comparação de seção; não representa armadura executada nem verifica a peça/conjunto.",
+			resistencia
 		);
 	}
 
