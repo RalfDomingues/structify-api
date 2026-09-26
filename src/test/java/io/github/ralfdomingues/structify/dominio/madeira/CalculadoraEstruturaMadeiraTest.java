@@ -1,0 +1,33 @@
+package io.github.ralfdomingues.structify.dominio.madeira;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.math.BigDecimal;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class CalculadoraEstruturaMadeiraTest {
+	@Test
+	void deveConservarPesoDaVedacaoEVigasAteOsPilaresSemDuplicarParedeNoFrechal() {
+		var parametros = new InventarioEstruturaMadeira.Parametros(new BigDecimal("0.06"),
+			new BigDecimal("0.16"), new BigDecimal("0.12"), new BigDecimal("0.12"),
+			new BigDecimal("5.3955"));
+		var inventario = InventarioEstruturaMadeira.calcular(
+			List.of(BigDecimal.ZERO, new BigDecimal("3.00"), new BigDecimal("8.00")),
+			new BigDecimal("3.00"), parametros);
+		var pesosVedacao = List.of(new BigDecimal("2.00"), new BigDecimal("3.00"));
+
+		var resultado = new CalculadoraEstruturaMadeira().calcular(inventario, pesosVedacao);
+
+		assertThat(resultado.baldrames()).hasSize(2);
+		assertThat(resultado.frechais()).hasSize(2);
+		assertThat(resultado.frechais()).allSatisfy(frechal ->
+			assertThat(frechal.parcelasCarga()).extracting(CalculadoraVigaMadeira.ParcelaCarga::codigo)
+				.containsExactly("PESO_PROPRIO"));
+		BigDecimal cargasNosPilares = resultado.cargasAxiaisPilares().stream()
+			.reduce(BigDecimal.ZERO, BigDecimal::add);
+		assertThat(cargasNosPilares).isEqualByComparingTo(
+			inventario.pesoProprioTotal().add(new BigDecimal("5.00")));
+		assertThat(resultado.estadoVerificacaoEstrutural()).isEqualTo("NAO_VERIFICADO");
+	}
+}

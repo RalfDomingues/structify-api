@@ -7,9 +7,11 @@ import io.github.ralfdomingues.structify.dominio.regratecnica.ResultadoRegraTecn
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.Abertura;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.TipoAbertura;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.ElementoVao;
+import io.github.ralfdomingues.structify.dominio.analisegeometrica.TipoElementoVao;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 public class AvaliadorConfiguracao {
 	private static final BigDecimal AFASTAMENTO_ELEMENTO_ATE_PILAR = new BigDecimal("0.05");
@@ -29,6 +31,8 @@ public class AvaliadorConfiguracao {
 		List<String> impedimentos = new ArrayList<>();
 		List<String> ressalvas = new ArrayList<>();
 		List<String> atendidos = new ArrayList<>();
+		boolean vedacaoMadeira = distribuicao.paineis().stream()
+			.anyMatch(painel -> painel.resultadoVedacaoMadeira() != null);
 
 		atendidos.add("Geometria da parede e das aberturas calculada sem conflitos.");
 		if (!pilarSolicitado && !vigaSolicitada)
@@ -60,7 +64,7 @@ public class AvaliadorConfiguracao {
 		}
 
 		for (ElementoVao elemento : elementosVao) {
-			String identificacao = (elemento.tipoElemento() == io.github.ralfdomingues.structify.dominio.analisegeometrica.TipoElementoVao.VERGA
+			String identificacao = (elemento.tipoElemento() == TipoElementoVao.VERGA
 				? "Verga" : "Contraverga") + " da abertura " + elemento.indiceAbertura();
 			if (!elemento.aplicavel()) {
 				ressalvas.add(identificacao + " está fora da faixa controlada de vão até 1,50 m e exige definição específica.");
@@ -121,6 +125,10 @@ public class AvaliadorConfiguracao {
 		if (!estimativa.aplicavel()) impedimentos.add("A estimativa de materiais não é aplicável à configuração informada.");
 		else if (estimativa.aviso() != null && !estimativa.aviso().isBlank()) ressalvas.add(estimativa.aviso());
 		else atendidos.add("Estimativa de materiais aplicável.");
+		if (vedacaoMadeira) {
+			atendidos.add("Tábuas, mata-juntas e peso próprio da vedação de madeira calculados por painel.");
+			ressalvas.add("A seção de 6 × 1,2 cm das mata-juntas é provisória para a Casa de Araucária; confirme a peça antes de usar o quantitativo para compra.");
+		}
 
 		if (!vigaSolicitada) ressalvas.add("A análise não inclui vigas e pilares pré-dimensionados.");
 		else if (distribuicao.paineis().stream().anyMatch(painel -> painel.resultadoViga() == null))
@@ -141,7 +149,7 @@ public class AvaliadorConfiguracao {
 		}
 
 		var avisosViga = distribuicao.paineis().stream().map(painel -> painel.resultadoViga())
-			.filter(java.util.Objects::nonNull).map(viga -> viga.avisoCargaLaje()).filter(java.util.Objects::nonNull).distinct().toList();
+			.filter(Objects::nonNull).map(viga -> viga.avisoCargaLaje()).filter(Objects::nonNull).distinct().toList();
 		ressalvas.addAll(avisosViga);
 
 		EstadoAvaliacao estado = !impedimentos.isEmpty() ? EstadoAvaliacao.CONFIGURACAO_INADEQUADA

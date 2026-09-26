@@ -28,7 +28,8 @@ public record AnaliseGeometricaRequest(
 	VigaRequest viga,
 
 	@jakarta.validation.Valid
-	PilarRequest pilar
+	PilarRequest pilar,
+	@jakarta.validation.Valid EstruturaMadeiraRequest estruturaMadeira
 ) {
 
 	public List<AberturaRequest> aberturasNormalizadas() {

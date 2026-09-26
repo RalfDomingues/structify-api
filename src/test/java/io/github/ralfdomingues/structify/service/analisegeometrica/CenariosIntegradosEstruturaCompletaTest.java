@@ -1,6 +1,7 @@
 package io.github.ralfdomingues.structify.service.analisegeometrica;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.data.Offset.offset;
 
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.Abertura;
@@ -16,6 +17,47 @@ import org.junit.jupiter.api.Test;
 class CenariosIntegradosEstruturaCompletaTest {
 
 	private final AnaliseGeometricaService service = new AnaliseGeometricaService();
+
+	@Test
+	void deveAdotarDimensaoPadraoDoPilarEmTodaAGeometria() {
+		var resultado = service.analisar(bd("8"), bd("3"), bd("0.09"), "BLOCO_CERAMICO", List.of(),
+			new EntradaViga(bd("0.12"), bd("25"), null, null, null),
+			new EntradaPilar(bd("3"), null, null));
+
+		assertThat(resultado.distribuicaoEstrutural().pilares()).hasSize(3).allSatisfy(pilar -> {
+			assertThat(pilar.dimensaoLongitudinal()).isEqualByComparingTo("0.19");
+			assertThat(pilar.fimHorizontal().subtract(pilar.inicioHorizontal())).isEqualByComparingTo("0.19");
+			assertThat(pilar.resultadoPilar().menorDimensao()).isEqualByComparingTo("0.19");
+		});
+	}
+
+	@Test
+	void deveConservarAreaDaLajeEParcelaPermanenteEmPaineisComDivisaoNaoExata() {
+		var resultado = service.analisar(bd("80"), bd("3"), bd("0.09"), "BLOCO_CERAMICO", List.of(),
+			new EntradaViga(bd("0.12"), bd("25"), bd("4"), bd("240"), null, null, null, null, null),
+			new EntradaPilar(bd("3"), null, bd("0.19")));
+
+		BigDecimal cargaPermanenteLaje = resultado.distribuicaoEstrutural().paineis().stream()
+			.map(painel -> painel.resultadoViga().parcelasCarga().stream()
+				.filter(parcela -> parcela.codigo().equals("LAJE_PERMANENTE"))
+				.findFirst().orElseThrow().valor().multiply(painel.comprimento()))
+			.reduce(BigDecimal.ZERO, BigDecimal::add);
+		assertThat(cargaPermanenteLaje).isCloseTo(bd("960"), offset(bd("0.000001")));
+	}
+
+	@Test
+	void naoDeveSomarReacoesLocaisDasVergasNovamenteNaVigaGlobal() {
+		EntradaViga viga = new EntradaViga(bd("0.12"), bd("25"), null, null, null);
+		var semAbertura = service.analisar(bd("6"), bd("3"), bd("0.09"), "BLOCO_CERAMICO",
+			List.of(), viga);
+		var comAbertura = service.analisar(bd("6"), bd("3"), bd("0.09"), "BLOCO_CERAMICO",
+			List.of(janela("1.20", "1.00", "3", "0.90")), viga);
+
+		assertThat(comAbertura.elementosVao().getFirst().solicitacao().cargaCaracteristicaTotal()).isPositive();
+		assertThat(comAbertura.distribuicaoEstrutural().paineis().getFirst().resultadoViga().cargaCaracteristicaTotal())
+			.isEqualByComparingTo(semAbertura.distribuicaoEstrutural().paineis().getFirst()
+				.resultadoViga().cargaCaracteristicaTotal());
+	}
 
 	@Test
 	void deveManterInvariantesNaParedeDeOitentaMetrosComEstruturaCompletaEAberturas() {
@@ -68,16 +110,14 @@ class CenariosIntegradosEstruturaCompletaTest {
 	}
 
 	@Test
-	void naoDeveGerarElementosDeAlvenariaParaParedeDeMadeira() {
-		ResultadoAnaliseGeometrica resultado = service.analisar(
+	void deveRecusarEstruturaDeConcretoParaParedeDeMadeira() {
+		assertThatThrownBy(() -> service.analisar(
 			bd("12.00"), bd("3.00"), bd("0.10"), "TABUA_E_MATA_JUNTA",
 			List.of(janela("1.20", "1.00", "2.00", "0.90")),
 			new EntradaViga(bd("0.12"), bd("25"), null, null, null),
-			new EntradaPilar(bd("3.00"), "EXTREMIDADE", bd("0.19")));
-
-		assertThat(resultado.elementosVao()).isEmpty();
-		assertThat(resultado.avaliacaoConfiguracao().impedimentos())
-			.noneMatch(motivo -> motivo.contains("Verga") || motivo.contains("Contraverga"));
+			new EntradaPilar(bd("3.00"), "EXTREMIDADE", bd("0.19"))))
+			.isInstanceOf(io.github.ralfdomingues.structify.dominio.analisegeometrica.AnaliseGeometricaInvalidaException.class)
+			.hasMessageContaining("não pode ser combinada com estrutura de concreto");
 	}
 
 	@Test

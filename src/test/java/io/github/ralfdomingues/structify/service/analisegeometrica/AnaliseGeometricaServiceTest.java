@@ -143,22 +143,32 @@ class AnaliseGeometricaServiceTest {
 		);
 
 		assertThat(resultado.areaLiquida()).isEqualByComparingTo("10.0000");
-		assertThat(resultado.estimativaMaterial().quantidade()).isEqualByComparingTo("10.0000");
-		assertThat(resultado.estimativaMaterial().componentes()).hasSize(6);
+		assertThat(resultado.estimativaMaterial().quantidade()).isEqualByComparingTo("12");
+		assertThat(resultado.estimativaMaterial().unidade()).isEqualTo("un");
+		assertThat(resultado.estimativaMaterial().componentes()).hasSize(2);
 		assertThat(resultado.estimativaMaterial().componentes()).anySatisfy(componente -> {
-			assertThat(componente.componente()).isEqualTo("Mata-juntas de 6 cm");
-			assertThat(componente.quantidade()).isEqualByComparingTo("31");
-			assertThat(componente.memoriaCalculo()).contains("92.00 m lineares / 3.00 m por peça");
-		});
-		assertThat(resultado.estimativaMaterial().componentes()).anySatisfy(componente -> {
-			assertThat(componente.componente()).isEqualTo("Caibros para enquadramento dos vãos");
-			assertThat(componente.quantidade()).isEqualByComparingTo("2");
+			assertThat(componente.componente()).isEqualTo("Mata-juntas nas duas faces");
+			assertThat(componente.quantidade()).isEqualByComparingTo("26");
+			assertThat(componente.memoriaCalculo()).contains("66.00 m instalados");
 		});
 		assertThat(resultado.resultadosRegrasTecnicas()).singleElement().satisfies(regra -> {
 			assertThat(regra.codigoRegra()).isEqualTo("CARGA_LINEAR_MADEIRA_001");
 			assertThat(regra.aplicavel()).isTrue();
-			assertThat(regra.valor()).isEqualByComparingTo("1.15");
+			assertThat(regra.valor().setScale(2, java.math.RoundingMode.HALF_UP))
+				.isEqualByComparingTo("0.40");
 		});
+	}
+
+	@Test
+	void deveRecusarVedacaoDeMadeiraComVigaEPilarDeConcreto() {
+		Abertura janela = new Abertura(TipoAbertura.JANELA, new BigDecimal("1.20"),
+			new BigDecimal("1.00"), 1, new BigDecimal("5.00"), new BigDecimal("1.00"));
+		assertThatThrownBy(() -> analiseGeometricaService.analisar(new BigDecimal("8.00"),
+			new BigDecimal("3.00"), new BigDecimal("0.10"), "TABUA_E_MATA_JUNTA", List.of(janela),
+			new EntradaViga(new BigDecimal("0.12"), new BigDecimal("25"), null, null, null),
+			new EntradaPilar(new BigDecimal("3.00"), "EXTREMIDADE", new BigDecimal("0.19"))))
+			.isInstanceOf(AnaliseGeometricaInvalidaException.class)
+			.hasMessageContaining("não pode ser combinada com estrutura de concreto");
 	}
 
 	@Test
@@ -182,7 +192,8 @@ class AnaliseGeometricaServiceTest {
 		);
 
 		assertThat(resultado.distribuicaoEstrutural().quantidadePaineis()).isEqualTo(1);
-		assertThat(resultado.resultadoViga().vao()).isEqualByComparingTo("6.00");
+		assertThat(resultado.distribuicaoEstrutural().paineis().getFirst().resultadoViga().vao())
+			.isEqualByComparingTo("6.00");
 	}
 
 	@Test
