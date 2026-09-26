@@ -7,9 +7,9 @@ import io.github.ralfdomingues.structify.dominio.distribuicaoestrutural.PainelPa
 import io.github.ralfdomingues.structify.dominio.distribuicaoestrutural.PilarDistribuido;
 import io.github.ralfdomingues.structify.dominio.distribuicaoestrutural.RegraDistribuicaoPaineis;
 import io.github.ralfdomingues.structify.dominio.distribuicaoestrutural.ResultadoDistribuicaoEstrutural;
-import io.github.ralfdomingues.structify.dominio.estimativa.ComposicaoMadeiraTradicional;
-import io.github.ralfdomingues.structify.dominio.estimativa.InventarioVedacaoMadeira;
-import io.github.ralfdomingues.structify.dominio.estimativa.ResultadoVedacaoMadeiraPainel;
+import io.github.ralfdomingues.structify.dominio.estimativa.madeira.ComposicaoMadeiraTradicional;
+import io.github.ralfdomingues.structify.dominio.estimativa.madeira.InventarioVedacaoMadeira;
+import io.github.ralfdomingues.structify.dominio.estimativa.madeira.ResultadoVedacaoMadeiraPainel;
 import io.github.ralfdomingues.structify.dominio.material.Material;
 import io.github.ralfdomingues.structify.dominio.pilar.CalculadoraPilarConcreto;
 import io.github.ralfdomingues.structify.dominio.pilar.EntradaPilar;

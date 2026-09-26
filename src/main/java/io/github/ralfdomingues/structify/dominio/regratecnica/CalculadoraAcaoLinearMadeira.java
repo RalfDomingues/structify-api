@@ -2,8 +2,8 @@ package io.github.ralfdomingues.structify.dominio.regratecnica;
 
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.Abertura;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.Parede;
-import io.github.ralfdomingues.structify.dominio.estimativa.ComposicaoMadeiraTradicional;
-import io.github.ralfdomingues.structify.dominio.estimativa.InventarioVedacaoMadeira;
+import io.github.ralfdomingues.structify.dominio.estimativa.madeira.ComposicaoMadeiraTradicional;
+import io.github.ralfdomingues.structify.dominio.estimativa.madeira.InventarioVedacaoMadeira;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;

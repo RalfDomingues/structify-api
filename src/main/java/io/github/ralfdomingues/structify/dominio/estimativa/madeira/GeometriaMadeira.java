@@ -1,4 +1,6 @@
-package io.github.ralfdomingues.structify.dominio.estimativa;
+package io.github.ralfdomingues.structify.dominio.estimativa.madeira;
+
+import io.github.ralfdomingues.structify.dominio.estimativa.*;
 
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.Abertura;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.AnaliseGeometricaInvalidaException;

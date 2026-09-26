@@ -1,10 +1,12 @@
-package io.github.ralfdomingues.structify.dominio.estimativa;
+package io.github.ralfdomingues.structify.dominio.estimativa.madeira;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.Abertura;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.Parede;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.TipoAbertura;
+import io.github.ralfdomingues.structify.dominio.estimativa.EstimativaComponente;
+import io.github.ralfdomingues.structify.dominio.estimativa.EstimativaMaterial;
 import io.github.ralfdomingues.structify.dominio.material.Material;
 import java.math.BigDecimal;
 import java.util.List;

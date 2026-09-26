@@ -8,6 +8,7 @@ import java.util.List;
 import io.github.ralfdomingues.structify.dominio.distribuicaoestrutural.ResultadoDistribuicaoEstrutural;
 import io.github.ralfdomingues.structify.dominio.avaliacao.AvaliacaoConfiguracao;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.ElementoVao;
+import io.github.ralfdomingues.structify.dominio.madeira.ResultadoCasaAraucaria;
 
 public record AnaliseGeometricaResponse(
 	BigDecimal area,
@@ -24,6 +25,6 @@ public record AnaliseGeometricaResponse(
 	AvaliacaoConfiguracao avaliacaoConfiguracao,
 	List<ElementoVao> elementosVao,
 	ConsolidacaoMateriais consolidacaoMateriais,
-	io.github.ralfdomingues.structify.dominio.madeira.ResultadoCasaAraucaria casaAraucaria
+	ResultadoCasaAraucaria casaAraucaria
 ) {
 }

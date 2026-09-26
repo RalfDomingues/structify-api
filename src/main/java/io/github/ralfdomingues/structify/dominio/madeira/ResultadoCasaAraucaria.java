@@ -1,6 +1,6 @@
 package io.github.ralfdomingues.structify.dominio.madeira;
 
-import io.github.ralfdomingues.structify.dominio.estimativa.ResultadoVedacaoMadeiraPainel;
+import io.github.ralfdomingues.structify.dominio.estimativa.madeira.ResultadoVedacaoMadeiraPainel;
 import java.math.BigDecimal;
 import java.util.List;
 

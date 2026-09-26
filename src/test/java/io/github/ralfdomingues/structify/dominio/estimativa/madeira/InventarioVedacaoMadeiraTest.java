@@ -1,4 +1,4 @@
-package io.github.ralfdomingues.structify.dominio.estimativa;
+package io.github.ralfdomingues.structify.dominio.estimativa.madeira;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

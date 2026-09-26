@@ -2,6 +2,9 @@ package io.github.ralfdomingues.structify.dominio.estimativa;
 
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.Parede;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.Abertura;
+import io.github.ralfdomingues.structify.dominio.estimativa.alvenaria.ComposicaoAlvenariaSinapi;
+import io.github.ralfdomingues.structify.dominio.estimativa.madeira.ComposicaoMadeiraTradicional;
+import io.github.ralfdomingues.structify.dominio.estimativa.madeira.InventarioVedacaoMadeira;
 import io.github.ralfdomingues.structify.dominio.material.Material;
 import io.github.ralfdomingues.structify.dominio.material.SistemaConstrutivo;
 import java.math.BigDecimal;

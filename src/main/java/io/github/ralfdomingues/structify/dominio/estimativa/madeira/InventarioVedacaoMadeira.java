@@ -1,8 +1,11 @@
-package io.github.ralfdomingues.structify.dominio.estimativa;
+package io.github.ralfdomingues.structify.dominio.estimativa.madeira;
+
+import io.github.ralfdomingues.structify.dominio.estimativa.*;
 
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.Abertura;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.Parede;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 
 /** Inventario fisico do fechamento, independente da estrutura e de equivalencias comerciais. */
@@ -68,7 +71,7 @@ public final class InventarioVedacaoMadeira {
 		BigDecimal volumeTabuas, BigDecimal volumeMataJuntas, BigDecimal volumeTotal,
 		List<GeometriaMadeira.TrechoMataJunta> trechosMataJuntas) {
 		public int quantidadeTabuas(BigDecimal altura, BigDecimal moduloTabua) {
-			return areaTabuas.divide(altura.multiply(moduloTabua), 0, java.math.RoundingMode.CEILING).intValueExact();
+			return areaTabuas.divide(altura.multiply(moduloTabua), 0, RoundingMode.CEILING).intValueExact();
 		}
 		public int quantidadeMataJuntas() { return trechosMataJuntas.size(); }
 	}

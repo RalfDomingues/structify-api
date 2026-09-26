@@ -7,9 +7,11 @@ import io.github.ralfdomingues.structify.dominio.regratecnica.ResultadoRegraTecn
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.Abertura;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.TipoAbertura;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.ElementoVao;
+import io.github.ralfdomingues.structify.dominio.analisegeometrica.TipoElementoVao;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 public class AvaliadorConfiguracao {
 	private static final BigDecimal AFASTAMENTO_ELEMENTO_ATE_PILAR = new BigDecimal("0.05");
@@ -62,7 +64,7 @@ public class AvaliadorConfiguracao {
 		}
 
 		for (ElementoVao elemento : elementosVao) {
-			String identificacao = (elemento.tipoElemento() == io.github.ralfdomingues.structify.dominio.analisegeometrica.TipoElementoVao.VERGA
+			String identificacao = (elemento.tipoElemento() == TipoElementoVao.VERGA
 				? "Verga" : "Contraverga") + " da abertura " + elemento.indiceAbertura();
 			if (!elemento.aplicavel()) {
 				ressalvas.add(identificacao + " está fora da faixa controlada de vão até 1,50 m e exige definição específica.");
@@ -147,7 +149,7 @@ public class AvaliadorConfiguracao {
 		}
 
 		var avisosViga = distribuicao.paineis().stream().map(painel -> painel.resultadoViga())
-			.filter(java.util.Objects::nonNull).map(viga -> viga.avisoCargaLaje()).filter(java.util.Objects::nonNull).distinct().toList();
+			.filter(Objects::nonNull).map(viga -> viga.avisoCargaLaje()).filter(Objects::nonNull).distinct().toList();
 		ressalvas.addAll(avisosViga);
 
 		EstadoAvaliacao estado = !impedimentos.isEmpty() ? EstadoAvaliacao.CONFIGURACAO_INADEQUADA

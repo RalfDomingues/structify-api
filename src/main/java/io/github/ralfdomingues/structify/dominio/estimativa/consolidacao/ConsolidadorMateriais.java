@@ -1,4 +1,6 @@
-package io.github.ralfdomingues.structify.dominio.estimativa;
+package io.github.ralfdomingues.structify.dominio.estimativa.consolidacao;
+
+import io.github.ralfdomingues.structify.dominio.estimativa.*;
 
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.ElementoVao;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.TipoElementoVao;

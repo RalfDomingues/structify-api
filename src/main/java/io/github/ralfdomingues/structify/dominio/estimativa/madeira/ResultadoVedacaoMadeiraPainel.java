@@ -1,4 +1,6 @@
-package io.github.ralfdomingues.structify.dominio.estimativa;
+package io.github.ralfdomingues.structify.dominio.estimativa.madeira;
+
+import io.github.ralfdomingues.structify.dominio.estimativa.*;
 
 import java.math.BigDecimal;
 

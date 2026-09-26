@@ -2,6 +2,7 @@ package io.github.ralfdomingues.structify.dominio.viga;
 
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.AnaliseGeometricaInvalidaException;
 import java.math.BigDecimal;
+import java.util.Map;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,7 +17,7 @@ public class CalculadoraVigaBiapoiada {
 	private static final BigDecimal DEZ = new BigDecimal("10");
 	private static final BigDecimal MODULO_ALTURA = new BigDecimal("0.05");
 	private static final BigDecimal PESO_ESPECIFICO_CONCRETO_ARMADO = new BigDecimal("25");
-	private static final java.util.Map<String, BigDecimal> SOBRECARGAS = java.util.Map.of(
+	private static final Map<String, BigDecimal> SOBRECARGAS = Map.of(
 		"RESIDENCIAL_GERAL", new BigDecimal("1.5"), "SERVICO_LAVANDERIA", new BigDecimal("2.0"),
 		"VARANDA", new BigDecimal("2.5"), "COBERTURA_MANUTENCAO", new BigDecimal("1.0"));
 
