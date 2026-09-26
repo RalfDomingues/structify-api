@@ -8,28 +8,25 @@ import io.github.ralfdomingues.structify.dominio.analisegeometrica.ResultadoAnal
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.ValidadorReservaVerticalLaje;
 import io.github.ralfdomingues.structify.dominio.avaliacao.AvaliacaoConfiguracao;
 import io.github.ralfdomingues.structify.dominio.avaliacao.AvaliadorConfiguracao;
-import io.github.ralfdomingues.structify.dominio.estimativa.CalculadoraEstimativaMaterial;
+import io.github.ralfdomingues.structify.dominio.avaliacao.AvaliadorCasaAraucaria;
+import io.github.ralfdomingues.structify.dominio.estimativa.madeira.CalculadoraEstimativaMadeira;
 import io.github.ralfdomingues.structify.dominio.estimativa.consolidacao.ConsolidadorMateriais;
 import io.github.ralfdomingues.structify.dominio.estimativa.EstimativaMaterial;
 import io.github.ralfdomingues.structify.dominio.estimativa.madeira.GeometriaMadeira;
-import io.github.ralfdomingues.structify.dominio.estimativa.madeira.InventarioVedacaoMadeira;
-import io.github.ralfdomingues.structify.dominio.estimativa.madeira.ResultadoVedacaoMadeiraPainel;
 import io.github.ralfdomingues.structify.dominio.distribuicaoestrutural.PainelParede;
 import io.github.ralfdomingues.structify.dominio.distribuicaoestrutural.ResultadoDistribuicaoEstrutural;
 import io.github.ralfdomingues.structify.dominio.madeira.AnaliseCasaAraucaria;
-import io.github.ralfdomingues.structify.dominio.madeira.InventarioEstruturaMadeira;
 import io.github.ralfdomingues.structify.dominio.madeira.ResultadoCasaAraucaria;
 import io.github.ralfdomingues.structify.dominio.material.Material;
 import io.github.ralfdomingues.structify.dominio.material.MaterialNaoEncontradoException;
 import io.github.ralfdomingues.structify.dominio.material.SistemaConstrutivo;
 import io.github.ralfdomingues.structify.dominio.pilar.EntradaPilar;
 import io.github.ralfdomingues.structify.dominio.regratecnica.RegraCargaLinearParede;
+import io.github.ralfdomingues.structify.dominio.regratecnica.RegraAcaoLinearVedacaoCasaAraucaria;
 import io.github.ralfdomingues.structify.dominio.regratecnica.ResultadoRegraTecnica;
 import io.github.ralfdomingues.structify.dominio.viga.EntradaViga;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.CalculadoraSolicitacoesVao;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import org.springframework.stereotype.Service;
@@ -38,10 +35,12 @@ import org.springframework.stereotype.Service;
 public class AnaliseGeometricaService {
 	private static final BigDecimal DIMENSAO_PADRAO_PILAR = new BigDecimal("0.19");
 
-	private final CalculadoraEstimativaMaterial calculadoraEstimativaMaterial = new CalculadoraEstimativaMaterial();
+	private final CalculadoraEstimativaMadeira calculadoraEstimativaMadeira = new CalculadoraEstimativaMadeira();
 	private final AnalisadorAlvenaria analisadorAlvenaria = new AnalisadorAlvenaria();
 	private final AnalisadorCasaAraucaria analisadorCasaAraucaria = new AnalisadorCasaAraucaria();
 	private final ReconciliadorMateriaisMadeira reconciliadorMateriaisMadeira = new ReconciliadorMateriaisMadeira();
+	private final RegraAcaoLinearVedacaoCasaAraucaria regraAcaoLinearMadeira = new RegraAcaoLinearVedacaoCasaAraucaria();
+	private final AvaliadorCasaAraucaria avaliadorCasaAraucaria = new AvaliadorCasaAraucaria();
 	private final RegraCargaLinearParede regraCargaLinearParede = new RegraCargaLinearParede();
 	private final AvaliadorConfiguracao avaliadorConfiguracao = new AvaliadorConfiguracao();
 	private final CalculadoraSolicitacoesVao calculadoraSolicitacoesVao = new CalculadoraSolicitacoesVao();
@@ -54,6 +53,23 @@ public class AnaliseGeometricaService {
 
 
 
+	/** Executa uma análise completa sem depender dos modelos da camada HTTP. */
+	public ResultadoCasoUsoAnaliseGeometrica executar(ComandoAnaliseGeometrica comando) {
+		Objects.requireNonNull(comando, "comando");
+		ResultadoAnaliseGeometrica resultado = analisar(comando.comprimento(), comando.altura(),
+			comando.espessura(), comando.codigoMaterial(), comando.aberturas(), comando.viga(), comando.pilar());
+		if (comando.casaAraucaria() == null) {
+			return new ResultadoCasoUsoAnaliseGeometrica(resultado, null);
+		}
+
+		ResultadoCasaAraucaria casa = calcularCasaAraucaria(comando.comprimento(), comando.altura(),
+			comando.espessura(), comando.codigoMaterial(), comando.aberturas(),
+			comando.casaAraucaria().larguraPilar(), true, comando.casaAraucaria().piso());
+		resultado = reconciliarCasaAraucaria(resultado, comando.comprimento(), comando.altura(),
+			comando.espessura(), casa);
+		return new ResultadoCasoUsoAnaliseGeometrica(resultado, casa);
+	}
+
 	public ResultadoCasaAraucaria calcularCasaAraucaria(
 		BigDecimal comprimento, BigDecimal altura, BigDecimal espessura, String codigoMaterial,
 		List<Abertura> aberturas, BigDecimal larguraPilar, boolean incluirEsteiosIntermediarios,
@@ -64,7 +80,15 @@ public class AnaliseGeometricaService {
 
 	public ResultadoAnaliseGeometrica reconciliarCasaAraucaria(ResultadoAnaliseGeometrica base,
 		BigDecimal comprimento, BigDecimal altura, BigDecimal espessura, ResultadoCasaAraucaria casa) {
-		return reconciliadorMateriaisMadeira.reconciliar(base, comprimento, altura, espessura, casa);
+		Parede parede = new Parede(comprimento, altura, espessura);
+		ResultadoMateriaisCasaAraucaria materiais = reconciliadorMateriaisMadeira.reconciliar(
+			parede, base.distribuicaoEstrutural(), casa);
+		var regra = regraAcaoLinearMadeira.avaliar(parede, base.resultadosRegrasTecnicas().getFirst(), casa);
+		var avaliacao = avaliadorCasaAraucaria.avaliar(comprimento, materiais.estimativa(), casa);
+		return new ResultadoAnaliseGeometrica(base.area(), base.volume(), base.areaBruta(),
+			base.areaPortas(), base.areaJanelas(), base.areaAberturas(), base.areaLiquida(),
+			base.memoriaCalculoAberturas(), materiais.estimativa(), List.of(regra),
+			base.distribuicaoEstrutural(), avaliacao, base.elementosVao(), materiais.consolidacao());
 	}
 
 	public ResultadoAnaliseGeometrica analisar(
@@ -136,7 +160,7 @@ public class AnaliseGeometricaService {
 			elementosVao = resultadoAlvenaria.elementos();
 			estimativaMaterial = resultadoAlvenaria.estimativa();
 		} else {
-			estimativaMaterial = calculadoraEstimativaMaterial.estimarMadeira(parede, aberturas, material);
+			estimativaMaterial = calculadoraEstimativaMadeira.estimar(parede, aberturas, material);
 		}
 
 		List<ResultadoRegraTecnica> resultadosRegras =
@@ -146,13 +170,6 @@ public class AnaliseGeometricaService {
 			entradaViga == null ? null : entradaViga.espessuraLaje());
 		ResultadoDistribuicaoEstrutural distribuicaoEstrutural = montadorDistribuicaoEstrutural.montar(
 			parede, aberturas, material, entradaViga, entradaPilar, resultadosRegras.getFirst().valor());
-		if (material == Material.TABUA_E_MATA_JUNTA && entradaPilar != null) {
-			var inventarioSemPilares = somarInventariosDosPaineis(distribuicaoEstrutural);
-			estimativaMaterial = calculadoraEstimativaMaterial.estimarMadeira(parede, material,
-				inventarioSemPilares,
-				"A vedação foi recortada nas faces dos pilares de concreto explicitamente configurados; "
-					+ "as faixas ocupadas pelos pilares não foram contadas como tábuas ou mata-juntas.");
-		}
 		boolean possuiVigaCalculada = distribuicaoEstrutural.paineis().stream()
 			.map(PainelParede::resultadoViga).anyMatch(Objects::nonNull);
 		if (entradaPilar != null && !possuiVigaCalculada) {
@@ -179,24 +196,6 @@ public class AnaliseGeometricaService {
 			elementosVao,
 			consolidacaoMateriais
 		);
-	}
-
-	private InventarioVedacaoMadeira.Resultado somarInventariosDosPaineis(
-		ResultadoDistribuicaoEstrutural distribuicao) {
-		BigDecimal area = BigDecimal.ZERO;
-		BigDecimal metros = BigDecimal.ZERO;
-		BigDecimal volumeTabuas = BigDecimal.ZERO;
-		BigDecimal volumeMataJuntas = BigDecimal.ZERO;
-		for (PainelParede painel : distribuicao.paineis()) {
-			ResultadoVedacaoMadeiraPainel resultado = painel.resultadoVedacaoMadeira();
-			if (resultado == null) continue;
-			area = area.add(resultado.areaTabuas());
-			metros = metros.add(resultado.metrosMataJuntas());
-			volumeTabuas = volumeTabuas.add(resultado.volumeTabuas());
-			volumeMataJuntas = volumeMataJuntas.add(resultado.volumeMataJuntas());
-		}
-		return new InventarioVedacaoMadeira.Resultado(area, metros, volumeTabuas, volumeMataJuntas,
-			volumeTabuas.add(volumeMataJuntas), List.of());
 	}
 
 	private BigDecimal dimensaoPilarAdotada(EntradaPilar entradaPilar) {

@@ -1,10 +1,9 @@
 package io.github.ralfdomingues.structify.service.analisegeometrica;
 
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.Parede;
-import io.github.ralfdomingues.structify.dominio.analisegeometrica.ResultadoAnaliseGeometrica;
-import io.github.ralfdomingues.structify.dominio.avaliacao.AvaliacaoConfiguracao;
-import io.github.ralfdomingues.structify.dominio.avaliacao.EstadoAvaliacao;
-import io.github.ralfdomingues.structify.dominio.estimativa.CalculadoraEstimativaMaterial;
+import io.github.ralfdomingues.structify.dominio.distribuicaoestrutural.ResultadoDistribuicaoEstrutural;
+import io.github.ralfdomingues.structify.dominio.estimativa.madeira.CalculadoraEstimativaMadeira;
+import io.github.ralfdomingues.structify.dominio.estimativa.madeira.NomesComponentesMadeira;
 import io.github.ralfdomingues.structify.dominio.estimativa.EstimativaMaterial;
 import io.github.ralfdomingues.structify.dominio.estimativa.EstimativaComponente;
 import io.github.ralfdomingues.structify.dominio.estimativa.consolidacao.ConsolidadorMateriais;
@@ -15,7 +14,6 @@ import io.github.ralfdomingues.structify.dominio.estimativa.TotalMaterial;
 import io.github.ralfdomingues.structify.dominio.madeira.InventarioEstruturaMadeira;
 import io.github.ralfdomingues.structify.dominio.madeira.ResultadoCasaAraucaria;
 import io.github.ralfdomingues.structify.dominio.material.Material;
-import io.github.ralfdomingues.structify.dominio.regratecnica.ResultadoRegraTecnica;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
@@ -23,10 +21,10 @@ import java.util.List;
 
 /** Reconcilia o inventário e a consolidação de materiais da Casa de Araucária. */
 public final class ReconciliadorMateriaisMadeira {
-    private final CalculadoraEstimativaMaterial calculadoraEstimativaMaterial = new CalculadoraEstimativaMaterial();
+    private final CalculadoraEstimativaMadeira calculadoraEstimativaMadeira = new CalculadoraEstimativaMadeira();
     private final ConsolidadorMateriais consolidadorMateriais = new ConsolidadorMateriais();
-	public ResultadoAnaliseGeometrica reconciliar(ResultadoAnaliseGeometrica base,
-		BigDecimal comprimento, BigDecimal altura, BigDecimal espessura,
+	public ResultadoMateriaisCasaAraucaria reconciliar(Parede parede,
+		ResultadoDistribuicaoEstrutural distribuicao,
 		ResultadoCasaAraucaria casa) {
 		BigDecimal area = BigDecimal.ZERO;
 		BigDecimal metros = BigDecimal.ZERO;
@@ -39,10 +37,9 @@ public final class ReconciliadorMateriaisMadeira {
 			volumeTabuas = volumeTabuas.add(vedacao.volumeTabuas());
 			volumeMataJuntas = volumeMataJuntas.add(vedacao.volumeMataJuntas());
 		}
-		Parede parede = new Parede(comprimento, altura, espessura);
 		var inventario = new InventarioVedacaoMadeira.Resultado(area, metros, volumeTabuas,
 			volumeMataJuntas, volumeTabuas.add(volumeMataJuntas), List.of());
-		var estimativa = calculadoraEstimativaMaterial.estimarMadeira(parede,
+		var estimativa = calculadoraEstimativaMadeira.estimar(parede,
 			Material.TABUA_E_MATA_JUNTA, inventario,
 			"Fechamento recortado nas faces dos esteios de madeira; peças estruturais têm inventário separado.");
 		BigDecimal totalTabuas = casa.paineis().stream()
@@ -53,10 +50,10 @@ public final class ReconciliadorMateriaisMadeira {
 			.reduce(BigDecimal.ZERO, BigDecimal::add);
 		List<EstimativaComponente> componentesReconciliados = estimativa.componentes().stream()
 			.map(componente -> {
-				BigDecimal quantidade = componente.componente().equals("Tábuas verticais de fechamento")
-					? totalTabuas : componente.componente().equals("Mata-juntas nas duas faces")
+				BigDecimal quantidade = componente.componente().equals(NomesComponentesMadeira.TABUAS_FECHAMENTO)
+					? totalTabuas : componente.componente().equals(NomesComponentesMadeira.MATA_JUNTAS_DUAS_FACES)
 						? totalMataJuntas : componente.quantidade();
-				String memoria = componente.componente().equals("Tábuas verticais de fechamento")
+				String memoria = componente.componente().equals(NomesComponentesMadeira.TABUAS_FECHAMENTO)
 					? "Soma das tábuas inteiras calculadas por painel, sem reaproveitamento de cortes: "
 						+ totalTabuas.toPlainString() + " un. " + componente.memoriaCalculo()
 					: componente.memoriaCalculo();
@@ -69,12 +66,12 @@ public final class ReconciliadorMateriaisMadeira {
 			estimativa.unidade(), estimativa.percentualPerda(), estimativa.memoriaCalculo(),
 			componentesReconciliados, estimativa.aplicavel(), estimativa.motivoNaoAplicabilidade(), estimativa.aviso());
 		var consolidacaoBase = consolidadorMateriais.consolidar(estimativa, List.of(),
-			base.distribuicaoEstrutural(), null);
+			distribuicao, null);
 		List<TotalMaterial> totais =
 			new ArrayList<>(consolidacaoBase.totais().stream()
-				.filter(total -> !total.material().equals("Tábuas verticais de fechamento")
-					&& !total.material().equals("Mata-juntas nas duas faces")).toList());
-		adicionarTotalUnidades(totais, "Tábuas verticais de fechamento", casa.paineis().stream()
+				.filter(total -> !total.material().equals(NomesComponentesMadeira.TABUAS_FECHAMENTO)
+					&& !total.material().equals(NomesComponentesMadeira.MATA_JUNTAS_DUAS_FACES)).toList());
+		adicionarTotalUnidades(totais, NomesComponentesMadeira.TABUAS_FECHAMENTO, casa.paineis().stream()
 			.map(painel -> new ParcelaMaterial(
 				"Painel " + painel.indice(), BigDecimal.valueOf(painel.vedacao().quantidadeTabuas()),
 				"Tábuas de 30 cm equivalentes necessárias no painel, arredondadas para cima.",
@@ -117,43 +114,7 @@ public final class ReconciliadorMateriaisMadeira {
 		var consolidacao = new ConsolidacaoMateriais(
 			List.copyOf(totais), consolidacaoBase.volumesSemComposicao(),
 			"Peças de madeira consolidadas em unidades inteiras; dimensões e volumes permanecem na memória. Sem plano otimizado de cortes ou verificação resistente.");
-		var regraOriginal = base.resultadosRegrasTecnicas().getFirst();
-		BigDecimal pesoVedacao = casa.paineis().stream().map(painel -> painel.vedacao().pesoProprio())
-			.reduce(BigDecimal.ZERO, BigDecimal::add);
-		BigDecimal q = pesoVedacao.divide(comprimento, 8, RoundingMode.HALF_UP);
-		var regra = new ResultadoRegraTecnica(
-			regraOriginal.codigoRegra(), regraOriginal.nome(), regraOriginal.nivel(), true,
-			"Peso próprio somente da vedação instalada entre as faces dos pilares de madeira.",
-			q, "kN/m", "Soma dos pesos dos painéis / comprimento total = " + pesoVedacao
-				+ " kN / " + comprimento + " m.", regraOriginal.fonte(), regraOriginal.limitacoes(),
-			regraOriginal.versao(), regraOriginal.interpretacao(), regraOriginal.motivoAplicabilidade(),
-			regraOriginal.referenciaAtualRelacionada(), regraOriginal.confiabilidadeRegra(),
-			regraOriginal.estadoVerificacaoEstrutural(), regraOriginal.grandeza(),
-			regraOriginal.elementoAnalisado(), regraOriginal.trechoAtuacao(),
-			regraOriginal.naturezaResultado());
-		var ressalvas = new ArrayList<String>();
-		if (casa.paineis().size() == 1 && comprimento.compareTo(new BigDecimal("7")) > 0)
-			ressalvas.add("O vão único supera a faixa geométrica preliminar de 7 m; considere esteios intermediários e avaliação estrutural profissional.");
-		if (casa.pisoSuperior() != null && casa.pisoSuperior().sobrecargaUsoPorArea().signum() == 0)
-			ressalvas.add("Nenhuma sobrecarga de uso foi atribuída ao piso superior; selecione um uso antes de interpretar as reações como cenário de ocupação.");
-		if (estimativa.aviso() != null && !estimativa.aviso().isBlank()) ressalvas.add(estimativa.aviso());
-		boolean configuracaoCoerente = ressalvas.isEmpty();
-		var avaliacao = new AvaliacaoConfiguracao(
-			configuracaoCoerente
-				? EstadoAvaliacao.CONFIGURACAO_COERENTE
-				: EstadoAvaliacao.CONFIGURACAO_COM_RESSALVAS,
-			configuracaoCoerente ? "Configuração coerente" : "Configuração com ressalvas",
-			configuracaoCoerente
-				? "Nenhum impedimento foi encontrado pelos critérios implementados e aplicáveis a este cenário. Isso não representa aprovação estrutural."
-				: "A análise foi concluída, mas há pontos de atenção nos critérios mapeados.",
-			List.of(), List.copyOf(ressalvas), List.of(
-				"Vedação, baldrames, frechais e pilares de madeira possuem inventários separados.",
-				"Reações das vigas foram transmitidas aos pilares correspondentes.",
-				"Hipóteses geométricas e limites de verificação permanecem registrados nas memórias dos elementos."));
-		return new ResultadoAnaliseGeometrica(base.area(), base.volume(), base.areaBruta(),
-			base.areaPortas(), base.areaJanelas(), base.areaAberturas(), base.areaLiquida(),
-			base.memoriaCalculoAberturas(), estimativa, List.of(regra),
-			base.distribuicaoEstrutural(), avaliacao, base.elementosVao(), consolidacao);
+		return new ResultadoMateriaisCasaAraucaria(estimativa, consolidacao);
 	}
 
 private void adicionarTotalUnidades(List<TotalMaterial> totais,

@@ -1,6 +1,7 @@
 package io.github.ralfdomingues.structify.api.analisegeometrica;
 
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -16,11 +17,14 @@ import io.github.ralfdomingues.structify.dominio.material.MaterialNaoEncontradoE
 import io.github.ralfdomingues.structify.dominio.regratecnica.NivelResultadoRegra;
 import io.github.ralfdomingues.structify.dominio.regratecnica.ResultadoRegraTecnica;
 import io.github.ralfdomingues.structify.service.analisegeometrica.AnaliseGeometricaService;
+import io.github.ralfdomingues.structify.service.analisegeometrica.ComandoAnaliseGeometrica;
+import io.github.ralfdomingues.structify.service.analisegeometrica.ResultadoCasoUsoAnaliseGeometrica;
 import io.github.ralfdomingues.structify.dominio.viga.EntradaViga;
 import io.github.ralfdomingues.structify.dominio.viga.ResultadoViga;
 import java.math.BigDecimal;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.MediaType;
@@ -35,6 +39,33 @@ class AnaliseGeometricaControllerTest {
 
 	@MockitoBean
 	private AnaliseGeometricaService analiseGeometricaService;
+
+	@BeforeEach
+	void adaptarMockLegadoAoCasoDeUso() {
+		when(analiseGeometricaService.executar(any()))
+			.thenAnswer(invocacao -> {
+				ComandoAnaliseGeometrica comando = invocacao.getArgument(0);
+				if (comando.casaAraucaria() != null) {
+					return new AnaliseGeometricaService().executar(comando);
+				}
+				ResultadoAnaliseGeometrica resultado;
+				if (comando.viga() == null && comando.pilar() == null) {
+					resultado = analiseGeometricaService.analisar(comando.comprimento(), comando.altura(),
+						comando.espessura(), comando.codigoMaterial(), comando.aberturas());
+				} else if (comando.pilar() == null) {
+					resultado = analiseGeometricaService.analisar(comando.comprimento(), comando.altura(),
+						comando.espessura(), comando.codigoMaterial(), comando.aberturas(), comando.viga());
+				} else {
+					resultado = analiseGeometricaService.analisar(comando.comprimento(), comando.altura(),
+						comando.espessura(), comando.codigoMaterial(), comando.aberturas(), comando.viga(), comando.pilar());
+				}
+				if (resultado == null) {
+					resultado = new AnaliseGeometricaService().analisar(comando.comprimento(), comando.altura(),
+						comando.espessura(), comando.codigoMaterial(), comando.aberturas(), comando.viga(), comando.pilar());
+				}
+				return new ResultadoCasoUsoAnaliseGeometrica(resultado, null);
+			});
+	}
 
 	@Test
 	void devolveInventarioDoPainelDeMadeiraNoContratoHttp() throws Exception {

@@ -40,12 +40,12 @@ public class ComposicaoMadeiraTradicional {
 				+ " Pilares, vigas e piso superior nao fazem parte do quantitativo da vedacao."
 				+ (complementoMemoria == null || complementoMemoria.isBlank() ? "" : " " + complementoMemoria),
 			List.of(
-				new EstimativaComponente("Tábuas verticais de fechamento",
+				new EstimativaComponente(NomesComponentesMadeira.TABUAS_FECHAMENTO,
 					tabuasEquivalentes, "un",
 					"Área líquida / (0,30 m × altura), arredondada para cima; espessura nominal 2,5 cm; volume instalado "
 						+ inventario.volumeTabuas().toPlainString() + " m³. " + FONTE,
 					"NENHUMA_PERDA_CONSIDERADA", null, "Não se aplica", "Sem reserva de compra"),
-				new EstimativaComponente("Mata-juntas nas duas faces", mataJuntasEquivalentes, "un",
+				new EstimativaComponente(NomesComponentesMadeira.MATA_JUNTAS_DUAS_FACES, mataJuntasEquivalentes, "un",
 					inventario.quantidadeMataJuntas() + " trechos físicos do inventário; "
 						+ inventario.metrosMataJuntas().toPlainString() + " m instalados; volume "
 						+ inventario.volumeMataJuntas().toPlainString() + " m³. " + FONTE,
