@@ -93,7 +93,7 @@ class AnaliseGeometricaControllerTest {
 			"VIGA-GEO-001", "VIGA-CARGA-001", new BigDecimal("4.00"), new BigDecimal("0.12"),
 			new BigDecimal("0.40"), new BigDecimal("0.40"), new BigDecimal("25"), List.of(),
 			new BigDecimal("3.16"), new BigDecimal("6.32"), new BigDecimal("6.32"),
-			new BigDecimal("6.32"), new BigDecimal("6.32"), null, "NAO_VERIFICADO", "memória", "fontes", "limitações", null
+			new BigDecimal("6.32"), new BigDecimal("6.32"), null, "NAO_VERIFICADO", "memória", "fontes", "limitações", null, null
 		);
 		when(analiseGeometricaService.analisar(
 			eq(new BigDecimal("4.00")), eq(new BigDecimal("2.80")), eq(new BigDecimal("0.09")),

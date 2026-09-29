@@ -31,10 +31,25 @@ class SolicitacaoElementoVaoIntegradaTest {
 		assertThat(solicitacao.reacaoDireita()).isEqualByComparingTo("0.378");
 		assertThat(solicitacao.reacaoEsquerda().add(solicitacao.reacaoDireita()))
 			.isEqualByComparingTo(solicitacao.cargaCaracteristicaTotal());
+		assertThat(solicitacao.limiteCarga().estado()).isEqualTo("CALCULADO_COMPARAVEL");
+		assertThat(solicitacao.limiteCarga().cargaSolicitanteKN()).isPositive();
+		assertThat(solicitacao.limiteCarga().limiteResistenteKN()).isPositive();
+		assertThat(solicitacao.limiteCarga().estado()).isEqualTo("CALCULADO_COMPARAVEL");
+		assertThat(solicitacao.limiteCarga().cargaSolicitanteKN()).isPositive();
+		assertThat(solicitacao.limiteCarga().limiteResistenteKN()).isPositive();
+		assertThat(solicitacao.limiteCarga().estado()).isEqualTo("CALCULADO_COMPARAVEL");
+		assertThat(solicitacao.limiteCarga().cargaSolicitanteKN()).isPositive();
+		assertThat(solicitacao.limiteCarga().limiteResistenteKN()).isPositive();
 		assertThat(contraverga.solicitacao().aplicavel()).isTrue();
 		assertThat(contraverga.solicitacao().cargaCaracteristicaTotal()).isPositive();
 		assertThat(contraverga.solicitacao().pesoPorArea()).isEqualByComparingTo("2.5");
 		assertThat(contraverga.solicitacao().reacaoEsquerda()).isNull();
+		assertThat(contraverga.solicitacao().limiteCarga().estado()).isEqualTo("NAO_SE_APLICA");
+		assertThat(contraverga.solicitacao().limiteCarga().limiteResistenteKN()).isNull();
+		assertThat(contraverga.solicitacao().limiteCarga().estado()).isEqualTo("NAO_SE_APLICA");
+		assertThat(contraverga.solicitacao().limiteCarga().limiteResistenteKN()).isNull();
+		assertThat(contraverga.solicitacao().limiteCarga().estado()).isEqualTo("NAO_SE_APLICA");
+		assertThat(contraverga.solicitacao().limiteCarga().limiteResistenteKN()).isNull();
 		assertThat(resultado.resultadosRegrasTecnicas().getFirst().valor()).isEqualByComparingTo("2.10");
 	}
 
@@ -69,6 +84,12 @@ class SolicitacaoElementoVaoIntegradaTest {
 		assertThat(resultado.elementosVao().getFirst().solicitacao().aplicavel()).isFalse();
 		assertThat(resultado.elementosVao().getFirst().solicitacao().memoriaCalculo())
 			.contains("Outra abertura intercepta");
+		assertThat(resultado.elementosVao().getFirst().solicitacao().limiteCarga().estado())
+			.isEqualTo("DADOS_INSUFICIENTES");
+		assertThat(resultado.elementosVao().getFirst().solicitacao().limiteCarga().estado())
+			.isEqualTo("DADOS_INSUFICIENTES");
+		assertThat(resultado.elementosVao().getFirst().solicitacao().limiteCarga().estado())
+			.isEqualTo("DADOS_INSUFICIENTES");
 	}
 
 	private BigDecimal bd(String valor) {

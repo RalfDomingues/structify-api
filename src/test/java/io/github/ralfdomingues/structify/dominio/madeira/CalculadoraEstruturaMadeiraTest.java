@@ -48,5 +48,19 @@ class CalculadoraEstruturaMadeiraTest {
 		assertThat(frechal.momentoPermanenteCaracteristico().add(frechal.momentoVariavelCaracteristico()))
 			.isEqualByComparingTo(frechal.momentoFletorMaximo());
 		assertThat(frechal.resistenciaFlexao().estado()).isEqualTo("CALCULADO_COMPARAVEL");
+		assertThat(resultado.limitesCargaPilares()).allSatisfy(limite -> {
+			assertThat(limite.estado()).isEqualTo("CALCULADO_COMPARAVEL");
+			assertThat(limite.cargaSolicitanteKN()).isPositive();
+			assertThat(limite.limiteResistenteKN()).isPositive();
+		});
+		var primeiroEsteio = inventario.pecas().stream()
+			.filter(peca -> peca.tipo() == InventarioEstruturaMadeira.TipoPeca.PILAR).findFirst().orElseThrow();
+		var solicitacaoEsperada = primeiroEsteio.pesoProprio().multiply(new BigDecimal("1.3"))
+			.add(resultado.baldrames().getFirst().reacaoApoioA().multiply(new BigDecimal("1.3")))
+			.add(frechal.reacaoPermanenteCaracteristica().multiply(new BigDecimal("1.3")))
+			.add(frechal.reacaoVariavelCaracteristica().multiply(new BigDecimal("1.4")));
+		assertThat(resultado.limitesCargaPilares().getFirst().cargaSolicitanteKN())
+			.as("a reação qL/2 já representa o apoio e não pode ser dividida novamente")
+			.isEqualByComparingTo(solicitacaoEsperada);
 	}
 }

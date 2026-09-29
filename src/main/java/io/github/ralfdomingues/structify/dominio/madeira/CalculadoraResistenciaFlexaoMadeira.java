@@ -20,6 +20,11 @@ public final class CalculadoraResistenciaFlexaoMadeira {
 
 	public Resultado calcular(BigDecimal larguraM, BigDecimal alturaM,
 		BigDecimal momentoPermanenteKNm, BigDecimal momentoVariavelKNm) {
+		return calcular(larguraM, alturaM, momentoPermanenteKNm, momentoVariavelKNm, null);
+	}
+
+	public Resultado calcular(BigDecimal larguraM, BigDecimal alturaM,
+		BigDecimal momentoPermanenteKNm, BigDecimal momentoVariavelKNm, BigDecimal vaoM) {
 		validarPositivo(larguraM, "Largura");
 		validarPositivo(alturaM, "Altura");
 		validarNaoNegativo(momentoPermanenteKNm, "Momento permanente");
@@ -38,6 +43,8 @@ public final class CalculadoraResistenciaFlexaoMadeira {
 		return new Resultado("CALCULADO_COMPARAVEL", "PERFIL_INTERNO_PROPOSTO_C14",
 			moduloResistenteM3, fmdMPa, momentoCalculoKNm, momentoResistenteKNm, utilizacao,
 			momentoCalculoKNm.compareTo(momentoResistenteKNm) <= 0,
+			vaoM == null ? null : equivalenteTotalKN(momentoCalculoKNm, vaoM),
+			vaoM == null ? null : equivalenteTotalKN(momentoResistenteKNm, vaoM),
 			"ABNT NBR 7190-1:2022, 5.8.3–5.8.5, 6.3.4 e Tabela 3; ABNT NBR 8681:2003, versão corrigida 2004, Tabela 5.",
 			"Perfil proposto, nao observado: classe estrutural C14; umidade 4; carregamento de longa duracao. "
 				+ "Combinacao normal didatica: Md = 1.3 * MG,k + 1.4 * MQ,k. "
@@ -52,8 +59,14 @@ public final class CalculadoraResistenciaFlexaoMadeira {
 		if (valor == null || valor.signum() < 0) throw new IllegalArgumentException(nome + " deve ser não negativo");
 	}
 
+	private static BigDecimal equivalenteTotalKN(BigDecimal momentoKNm, BigDecimal vaoM) {
+		if (vaoM.signum() <= 0) throw new IllegalArgumentException("Vão deve ser positivo");
+		return momentoKNm.multiply(new BigDecimal("8")).divide(vaoM, ESCALA, RoundingMode.HALF_UP);
+	}
+
 	public record Resultado(String estado, String perfil, BigDecimal moduloResistenteM3,
 		BigDecimal resistenciaCalculoMPa, BigDecimal momentoSolicitanteKNm,
 		BigDecimal momentoResistenteKNm, BigDecimal indiceUtilizacao, boolean secaoAtende,
+		BigDecimal cargaSolicitanteEquivalenteKN, BigDecimal limiteCargaEquivalenteKN,
 		String fonte, String limitacoes) { }
 }

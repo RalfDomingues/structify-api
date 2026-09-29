@@ -16,6 +16,7 @@ public class CalculadoraVigaMadeira {
 		validarPositivo(entrada.largura(), "Largura");
 		validarPositivo(entrada.altura(), "Altura");
 		validarPositivo(entrada.pesoEspecifico(), "Peso especifico");
+		validarPositivo(entrada.vaoAcoes(), "Vao das acoes");
 		if (entrada.cargasRecebidas() == null) throw new IllegalArgumentException("Cargas recebidas sao obrigatorias");
 
 		BigDecimal cargaPesoProprio = entrada.largura().multiply(entrada.altura()).multiply(entrada.pesoEspecifico());
@@ -50,10 +51,11 @@ public class CalculadoraVigaMadeira {
 		BigDecimal momentoVariavel = cargaVariavel.multiply(fatorMomento);
 		var resistencia = naturezaNaoClassificada
 			? new CalculadoraResistenciaFlexaoMadeira.Resultado("DADOS_INSUFICIENTES",
-				"PERFIL_INTERNO_PROPOSTO_C14", null, null, null, null, null, false,
+				"PERFIL_INTERNO_PROPOSTO_C14", null, null, null, null, null, false, null, null,
 				"ABNT NBR 7190-1:2022, 6.3.4.",
 				"A natureza de uma ou mais parcelas não separa ação permanente de variável; Md não pode ser formado.")
-			: calculadoraResistencia.calcular(entrada.largura(), entrada.altura(), momentoPermanente, momentoVariavel);
+			: calculadoraResistencia.calcular(entrada.largura(), entrada.altura(), momentoPermanente,
+				momentoVariavel, entrada.vao());
 
 		return new Resultado(entrada.vao(), entrada.vaoAcoes(), entrada.largura(), entrada.altura(), cargaPesoProprio,
 			List.copyOf(parcelas), cargaLinearTotal, cargaTotal, momento, reacao, reacao, reacao,

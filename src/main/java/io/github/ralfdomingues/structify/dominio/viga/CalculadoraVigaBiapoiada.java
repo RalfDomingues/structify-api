@@ -6,6 +6,7 @@ import java.util.Map;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
+import io.github.ralfdomingues.structify.dominio.analisegeometrica.ResultadoLimiteCarga;
 
 /**
  * VIGA-GEO-001 e VIGA-CARGA-001. Fontes: Melo (2013), p. 28-38;
@@ -38,12 +39,14 @@ public class CalculadoraVigaBiapoiada {
 			"kN/m", "PERMANENTE", "q_PAR fornecida pela análise da parede"));
 
 		BigDecimal cargaLajeLinear = BigDecimal.ZERO;
+		ResultadoLimiteCarga limiteCargaLaje = null;
 		String avisoCargaLaje = null;
 		if (entrada.areaInfluenciaLaje() != null) {
 			BigDecimal pesoCalculado = entrada.espessuraLaje() == null ? null
 				: entrada.espessuraLaje().multiply(PESO_ESPECIFICO_CONCRETO_ARMADO);
 			BigDecimal cargaPermanente = entrada.cargaLajePorArea() != null
 				? entrada.cargaLajePorArea() : pesoCalculado;
+			if (pesoCalculado != null) cargaPermanente = cargaPermanente.max(pesoCalculado);
 			BigDecimal sobrecargaUso = entrada.tipoUsoLaje() == null ? BigDecimal.ZERO
 				: "PERSONALIZADO".equals(entrada.tipoUsoLaje())
 					? entrada.sobrecargaPersonalizadaLaje() : SOBRECARGAS.get(entrada.tipoUsoLaje());
@@ -53,8 +56,13 @@ public class CalculadoraVigaBiapoiada {
 				avisoCargaLaje = "A carga permanente conhecida é menor que o peso próprio calculado pela espessura. Revise o valor informado.";
 			}
 			BigDecimal fatorConversaoLinear = entrada.areaInfluenciaLaje().divide(vao, 8, RoundingMode.HALF_UP);
-			BigDecimal pesoProprioLaje = pesoCalculado == null ? BigDecimal.ZERO : pesoCalculado.min(cargaPermanente);
+			BigDecimal pesoProprioLaje = pesoCalculado == null ? BigDecimal.ZERO : pesoCalculado;
 			BigDecimal permanenteAdicionalLaje = cargaPermanente.subtract(pesoProprioLaje);
+			if (entrada.espessuraLaje() != null) {
+				BigDecimal vaoFaixaLaje = entrada.areaInfluenciaLaje().divide(vao, 8, RoundingMode.HALF_UP);
+				limiteCargaLaje = new CalculadoraResistenciaLajeConcreto().calcular(entrada.espessuraLaje(),
+					entrada.fck(), vaoFaixaLaje, pesoProprioLaje, permanenteAdicionalLaje, sobrecargaUso);
+			}
 			BigDecimal pesoProprioLajeLinear = pesoProprioLaje.multiply(fatorConversaoLinear);
 			BigDecimal permanenteAdicionalLajeLinear = permanenteAdicionalLaje.multiply(fatorConversaoLinear);
 			BigDecimal sobrecargaLinear = sobrecargaUso.multiply(fatorConversaoLinear);
@@ -94,7 +102,7 @@ public class CalculadoraVigaBiapoiada {
 			.reduce(BigDecimal.ZERO, BigDecimal::add);
 		CalculadoraResistenciaFlexaoConcreto.Resultado resistencia = new CalculadoraResistenciaFlexaoConcreto()
 			.calcular(entrada.largura(), alturaAdotada, entrada.fck(), momentoPermanenteEstrutural,
-				momentoPermanenteOutros, momentoVariavel);
+				momentoPermanenteOutros, momentoVariavel, vao);
 
 		return new ResultadoViga(
 			"VIGA-GEO-001", "VIGA-CARGA-001", vao, entrada.largura(),
@@ -105,7 +113,7 @@ public class CalculadoraVigaBiapoiada {
 			"Melo (2013), p. 28-38; ABNT NBR 6118:2023, 13.2.2; ABNT NBR 6120:2019, 5.2, 5.3 e Tabela 1",
 			"Estimativa preliminar para um único tramo biapoiado com cargas uniformemente distribuídas. "
 				+ "A armadura inferior é uma proposta interna para comparação de seção; não representa armadura executada nem verifica a peça/conjunto.",
-			resistencia
+			resistencia, limiteCargaLaje
 		);
 	}
 

@@ -10,6 +10,7 @@ public record SolicitacaoElementoVao(
 	BigDecimal cargaCaracteristicaTotal,
 	BigDecimal reacaoEsquerda,
 	BigDecimal reacaoDireita,
+	ResultadoLimiteCarga limiteCarga,
 	String memoriaCalculo,
 	String fonte,
 	String hipotese,

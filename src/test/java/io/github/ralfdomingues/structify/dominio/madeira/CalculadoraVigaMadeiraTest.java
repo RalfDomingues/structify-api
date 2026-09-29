@@ -2,6 +2,7 @@ package io.github.ralfdomingues.structify.dominio.madeira;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -76,5 +77,15 @@ class CalculadoraVigaMadeiraTest {
 		assertThat(resultado.resistenciaFlexao().estado()).isEqualTo("DADOS_INSUFICIENTES");
 		assertThat(resultado.resistenciaFlexao().momentoSolicitanteKNm()).isNull();
 		assertThat(resultado.resistenciaFlexao().momentoResistenteKNm()).isNull();
+	}
+
+	@Test
+	void deveRejeitarVaoDeAcoesNuloOuNaoPositivo() {
+		var entrada = new CalculadoraVigaMadeira.Entrada(new BigDecimal("4"), new BigDecimal("0.06"),
+			new BigDecimal("0.16"), new BigDecimal("5.3955"), List.of(), BigDecimal.ZERO);
+
+		assertThatThrownBy(() -> new CalculadoraVigaMadeira().calcular(entrada))
+			.isInstanceOf(IllegalArgumentException.class)
+			.hasMessage("Vao das acoes deve ser positivo");
 	}
 }

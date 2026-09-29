@@ -120,6 +120,10 @@ class CalculadoraVigaBiapoiadaTest {
 
 		assertThat(resultado.avisoCargaLaje())
 			.contains("menor que o peso próprio calculado pela espessura");
+		assertThat(resultado.parcelasCarga()).filteredOn(p -> p.codigo().equals("LAJE_PESO_PROPRIO"))
+			.singleElement().satisfies(p -> assertThat(p.valor()).isEqualByComparingTo("6.00000000"));
+		assertThat(resultado.limiteCargaLaje()).isNotNull();
+		assertThat(resultado.limiteCargaLaje().cargaSolicitanteKN()).isPositive();
 	}
 
 	@ParameterizedTest(name = "uso {0} -> sobrecarga {1} kN/m2")

@@ -23,6 +23,13 @@ public final class CalculadoraResistenciaFlexaoConcreto {
 	public Resultado calcular(BigDecimal larguraM, BigDecimal alturaM, BigDecimal fckMPa,
 		BigDecimal momentoPermanenteEstruturalKNm, BigDecimal momentoPermanenteOutrosKNm,
 		BigDecimal momentoVariavelKNm) {
+		return calcular(larguraM, alturaM, fckMPa, momentoPermanenteEstruturalKNm,
+			momentoPermanenteOutrosKNm, momentoVariavelKNm, null);
+	}
+
+	public Resultado calcular(BigDecimal larguraM, BigDecimal alturaM, BigDecimal fckMPa,
+		BigDecimal momentoPermanenteEstruturalKNm, BigDecimal momentoPermanenteOutrosKNm,
+		BigDecimal momentoVariavelKNm, BigDecimal vaoM) {
 		if (larguraM == null || alturaM == null || fckMPa == null
 			|| larguraM.signum() <= 0 || alturaM.signum() <= 0 || fckMPa.signum() <= 0) {
 			throw new IllegalArgumentException("Geometria e fck devem ser positivos");
@@ -70,13 +77,18 @@ public final class CalculadoraResistenciaFlexaoConcreto {
 				if (x.divide(dEfetivo, ESCALA, RoundingMode.HALF_UP).compareTo(new BigDecimal("0.45")) > 0) continue;
 				BigDecimal mrd = as.multiply(fyd).multiply(dEfetivo.subtract(x.multiply(new BigDecimal("0.4"))))
 					.divide(new BigDecimal("1000000"), ESCALA, RoundingMode.HALF_UP);
-				if (mrd.compareTo(md) >= 0) candidatos.add(new Candidato(phi, quantidade, camadas, as, dEfetivo, x, mrd));
+				// O perfil de referência é fixo: menor armadura normativa que cabe na seção,
+				// independente da carga aplicada. Assim a capacidade não é fabricada pela solicitação.
+				candidatos.add(new Candidato(phi, quantidade, camadas, as, dEfetivo, x, mrd));
 			}
 		}
 		return candidatos.stream().min((a, b1) -> a.area.compareTo(b1.area))
 			.map(c -> new Resultado("CALCULADO_COMPARAVEL", "PERFIL_PROPOSTO_CA50_CAAII",
 				md, c.momentoResistente, c.area, c.diametro, c.quantidade, c.camadas,
-				c.profundidadeEfetiva, fcd, fyd, asMin, c.neutralAxis, true,
+				c.profundidadeEfetiva, fcd, fyd, asMin, c.neutralAxis,
+				c.momentoResistente.compareTo(md) >= 0,
+				vaoM == null ? null : equivalenteTotalKN(md, vaoM),
+				vaoM == null ? null : equivalenteTotalKN(c.momentoResistente, vaoM),
 				"ABNT NBR 6118:2023 + Emenda 1:2026, 17.2.1–17.2.2, 17.3.5.2.1, Tabela 17.3 e Tabela 7.2; ABNT NBR 8681:2003, versão corrigida 2004, Tabelas 1 e 4.",
 				"Armadura inferior proposta pelo sistema: CA-50; cobrimento 30 mm (CAA II); estribo 6,3 mm; agregado 19 mm. "
 					+ "Espacamentos minimos entre barras: horizontal max(20 mm, diametro, 1,2 x agregado); vertical max(20 mm, diametro, 0,5 x agregado). "
@@ -122,7 +134,7 @@ public final class CalculadoraResistenciaFlexaoConcreto {
 
 	private Resultado incompleto(String motivo) {
 		return new Resultado("DADOS_INSUFICIENTES", "PERFIL_PROPOSTO_CA50_CAAII", null, null,
-			null, null, null, null, null, null, null, null, null, false,
+			null, null, null, null, null, null, null, null, null, false, null, null,
 			"ABNT NBR 6118:2023 + Emenda 1:2026, perfil interno de flexão.", motivo);
 	}
 
@@ -133,5 +145,12 @@ public final class CalculadoraResistenciaFlexaoConcreto {
 		BigDecimal momentoResistenteKNm, BigDecimal areaAcoMm2, BigDecimal diametroBarrasMm,
 		Integer quantidadeBarras, Integer camadas, BigDecimal profundidadeEfetivaMm,
 		BigDecimal fcdMPa, BigDecimal fydMPa, BigDecimal areaMinimaMm2,
-		BigDecimal profundidadeLinhaNeutraMm, boolean secaoAtende, String fonte, String limitacoes) { }
+		BigDecimal profundidadeLinhaNeutraMm, boolean secaoAtende,
+		BigDecimal cargaSolicitanteEquivalenteKN, BigDecimal limiteCargaEquivalenteKN,
+		String fonte, String limitacoes) { }
+
+	private static BigDecimal equivalenteTotalKN(BigDecimal momentoKNm, BigDecimal vaoM) {
+		if (vaoM.signum() <= 0) throw new IllegalArgumentException("Vão deve ser positivo");
+		return momentoKNm.multiply(new BigDecimal("8")).divide(vaoM, ESCALA, RoundingMode.HALF_UP);
+	}
 }

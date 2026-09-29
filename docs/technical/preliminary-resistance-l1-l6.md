@@ -1,6 +1,6 @@
 # Especificação de resistência preliminar — lote L1–L6
 
-Atualizado em 26/09/2026. Esta especificação registra os perfis internos de projeto selecionados após consultar os originais pelo índice local. Os perfis são hipóteses computacionais explicitadas, não alegações sobre peças já construídas.
+Atualizado em 29/09/2026; especificação inicial de 26/09/2026. Esta especificação registra os perfis internos de projeto selecionados após consultar os originais pelo índice local. Os perfis são hipóteses computacionais explicitadas, não alegações sobre peças já construídas.
 
 ## Resultado da decisão
 
@@ -45,7 +45,7 @@ Os momentos são comparados no ELU com combinações documentadas. A configuraç
 |---|---|---|---|
 | Flexão reta de viga de concreto | seção retangular preliminar, `fck`, parcelas permanentes/variáveis e `M_k` | configuração proposta de armadura, cobrimento e combinações | Implementada por equilíbrio do bloco equivalente, armadura mínima, espaçamento e limite de ductilidade; resultado é seção hipotética. |
 | Flexão reta de baldrame, frechal e barrote | seções, eixos, reações e parcelas G/Q | perfil interno C14 e condições de uso | Implementada com `M_d=1,3M_G+1,4M_Q`, vão teórico NBR 7190-1 e `M_Rd=f_m,d W`; instabilidade e configuração real permanecem fora. |
-| Compressão de seção de pilar/esteio | dimensões preliminares e reação axial característica | para concreto, excentricidades/interação N–M e configuração armada; para madeira, cálculo de peça comprimida e estabilidade | Não comparada neste lote: o modelo disponível não fornece o momento/excentricidade e os vínculos necessários a um mecanismo de pilar; pré-dimensionamento não é capacidade. |
+| Compressão axial de seção de pilar/esteio | dimensões preliminares, reação axial e perfil interno | concreto: 2% de CA-50; madeira: C14 com umidade 4 e longa duração | Implementada como limite axial centrado da seção. Excentricidade, interação N–M, esbeltez, estabilidade e ligações permanecem fora. |
 | Cortante de vigas | `V_k` disponível no concreto; `V_k` existente onde aplicável à madeira | concreto: armadura transversal e estado de cálculo; madeira: resistência característica de cisalhamento e estado de cálculo | Fora do mecanismo numérico deste lote. |
 | Vedação | material, geometria e peso | modelo resistente do conjunto de vedação | Fora do escopo resistente deste lote. |
 
@@ -53,7 +53,7 @@ Os momentos são comparados no ELU com combinações documentadas. A configuraç
 
 Cada resposta identifica grandeza/unidade, perfil adotado, memória, fonte e limites. Se as cargas não permitirem separar as parcelas exigidas pelo mecanismo, o estado é `DADOS_INSUFICIENTES`, sem substituir ausência por zero. Não consolidar resistência de seção como segurança da peça ou do conjunto.
 
-Para concreto, os limites são: seção retangular, flexão simples, momento positivo, armadura inferior proposta, fck C20–C50 em múltiplos de 5 MPa e combinação normal. Não verifica momento negativo, cortante, ancoragem, emendas, fissuração, flecha, estabilidade, interação N–M ou a armadura instalada. Para madeira, verifica flexão da seção apenas; não verifica estabilidade lateral, cisalhamento, ligações ou resistência dos pilares. A divisão `G/Q` permanece até o frechal. O peso próprio da viga e da laje é separado das demais permanentes, e a reação considera o vão físico, embora o momento use o vão teórico normativo de madeira.
+Para concreto, os limites são: seção retangular, flexão simples, momento positivo, armadura inferior proposta, fck C20–C50 em múltiplos de 5 MPa e combinação normal. Não verifica momento negativo, cortante, ancoragem, emendas, fissuração, flecha, estabilidade, interação N–M ou a armadura instalada. Para madeira, verifica flexão das vigas e compressão axial da seção dos esteios; não verifica estabilidade lateral, esbeltez, flexocompressão, cisalhamento ou ligações. A divisão `G/Q` permanece até o frechal. O peso próprio da viga e da laje é separado das demais permanentes, e a reação considera o vão físico, embora o momento use o vão teórico normativo de madeira.
 
 ## Oráculos independentes e testes
 
@@ -68,3 +68,16 @@ São verificáveis como cálculo de software: preservação de `G` e `Q` nas par
 ## Consulta ao índice local
 
 O índice foi usado para localizar NBR 7190-1, NBR 7190-2, NBR 6118 e material de pré-dimensionamento. As páginas indicadas acima foram então conferidas nos PDFs originais, conforme `workspace/ferramentas/conhecimento/README.md`. O índice e o OCR serviram somente à descoberta; não substituem as fontes.
+
+## Consolidação de 29/09/2026
+
+A implementação foi ampliada do mecanismo inicial de flexão para o par simples **carga solicitante de cálculo × limite resistente do perfil**, sempre em kN e com perfil interno independente da solicitação.
+
+- **Pilares de concreto:** compressão axial centrada da seção adotada com perfil interno de 2% de aço CA-50. `N_Rd = 0,85 f_cd A_c + f_yd A_s`. O resultado não cobre excentricidade, interação N–M, esbeltez, ligações ou segurança global.
+- **Esteios de madeira:** compressão axial da seção C14. `f_c0,d = 16 × 0,70 × 0,70 / 1,4 = 5,6 MPa` e `N_c,Rd = A f_c0,d`. O resultado não cobre estabilidade, flexocompressão ou ligações.
+- **Vergas:** perfil fixo C20, duas barras CA-50 de 6,3 mm e cobrimento de 20 mm; peso próprio e alvenaria acima do vão são ponderados separadamente. O `M_Rd` é convertido por `8 M_Rd/L`.
+- **Lajes de concreto:** faixa unidirecional biapoiada de 1 m; armadura inferior CA-50 a cada 20 cm, com o menor diâmetro do perfil que atende à armadura mínima da geometria. A faixa não cobre punção, continuidade, flecha, fissuração, cortante ou armadura superior.
+- **Piso de madeira:** a carga e o limite do piso são as somas das faixas tributárias e dos limites equivalentes dos barrotes que trabalham em paralelo.
+- **Contravergas, vedações, aberturas e apoios sem perfil:** o contrato explicita `NAO_SE_APLICA` ou `DADOS_INSUFICIENTES`. Esses objetos não recebem limite numérico artificial.
+
+A revisão também corrigiu a transferência das reações dos frechais aos esteios: a reação `qL/2`, que já era por apoio, não é mais dividida novamente. A separação de ações permanentes e variáveis agora considera somente os frechais adjacentes ao esteio.

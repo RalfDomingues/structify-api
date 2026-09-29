@@ -4,10 +4,13 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
+import io.github.ralfdomingues.structify.dominio.analisegeometrica.ResultadoLimiteCarga;
 
-/** Caminho preliminar vedacao -> baldrame -> pilares, sem verificacao resistente. */
+/** Caminho preliminar vedacao -> baldrame/frechal -> esteios, com comparação resistente por seção. */
 public final class CalculadoraEstruturaMadeira {
 	private final CalculadoraVigaMadeira calculadoraViga = new CalculadoraVigaMadeira();
+	private final CalculadoraResistenciaCompressaoMadeira calculadoraResistenciaPilar =
+		new CalculadoraResistenciaCompressaoMadeira();
 
 	public Resultado calcular(InventarioEstruturaMadeira.Resultado inventario,
 		List<BigDecimal> pesosVedacaoPorPainel) {
@@ -93,16 +96,43 @@ public final class CalculadoraEstruturaMadeira {
 				pesoEspecifico, List.copyOf(parcelasFrechal), frechal.comprimento())));
 		}
 		List<BigDecimal> cargasPilares = new ArrayList<>();
+		List<ResultadoLimiteCarga> limitesPilares = new ArrayList<>();
 		for (int indice = 0; indice < pilares.size(); indice++) {
 			BigDecimal carga = pilares.get(indice).pesoProprio();
-			if (indice > 0) carga = carga.add(resultadosBaldrame.get(indice - 1).reacaoApoioB())
-				.add(resultadosFrechal.get(indice - 1).reacaoApoioB());
-			if (indice < resultadosBaldrame.size()) carga = carga.add(resultadosBaldrame.get(indice).reacaoApoioA())
-				.add(resultadosFrechal.get(indice).reacaoApoioA());
+			BigDecimal permanente = pilares.get(indice).pesoProprio();
+			BigDecimal variavel = BigDecimal.ZERO;
+			if (indice > 0) {
+				var baldrame = resultadosBaldrame.get(indice - 1);
+				var frechal = resultadosFrechal.get(indice - 1);
+				carga = carga.add(baldrame.reacaoApoioB()).add(frechal.reacaoApoioB());
+				permanente = permanente.add(baldrame.reacaoApoioB()).add(frechal.reacaoPermanenteCaracteristica());
+				variavel = variavel.add(frechal.reacaoVariavelCaracteristica());
+			}
+			if (indice < resultadosBaldrame.size()) {
+				var baldrame = resultadosBaldrame.get(indice);
+				var frechal = resultadosFrechal.get(indice);
+				carga = carga.add(baldrame.reacaoApoioA()).add(frechal.reacaoApoioA());
+				permanente = permanente.add(baldrame.reacaoApoioA()).add(frechal.reacaoPermanenteCaracteristica());
+				variavel = variavel.add(frechal.reacaoVariavelCaracteristica());
+			}
 			cargasPilares.add(carga);
+			boolean parcelasClassificadas = (indice == 0
+				|| "CALCULADO_COMPARAVEL".equals(resultadosFrechal.get(indice - 1).resistenciaFlexao().estado()))
+				&& (indice == resultadosFrechal.size()
+				|| "CALCULADO_COMPARAVEL".equals(resultadosFrechal.get(indice).resistenciaFlexao().estado()));
+			if (parcelasClassificadas) {
+				BigDecimal solicitacao = permanente.multiply(new BigDecimal("1.3"))
+					.add(variavel.multiply(new BigDecimal("1.4")));
+				limitesPilares.add(calculadoraResistenciaPilar.calcular(solicitacao,
+					pilares.get(indice).larguraSecao(), pilares.get(indice).alturaOuProfundidadeSecao()));
+			} else {
+				limitesPilares.add(new ResultadoLimiteCarga("DADOS_INSUFICIENTES", null, null, false,
+					"PERFIL_INTERNO_C14_COMPRIMIDO", "ABNT NBR 7190-1:2022, 6.3.3.",
+					"A natureza permanente/variável de uma carga recebida não está classificada; não é possível formar uma solicitação de cálculo comparável."));
+			}
 		}
 		return new Resultado(List.copyOf(resultadosBaldrame), List.copyOf(resultadosFrechal),
-			List.copyOf(cargasPilares), "NAO_VERIFICADO",
+			List.copyOf(cargasPilares), List.copyOf(limitesPilares), "NAO_VERIFICADO",
 			"Vedacao apoiada somente nos baldrames; frechais recebem seu peso proprio e, se houver, reações dos barrotes. "
 				+ "Reacoes das duas vigas e peso proprio de cada pilar sao somados no respectivo apoio.",
 			"Sem ligacoes ou verificacao resistente. Cargas pontuais dos barrotes sao equivalidas a carga uniforme por painel para obter esforços preliminares; reacoes usam arredondamento a 10 casas decimais.");
@@ -118,5 +148,6 @@ public final class CalculadoraEstruturaMadeira {
 
 	public record Resultado(List<CalculadoraVigaMadeira.Resultado> baldrames,
 		List<CalculadoraVigaMadeira.Resultado> frechais, List<BigDecimal> cargasAxiaisPilares,
+		List<ResultadoLimiteCarga> limitesCargaPilares,
 		String estadoVerificacaoEstrutural, String memoriaCalculo, String limitacoes) { }
 }

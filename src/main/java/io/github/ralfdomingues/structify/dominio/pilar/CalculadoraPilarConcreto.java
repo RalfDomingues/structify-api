@@ -1,6 +1,7 @@
 package io.github.ralfdomingues.structify.dominio.pilar;
 
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.AnaliseGeometricaInvalidaException;
+import io.github.ralfdomingues.structify.dominio.analisegeometrica.ResultadoLimiteCarga;
 import io.github.ralfdomingues.structify.dominio.viga.ParcelaCargaViga;
 import io.github.ralfdomingues.structify.dominio.viga.ResultadoViga;
 import java.math.BigDecimal;
@@ -15,6 +16,8 @@ import java.util.Map;
  * ABNT NBR 6118:2023, 13.2.3; ABNT NBR 6120:2019, Tabela 1.
  */
 public class CalculadoraPilarConcreto {
+	private final CalculadoraResistenciaCompressaoConcreto calculadoraResistencia =
+		new CalculadoraResistenciaCompressaoConcreto();
 
 	private static final BigDecimal PESO_ESPECIFICO_CONCRETO = new BigDecimal("25");
 	private static final BigDecimal GAMMA_CONCRETO_MOLDADO_LOCAL = new BigDecimal("1.35");
@@ -85,9 +88,11 @@ public class CalculadoraPilarConcreto {
 		parcelas.add(new ParcelaSolicitacaoPilar("PESO_PROPRIO_PILAR", "Peso próprio do trecho do pilar",
 			pesoProprio, GAMMA_CONCRETO_MOLDADO_LOCAL, pesoProprio.multiply(GAMMA_CONCRETO_MOLDADO_LOCAL), "kN"));
 
+		var comparacaoCarga = calculadoraResistencia.calcular(solicitacaoTotal, areaAdotada,
+			vigaReferencia.fck());
 		return new ResultadoPilar("PILAR-GEO-001", entrada.alturaLivre(), entrada.posicao(), menorDimensao,
 			maiorDimensao, areaTeorica, areaAdotada, gammaCorrecao, gammaN, solicitacaoViga,
-			pesoProprio, solicitacaoTotal, List.copyOf(parcelas), "NAO_VERIFICADO",
+			pesoProprio, solicitacaoTotal, List.copyOf(parcelas), comparacaoCarga, "NAO_VERIFICADO",
 			"Reações de cada viga conectada por parcela = q_k x L / 2; N_d = γ_n x [soma(γ_f x R_k) + 1,35 x peso próprio do pilar]; "
 				+ "A_c = (N_d / σ_id) x γ_corr; seção arredondada para centímetros inteiros e área mínima de 360 cm².",
 			"Melo (2013), p. 33-36 e apêndice A; ABNT NBR 8681:2003, versão corrigida 2004, 5.1.3 e tabelas 1 e 4; "

@@ -34,6 +34,9 @@ class CalculadoraPilarConcretoTest {
 		assertThat(resultado.areaAdotada()).isEqualByComparingTo("0.0361");
 		assertThat(resultado.menorDimensao()).isEqualByComparingTo("0.19");
 		assertThat(resultado.maiorDimensao()).isEqualByComparingTo("0.19");
+		assertThat(resultado.limiteCarga().cargaSolicitanteKN())
+			.isEqualByComparingTo(resultado.solicitacaoTotalDeCalculo());
+		assertThat(resultado.limiteCarga().limiteResistenteKN()).isGreaterThan(BigDecimal.ZERO);
 		assertThat(resultado.estadoVerificacaoEstrutural()).isEqualTo("NAO_VERIFICADO");
 	}
 

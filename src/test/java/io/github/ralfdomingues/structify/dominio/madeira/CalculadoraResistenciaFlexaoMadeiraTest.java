@@ -1,6 +1,7 @@
 package io.github.ralfdomingues.structify.dominio.madeira;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
@@ -32,5 +33,29 @@ class CalculadoraResistenciaFlexaoMadeiraTest {
 
 		assertThat(alta.momentoResistenteKNm()).isEqualByComparingTo(
 			baixa.momentoResistenteKNm().multiply(new BigDecimal("4")));
+	}
+
+	@Test
+	void deveCompararCargaEquivalenteSemAlterarOLimiteQuandoMudaASolicitacao() {
+		var baixa = calculadora.calcular(new BigDecimal("0.06"), new BigDecimal("0.16"),
+			new BigDecimal("0.2"), BigDecimal.ZERO, new BigDecimal("4"));
+		var alta = calculadora.calcular(new BigDecimal("0.06"), new BigDecimal("0.16"),
+			new BigDecimal("2"), BigDecimal.ZERO, new BigDecimal("4"));
+
+		assertThat(baixa.cargaSolicitanteEquivalenteKN()).isEqualByComparingTo("0.5200000000");
+		assertThat(baixa.limiteCargaEquivalenteKN()).isEqualByComparingTo("2.5088000000");
+		assertThat(baixa.secaoAtende()).isTrue();
+		assertThat(alta.secaoAtende()).isFalse();
+		assertThat(alta.limiteCargaEquivalenteKN()).isEqualByComparingTo(baixa.limiteCargaEquivalenteKN());
+	}
+
+	@Test
+	void deveRejeitarGeometriaMomentoOuVaoInvalido() {
+		assertThatThrownBy(() -> calculadora.calcular(BigDecimal.ZERO, new BigDecimal("0.16"),
+			BigDecimal.ZERO, BigDecimal.ZERO)).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> calculadora.calcular(new BigDecimal("0.06"), new BigDecimal("0.16"),
+			new BigDecimal("-1"), BigDecimal.ZERO)).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> calculadora.calcular(new BigDecimal("0.06"), new BigDecimal("0.16"),
+			BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO)).isInstanceOf(IllegalArgumentException.class);
 	}
 }

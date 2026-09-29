@@ -1,6 +1,7 @@
 package io.github.ralfdomingues.structify.dominio.viga;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
@@ -28,5 +29,30 @@ class CalculadoraResistenciaFlexaoConcretoTest {
 			BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
 		assertThat(r.estado()).isEqualTo("DADOS_INSUFICIENTES");
 		assertThat(r.momentoResistenteKNm()).isNull();
+	}
+
+	@Test
+	void deveConverterSolicitacaoELimiteParaCargaEquivalenteNoMesmoVao() {
+		var atende = calculadora.calcular(new BigDecimal("0.12"), new BigDecimal("0.40"), new BigDecimal("25"),
+			new BigDecimal("1"), BigDecimal.ZERO, BigDecimal.ZERO, new BigDecimal("4"));
+		var falha = calculadora.calcular(new BigDecimal("0.12"), new BigDecimal("0.40"), new BigDecimal("25"),
+			new BigDecimal("20"), BigDecimal.ZERO, BigDecimal.ZERO, new BigDecimal("4"));
+
+		assertThat(atende.cargaSolicitanteEquivalenteKN()).isEqualByComparingTo("2.70000000");
+		assertThat(atende.limiteCargaEquivalenteKN()).isCloseTo(new BigDecimal("30.39544278"),
+			org.assertj.core.data.Offset.offset(new BigDecimal("0.00000003")));
+		assertThat(atende.secaoAtende()).isTrue();
+		assertThat(falha.secaoAtende()).isFalse();
+		assertThat(falha.limiteCargaEquivalenteKN()).isEqualByComparingTo(atende.limiteCargaEquivalenteKN());
+	}
+
+	@Test
+	void deveRejeitarGeometriaMomentoOuVaoInvalido() {
+		assertThatThrownBy(() -> calculadora.calcular(BigDecimal.ZERO, new BigDecimal("0.40"), new BigDecimal("25"),
+			BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO)).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> calculadora.calcular(new BigDecimal("0.12"), new BigDecimal("0.40"), new BigDecimal("25"),
+			new BigDecimal("-1"), BigDecimal.ZERO, BigDecimal.ZERO)).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> calculadora.calcular(new BigDecimal("0.12"), new BigDecimal("0.40"), new BigDecimal("25"),
+			BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO)).isInstanceOf(IllegalArgumentException.class);
 	}
 }
