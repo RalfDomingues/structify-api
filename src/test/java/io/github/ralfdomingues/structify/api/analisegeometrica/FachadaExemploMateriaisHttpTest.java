@@ -27,6 +27,153 @@ class FachadaExemploMateriaisHttpTest {
 	private final ObjectMapper json = new ObjectMapper();
 
 	@Test
+	void deveManterFachadasDeExemploDeAlvenariaDentroDosLimites() throws Exception {
+		for (String material : new String[] {"BLOCO_CERAMICO", "BLOCO_CONCRETO"}) {
+			String corpo = """
+				{"comprimento":8,"altura":2.8,"espessura":0.09,"codigoMaterial":"%s",
+				 "aberturas":[
+				  {"tipo":"JANELA","largura":1.2,"altura":1.2,"quantidade":1,"centroHorizontal":1.775,"distanciaPiso":0.8},
+				  {"tipo":"PORTA","largura":0.9,"altura":2.1,"quantidade":1,"centroHorizontal":4.697},
+				  {"tipo":"JANELA","largura":1.2,"altura":1.2,"quantidade":1,"centroHorizontal":6.30,"distanciaPiso":0.8}],
+				 "viga":{"largura":0.36,"fck":25,"cargaLajePorArea":4,"areaInfluenciaLaje":8,"vaoLaje":2,
+				  "espessuraLaje":0.10,"tipoUsoLaje":"RESIDENCIAL_GERAL"},
+				 "pilar":{"alturaLivre":2.8,"menorDimensao":0.19}}
+				""".formatted(material);
+			String resposta = api.perform(post("/api/analises-geometricas")
+				.contentType(MediaType.APPLICATION_JSON).content(corpo))
+				.andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+			JsonNode analise = json.readTree(resposta);
+			assertParedeSemLimiteArtificial(analise);
+			assertThat(analise.path("avaliacaoConfiguracao").path("estado").asText())
+				.as("Material %s; impedimentos: %s", material,
+					analise.path("avaliacaoConfiguracao").path("impedimentos"))
+				.isEqualTo("CONFIGURACAO_COM_RESSALVAS");
+			for (JsonNode painel : analise.path("distribuicaoEstrutural").path("paineis")) {
+				JsonNode viga = painel.path("resultadoViga");
+				BigDecimal vao = valor(viga, "vao");
+				BigDecimal cargaLinear = valor(viga, "cargaCaracteristicaTotal");
+				BigDecimal reacaoEsperada = cargaLinear.multiply(vao).divide(bd("2"));
+				assertThat(valor(viga, "reacaoApoioA")).isEqualByComparingTo(reacaoEsperada);
+				assertThat(valor(viga, "reacaoApoioB")).isEqualByComparingTo(reacaoEsperada);
+				assertThat(valor(viga, "momentoFletorCaracteristicoMaximo"))
+					.isEqualByComparingTo(cargaLinear.multiply(vao.pow(2)).divide(bd("8"), 8, RoundingMode.HALF_UP));
+				JsonNode resistencia = viga.path("resistenciaFlexao");
+				assertThat(valor(resistencia, "cargaSolicitanteEquivalenteKN"))
+					.isEqualByComparingTo(valor(resistencia, "momentoSolicitanteKNm")
+						.multiply(bd("8")).divide(vao, 8, RoundingMode.HALF_UP));
+				assertThat(valor(viga.path("limiteCargaLaje"), "cargaSolicitanteKN"))
+					.as("A laje deve usar o vão transversal informado de 2 m")
+					.isEqualByComparingTo("15.750");
+			}
+		for (JsonNode pilar : analise.path("distribuicaoEstrutural").path("pilares")) {
+			JsonNode calculo = pilar.path("resultadoPilar");
+			assertThat(valor(calculo.path("limiteCarga"), "cargaSolicitanteKN"))
+				.isEqualByComparingTo(valor(calculo, "solicitacaoTotalDeCalculo"));
+		}
+		}
+	}
+
+	@Test
+	void deveManterFachadaDeExemploDeMadeiraDentroDosLimites() throws Exception {
+		String resposta = api.perform(post("/api/analises-geometricas")
+			.contentType(MediaType.APPLICATION_JSON).content("""
+				{"comprimento":8,"altura":2.8,"espessura":0.10,"codigoMaterial":"TABUA_E_MATA_JUNTA",
+				 "aberturas":[
+				  {"tipo":"JANELA","largura":1.2,"altura":1.2,"quantidade":1,"centroHorizontal":1.775,"distanciaPiso":0.8},
+				  {"tipo":"PORTA","largura":0.9,"altura":2.1,"quantidade":1,"centroHorizontal":4.697},
+				  {"tipo":"JANELA","largura":1.2,"altura":1.2,"quantidade":1,"centroHorizontal":6.30,"distanciaPiso":0.8}],
+				 "estruturaMadeira":{"larguraPilar":0.19,"pisoSuperior":{"profundidade":3,"espessura":0.025,
+				  "tipoUso":"RESIDENCIAL_GERAL"}}}
+				"""))
+			.andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+		JsonNode analise = json.readTree(resposta);
+		assertParedeSemLimiteArtificial(analise);
+		JsonNode avaliacao = analise.path("avaliacaoConfiguracao");
+		assertThat(avaliacao.path("estado").asText())
+			.as("Impedimentos: %s", avaliacao.path("impedimentos"))
+			.isEqualTo("CONFIGURACAO_COM_RESSALVAS");
+		JsonNode casa = analise.path("casaAraucaria");
+		for (String tipo : new String[] {"baldrames", "frechais"})
+			for (JsonNode peca : casa.path("solicitacoes").path(tipo)) {
+				assertThat(valor(peca, "cargaTotal"))
+					.isEqualByComparingTo(valor(peca, "cargaLinearTotal").multiply(valor(peca, "vaoAcoes")));
+				BigDecimal reacaoEsperada = valor(peca, "cargaTotal").divide(bd("2"), 10, RoundingMode.HALF_UP);
+				assertThat(valor(peca, "reacaoApoioA")).isEqualByComparingTo(reacaoEsperada);
+				assertThat(valor(peca, "reacaoApoioB")).isEqualByComparingTo(reacaoEsperada);
+				assertThat(valor(peca, "momentoPermanenteCaracteristico")
+					.add(valor(peca, "momentoVariavelCaracteristico")))
+					.isEqualByComparingTo(valor(peca, "momentoFletorMaximo"));
+				// O dimensionamento e os esforços usam a mesma seção cadastrada no inventário da peça.
+				JsonNode pecaInventario = procurarPeca(casa.path("inventarioEstrutura").path("pecas"), tipo);
+				assertThat(valor(pecaInventario, "larguraSecao")).isEqualByComparingTo("0.10");
+				assertThat(valor(pecaInventario, "alturaOuProfundidadeSecao")).isEqualByComparingTo("0.34");
+				assertLimiteFlexao(peca.path("resistenciaFlexao"), valor(peca, "vao"), tipo);
+			}
+		for (JsonNode limite : casa.path("solicitacoes").path("limitesCargaPilares"))
+			assertThat(valor(limite, "cargaSolicitanteKN"))
+				.isLessThanOrEqualTo(valor(limite, "limiteResistenteKN"));
+		for (JsonNode barrote : casa.path("pisoSuperior").path("barrotes")) {
+			JsonNode solicitacao = barrote.path("solicitacao");
+			assertThat(valor(solicitacao, "largura")).isEqualByComparingTo("0.08");
+			assertThat(valor(solicitacao, "altura")).isEqualByComparingTo("0.20");
+			BigDecimal reacaoEsperada = valor(solicitacao, "cargaTotal").divide(bd("2"), 10, RoundingMode.HALF_UP);
+			assertThat(valor(solicitacao, "reacaoApoioA")).isEqualByComparingTo(reacaoEsperada);
+			assertThat(valor(solicitacao, "reacaoApoioB")).isEqualByComparingTo(reacaoEsperada);
+			assertLimiteFlexao(barrote.path("solicitacao").path("resistenciaFlexao"),
+				valor(barrote.path("solicitacao"), "vao"), "barrote");
+		}
+		JsonNode piso = casa.path("pisoSuperior");
+		BigDecimal volumeBarrotesConferido = BigDecimal.valueOf(piso.path("barrotes").size())
+			.multiply(valor(piso.path("barrotes").get(0).path("solicitacao"), "vao"))
+			.multiply(bd("0.08")).multiply(bd("0.20"));
+		assertThat(valor(piso, "volumeBarrotes")).isEqualByComparingTo(volumeBarrotesConferido);
+		assertThat(valor(piso, "volumeAssoalho"))
+			.isEqualByComparingTo(valor(piso, "area").multiply(valor(piso, "espessuraAssoalho")));
+		assertThat(valor(piso, "volumeTotal"))
+			.isEqualByComparingTo(valor(piso, "volumeBarrotes").add(valor(piso, "volumeAssoalho")));
+	}
+
+	private JsonNode procurarPeca(JsonNode pecas, String tipoPlural) {
+		String tipo = tipoPlural.equals("baldrames") ? "BALDRAME" : "FRECHAL";
+		for (JsonNode peca : pecas) if (tipo.equals(peca.path("tipo").asText())) return peca;
+		throw new AssertionError("Peça ausente no inventário: " + tipo);
+	}
+
+	private void assertParedeSemLimiteArtificial(JsonNode analise) {
+		JsonNode carga = null;
+		JsonNode resistencia = null;
+		for (JsonNode regra : analise.path("resultadosRegrasTecnicas")) {
+			if (regra.path("codigoRegra").asText().startsWith("CARGA_LINEAR_")) carga = regra;
+			if (regra.path("codigoRegra").asText().equals("RESISTENCIA_PAREDE_001")) resistencia = regra;
+		}
+		assertThat(carga).isNotNull();
+		assertThat(resistencia).isNotNull();
+		assertThat(carga.path("unidade").asText()).isEqualTo("kN/m");
+		assertThat(resistencia.path("unidade").asText()).isEqualTo("kN/m");
+		assertThat(resistencia.path("valor").isNull()).isTrue();
+		assertThat(resistencia.path("aplicavel").asBoolean()).isFalse();
+		assertThat(resistencia.path("confiabilidadeRegra").asText()).isEqualTo("DADOS INSUFICIENTES");
+		assertThat(resistencia.path("fonte").asText()).isNotBlank();
+		assertThat(resistencia.path("limitacoes").asText()).isNotBlank();
+	}
+
+	private void assertLimiteFlexao(JsonNode resistencia, BigDecimal vao, String elemento) {
+		assertThat(resistencia.path("estado").asText()).as("Estado de resistência de %s", elemento)
+			.isEqualTo("CALCULADO_COMPARAVEL");
+		assertThat(valor(resistencia, "cargaSolicitanteEquivalenteKN"))
+			.as("Solicitação e limite de %s", elemento)
+			.isLessThanOrEqualTo(valor(resistencia, "limiteCargaEquivalenteKN"));
+		assertThat(valor(resistencia, "cargaSolicitanteEquivalenteKN"))
+			.as("M_d convertido para força total no mesmo vão de %s", elemento)
+			.isEqualByComparingTo(valor(resistencia, "momentoSolicitanteKNm")
+				.multiply(bd("8")).divide(vao, 10, RoundingMode.HALF_UP));
+		assertThat(valor(resistencia, "limiteCargaEquivalenteKN"))
+			.as("M_Rd convertido para força total no mesmo vão de %s", elemento)
+			.isEqualByComparingTo(valor(resistencia, "momentoResistenteKNm")
+				.multiply(bd("8")).divide(vao, 10, RoundingMode.HALF_UP));
+	}
+
+	@Test
 	void deveReconciliarCadaPecaEFazerSomatoriaIndependenteDaFachadaDeExemplo() throws Exception {
 		String resposta = api.perform(post("/api/analises-geometricas")
 			.contentType(MediaType.APPLICATION_JSON).content("""
@@ -38,7 +185,7 @@ class FachadaExemploMateriaisHttpTest {
 				    {"tipo":"PORTA","largura":0.9,"altura":2.1,"quantidade":1,"centroHorizontal":4.697},
 				    {"tipo":"JANELA","largura":1.2,"altura":1.2,"quantidade":1,"centroHorizontal":6.30,"distanciaPiso":0.8}
 				  ],
-				  "viga":{"largura":0.12,"fck":25,"cargaLajePorArea":4,"areaInfluenciaLaje":8,
+				  "viga":{"largura":0.36,"fck":25,"cargaLajePorArea":4,"areaInfluenciaLaje":8,"vaoLaje":2,
 				    "espessuraLaje":0.10,"tipoUsoLaje":"RESIDENCIAL_GERAL"},
 				  "pilar":{"alturaLivre":2.8,"menorDimensao":0.19}
 				}
@@ -97,8 +244,8 @@ class FachadaExemploMateriaisHttpTest {
 		}
 		esperadoPorPeca.put("Laje (faixa de influência)", bd("8").multiply(bd("0.10"))
 			.multiply(COEFICIENTE_C25).multiply(LITROS));
-		assertThat(esperadoPorPeca.get("Viga 1")).isEqualByComparingTo("211.776");
-		assertThat(esperadoPorPeca.get("Viga 2")).isEqualByComparingTo("211.776");
+		assertThat(esperadoPorPeca.get("Viga 1")).isEqualByComparingTo("635.328");
+		assertThat(esperadoPorPeca.get("Viga 2")).isEqualByComparingTo("635.328");
 		for (int indice = 1; indice <= 3; indice++)
 			assertThat(esperadoPorPeca.get("Pilar " + indice)).isEqualByComparingTo("111.49124");
 		assertThat(esperadoPorPeca.get("Laje (faixa de influência)")).isEqualByComparingTo("882.4");
@@ -111,7 +258,7 @@ class FachadaExemploMateriaisHttpTest {
 			somaConferida = somaConferida.add(esperadoPorPeca.get(origem));
 		}
 		assertThat(valor(concreto, "quantidade")).isEqualByComparingTo(somaConferida);
-		assertThat(somaConferida).isEqualByComparingTo("1640.42572");
+		assertThat(somaConferida).isEqualByComparingTo("2487.52972");
 	}
 
 	private JsonNode conferirTotal(JsonNode totais, String nome, String unidade, BigDecimal esperado) {

@@ -61,8 +61,9 @@ class AnaliseCasaAraucariaHttpTest {
 			.andExpect(jsonPath("$.consolidacaoMateriais.totais[2].material").value("Baldrames de madeira"))
 			.andExpect(jsonPath("$.consolidacaoMateriais.totais[5].material").value("Tábuas de assoalho superior"))
 			.andExpect(jsonPath("$.consolidacaoMateriais.totais[6].quantidade").value(16))
-			.andExpect(jsonPath("$.avaliacaoConfiguracao.estado").value("CONFIGURACAO_COERENTE"))
-			.andExpect(jsonPath("$.avaliacaoConfiguracao.ressalvas.length()").value(0));
+			.andExpect(jsonPath("$.avaliacaoConfiguracao.estado").value("CONFIGURACAO_COM_RESSALVAS"))
+			.andExpect(jsonPath("$.avaliacaoConfiguracao.ressalvas[0]").value(
+				org.hamcrest.Matchers.containsString("capacidade resistente da parede")));
 	}
 
 	@Test

@@ -37,7 +37,8 @@ class AnaliseGeometricaServiceTest {
 		assertThat(resultado.estimativaMaterial().componentes()).hasSize(2);
 		assertThat(resultado.estimativaMaterial().componentes().get(1).quantidade()).isEqualByComparingTo("117.6");
 		assertThat(resultado.estimativaMaterial().componentes().get(1).unidade()).isEqualTo("L");
-		assertThat(resultado.resultadosRegrasTecnicas()).singleElement().satisfies(regra -> {
+		assertThat(resultado.resultadosRegrasTecnicas()).filteredOn(regra ->
+			regra.codigoRegra().equals("CARGA_LINEAR_PAREDE_001")).singleElement().satisfies(regra -> {
 			assertThat(regra.codigoRegra()).isEqualTo("CARGA_LINEAR_PAREDE_001");
 			assertThat(regra.aplicavel()).isTrue();
 			assertThat(regra.valor()).isEqualByComparingTo("2.10");
@@ -55,7 +56,8 @@ class AnaliseGeometricaServiceTest {
 			"BLOCO_CERAMICO"
 		);
 
-		assertThat(resultado.resultadosRegrasTecnicas()).singleElement().satisfies(regra -> {
+		assertThat(resultado.resultadosRegrasTecnicas()).filteredOn(regra ->
+			regra.codigoRegra().equals("CARGA_LINEAR_PAREDE_001")).singleElement().satisfies(regra -> {
 			assertThat(regra.aplicavel()).isTrue();
 			assertThat(regra.nivel()).isEqualTo(NivelResultadoRegra.INFORMACAO);
 			assertThat(regra.valor()).isEqualByComparingTo("1.96");
@@ -77,7 +79,8 @@ class AnaliseGeometricaServiceTest {
 		assertThat(resultado.estimativaMaterial().aplicavel()).isTrue();
 		assertThat(resultado.estimativaMaterial().quantidade()).isPositive();
 		assertThat(resultado.estimativaMaterial().aviso()).contains("uma camada", "9 cm", "0.14 m");
-		assertThat(resultado.resultadosRegrasTecnicas()).singleElement().satisfies(regra -> {
+		assertThat(resultado.resultadosRegrasTecnicas()).filteredOn(regra ->
+			regra.codigoRegra().equals("CARGA_LINEAR_PAREDE_001")).singleElement().satisfies(regra -> {
 			assertThat(regra.aplicavel()).isTrue();
 			assertThat(regra.valor()).isEqualByComparingTo("3.08");
 		});
@@ -151,7 +154,8 @@ class AnaliseGeometricaServiceTest {
 			assertThat(componente.quantidade()).isEqualByComparingTo("26");
 			assertThat(componente.memoriaCalculo()).contains("66.00 m instalados");
 		});
-		assertThat(resultado.resultadosRegrasTecnicas()).singleElement().satisfies(regra -> {
+		assertThat(resultado.resultadosRegrasTecnicas()).filteredOn(regra ->
+			regra.codigoRegra().equals("CARGA_LINEAR_MADEIRA_001")).singleElement().satisfies(regra -> {
 			assertThat(regra.codigoRegra()).isEqualTo("CARGA_LINEAR_MADEIRA_001");
 			assertThat(regra.aplicavel()).isTrue();
 			assertThat(regra.valor().setScale(2, java.math.RoundingMode.HALF_UP))
@@ -216,8 +220,10 @@ class AnaliseGeometricaServiceTest {
 		assertThat(distribuicao.pilares().get(1).resultadoPilar().solicitacaoVigaDeCalculo())
 			.isGreaterThan(distribuicao.pilares().getFirst().resultadoPilar().solicitacaoVigaDeCalculo());
 		assertThat(distribuicao.estadoVerificacaoEstrutural()).isEqualTo("NAO_VERIFICADO");
-		assertThat(resultado.avaliacaoConfiguracao().estado().name()).isEqualTo("CONFIGURACAO_COERENTE");
+		assertThat(resultado.avaliacaoConfiguracao().estado().name()).isEqualTo("CONFIGURACAO_COM_RESSALVAS");
 		assertThat(resultado.avaliacaoConfiguracao().impedimentos()).isEmpty();
+		assertThat(resultado.avaliacaoConfiguracao().ressalvas())
+			.anyMatch(ressalva -> ressalva.contains("Resistencia da vedacao"));
 	}
 
 	@Test

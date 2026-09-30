@@ -59,7 +59,9 @@ public class CalculadoraVigaBiapoiada {
 			BigDecimal pesoProprioLaje = pesoCalculado == null ? BigDecimal.ZERO : pesoCalculado;
 			BigDecimal permanenteAdicionalLaje = cargaPermanente.subtract(pesoProprioLaje);
 			if (entrada.espessuraLaje() != null) {
-				BigDecimal vaoFaixaLaje = entrada.areaInfluenciaLaje().divide(vao, 8, RoundingMode.HALF_UP);
+				BigDecimal vaoFaixaLaje = entrada.vaoLaje() == null
+					? entrada.areaInfluenciaLaje().divide(vao, 8, RoundingMode.HALF_UP)
+					: entrada.vaoLaje();
 				limiteCargaLaje = new CalculadoraResistenciaLajeConcreto().calcular(entrada.espessuraLaje(),
 					entrada.fck(), vaoFaixaLaje, pesoProprioLaje, permanenteAdicionalLaje, sobrecargaUso);
 			}

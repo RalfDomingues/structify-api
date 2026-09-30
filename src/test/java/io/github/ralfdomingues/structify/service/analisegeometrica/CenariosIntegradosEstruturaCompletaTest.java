@@ -84,8 +84,9 @@ class CenariosIntegradosEstruturaCompletaTest {
 		assertThat(distribuicao.pilares()).allSatisfy(pilar -> assertThat(pilar.resultadoPilar()).isNotNull());
 		assertThat(resultado.areaBruta()).isEqualByComparingTo(resultado.areaLiquida().add(resultado.areaAberturas()));
 		assertThat(resultado.elementosVao()).hasSize(5).allMatch(elemento -> elemento.aplicavel() && elemento.cabeNaParede());
-		assertThat(resultado.avaliacaoConfiguracao().estado()).isEqualTo(EstadoAvaliacao.CONFIGURACAO_COERENTE);
-		assertThat(resultado.avaliacaoConfiguracao().impedimentos()).isEmpty();
+		assertThat(resultado.avaliacaoConfiguracao().estado()).isEqualTo(EstadoAvaliacao.CONFIGURACAO_INADEQUADA);
+		assertThat(resultado.avaliacaoConfiguracao().impedimentos()).isNotEmpty()
+			.allMatch(impedimento -> impedimento.contains("não atende:"));
 	}
 
 	@Test

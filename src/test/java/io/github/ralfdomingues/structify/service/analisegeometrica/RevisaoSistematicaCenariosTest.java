@@ -48,7 +48,9 @@ class RevisaoSistematicaCenariosTest {
 			assertThat(pilar.fimHorizontal().subtract(pilar.inicioHorizontal()))
 				.isEqualByComparingTo(pilar.dimensaoLongitudinal());
 		});
-		assertThat(resultado.avaliacaoConfiguracao().estado()).isEqualTo(EstadoAvaliacao.CONFIGURACAO_COERENTE);
+		assertThat(resultado.avaliacaoConfiguracao().estado()).isEqualTo(EstadoAvaliacao.CONFIGURACAO_INADEQUADA);
+		assertThat(resultado.avaliacaoConfiguracao().impedimentos()).isNotEmpty()
+			.allMatch(impedimento -> impedimento.contains("não atende:"));
 	}
 
 	@ParameterizedTest(name = "{0} com {1}")
@@ -135,7 +137,7 @@ class RevisaoSistematicaCenariosTest {
 
 	private static Stream<Arguments> cenariosDosTresEstados() {
 		return Stream.of(
-			Arguments.of(EstadoAvaliacao.CONFIGURACAO_COERENTE, List.of(), true),
+			Arguments.of(EstadoAvaliacao.CONFIGURACAO_INADEQUADA, List.of(), true),
 			Arguments.of(EstadoAvaliacao.CONFIGURACAO_COM_RESSALVAS, List.of(), false),
 			Arguments.of(EstadoAvaliacao.CONFIGURACAO_INADEQUADA,
 				List.of(porta("0.90", "2.10", "4.00")), true));

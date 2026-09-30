@@ -17,6 +17,9 @@ public record VigaRequest(
 	@Positive(message = "área de influência da laje deve ser maior que zero")
 	BigDecimal areaInfluenciaLaje,
 
+	@Positive(message = "vão da laje deve ser maior que zero")
+	BigDecimal vaoLaje,
+
 	@Positive(message = "espessura da laje deve ser maior que zero")
 	BigDecimal espessuraLaje,
 
@@ -31,7 +34,7 @@ public record VigaRequest(
 	String naturezaCargaAdicional
 ) {
 	public boolean possuiDadosLaje() {
-		return cargaLajePorArea != null || areaInfluenciaLaje != null || espessuraLaje != null
+		return cargaLajePorArea != null || areaInfluenciaLaje != null || vaoLaje != null || espessuraLaje != null
 			|| tipoUsoLaje != null || sobrecargaPersonalizadaLaje != null;
 	}
 

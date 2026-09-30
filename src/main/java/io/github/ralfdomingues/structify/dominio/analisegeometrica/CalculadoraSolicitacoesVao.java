@@ -25,18 +25,19 @@ public class CalculadoraSolicitacoesVao {
 				BigDecimal volume = areaApoio.multiply(elemento.altura());
 				BigDecimal peso = volume.multiply(PESO_ESPECIFICO_CONCRETO_ARMADO);
 				BigDecimal pressao = elemento.altura().multiply(PESO_ESPECIFICO_CONCRETO_ARMADO);
-				var limite = new ResultadoLimiteCarga("NAO_SE_APLICA", peso, null, false,
-					"APOIO_CONTINUO_CONTRAVERGA", "SINAPI AF_03/2024, função e geometria da contraverga.",
-					"A contraverga está apoiada continuamente e distribui tensões locais; o modelo atual não possui vão estrutural nem carga externa correspondente para formar um limite de flexão comparável.");
+				var limite = new ResultadoLimiteCarga("DADOS_INSUFICIENTES", null, null,
+					false, "CONTRAVERGA_EM_APOIO_CONTINUO_SEM_MODELO_RESISTENTE",
+					"SINAPI AF_03/2024, função e geometria da contraverga; ABNT NBR 6120:2019, peso específico do concreto armado.",
+					"O peso próprio e a pressão média na base são informativos. Compará-los à compressão bruta do concreto não verifica a função da contraverga. Faltam ações do caixilho e da região do peitoril, resistência do apoio de alvenaria, armadura e modelo de fissuração/transferência para obter um limite compatível.");
 				solicitacao = new SolicitacaoElementoVao("CONTRAVERGA-SOL-001",
 					elemento.aplicavel() && elemento.cabeNaParede(), areaApoio, pressao, peso, null, null, limite,
 					"Peso próprio = comprimento " + elemento.comprimento() + " m × espessura "
 						+ elemento.espessuraAdotada() + " m × altura " + elemento.altura()
 						+ " m × 25 kN/m³ = " + peso + " kN. Pressão média na base contínua = "
-						+ peso + " kN / " + areaApoio + " m² = " + pressao + " kN/m².",
+						+ peso + " kN / " + areaApoio + " m² = " + pressao + " kN/m². Não é formado limite resistente sem uma ação funcional e a resistência do apoio.",
 					"ABNT NBR 6120:2019, peso específico do concreto armado; geometria da peça calculada.",
 					"Peça apoiada continuamente na alvenaria inferior; peso próprio distribuído uniformemente na base.",
-					"A pressão média é uma ação local, sem verificação de resistência. Momento fletor, cortante e reação lateral exigem modelo de apoio e cargas locais que não foram informados; não se atribui à contraverga a carga da alvenaria acima do vão.");
+					"Sem comparação resistente numérica: momento fletor, fissuração, pressão no apoio e ações locais exigem dados e modelos ausentes; não se atribui à contraverga a carga da alvenaria acima do vão.");
 			} else if (elemento.tipoElemento() == TipoElementoVao.VERGA) {
 				Abertura abertura = aberturas.get(elemento.indiceAbertura() - 1);
 				String motivo = motivoInaplicabilidade(elemento, abertura, aberturas, topoAlvenaria,

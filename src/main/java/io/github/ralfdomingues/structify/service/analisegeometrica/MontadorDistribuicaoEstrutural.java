@@ -78,7 +78,7 @@ public class MontadorDistribuicaoEstrutural {
 				BigDecimal areaInfluencia = entradaViga.areaInfluenciaLaje() == null ? null
 					: entradaViga.areaInfluenciaLaje().divide(BigDecimal.valueOf(quantidadePaineis), 8, RoundingMode.HALF_UP);
 				EntradaViga entradaPainel = new EntradaViga(entradaViga.largura(), entradaViga.fck(),
-					entradaViga.cargaLajePorArea(), areaInfluencia, entradaViga.espessuraLaje(), entradaViga.tipoUsoLaje(),
+					entradaViga.cargaLajePorArea(), areaInfluencia, entradaViga.vaoLaje(), entradaViga.espessuraLaje(), entradaViga.tipoUsoLaje(),
 					entradaViga.sobrecargaPersonalizadaLaje(), entradaViga.cargaAdicionalLinear(), entradaViga.naturezaCargaAdicional());
 				viga = calculadoraViga.calcular(entradaPainel, cargaParedePainel, fim.subtract(inicio));
 			}

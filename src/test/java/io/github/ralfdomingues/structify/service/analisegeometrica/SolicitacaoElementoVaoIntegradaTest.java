@@ -44,12 +44,11 @@ class SolicitacaoElementoVaoIntegradaTest {
 		assertThat(contraverga.solicitacao().cargaCaracteristicaTotal()).isPositive();
 		assertThat(contraverga.solicitacao().pesoPorArea()).isEqualByComparingTo("2.5");
 		assertThat(contraverga.solicitacao().reacaoEsquerda()).isNull();
-		assertThat(contraverga.solicitacao().limiteCarga().estado()).isEqualTo("NAO_SE_APLICA");
+		assertThat(contraverga.solicitacao().limiteCarga().estado()).isEqualTo("DADOS_INSUFICIENTES");
+		assertThat(contraverga.solicitacao().limiteCarga().cargaSolicitanteKN()).isNull();
 		assertThat(contraverga.solicitacao().limiteCarga().limiteResistenteKN()).isNull();
-		assertThat(contraverga.solicitacao().limiteCarga().estado()).isEqualTo("NAO_SE_APLICA");
-		assertThat(contraverga.solicitacao().limiteCarga().limiteResistenteKN()).isNull();
-		assertThat(contraverga.solicitacao().limiteCarga().estado()).isEqualTo("NAO_SE_APLICA");
-		assertThat(contraverga.solicitacao().limiteCarga().limiteResistenteKN()).isNull();
+		assertThat(contraverga.solicitacao().limiteCarga().capacidadeSuficiente()).isFalse();
+		assertThat(contraverga.solicitacao().limiteCarga().limitacoes()).contains("não verifica a função");
 		assertThat(resultado.resultadosRegrasTecnicas().getFirst().valor()).isEqualByComparingTo("2.10");
 	}
 

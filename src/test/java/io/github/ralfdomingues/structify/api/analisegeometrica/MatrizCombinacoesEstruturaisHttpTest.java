@@ -125,7 +125,10 @@ class MatrizCombinacoesEstruturaisHttpTest {
 			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares[0].resultadoPilar.limiteCarga.estado").value("CALCULADO_COMPARAVEL"))
 			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares[0].resultadoPilar.limiteCarga.cargaSolicitanteKN").isNumber())
 			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares[0].resultadoPilar.limiteCarga.limiteResistenteKN").isNumber())
-			.andExpect(jsonPath("$.avaliacaoConfiguracao.impedimentos", hasSize(0)));
+			.andExpect(jsonPath("$.avaliacaoConfiguracao.titulo").value("Verificação com erros"))
+			.andExpect(jsonPath("$.avaliacaoConfiguracao.impedimentos", hasSize(2)))
+			.andExpect(jsonPath("$.avaliacaoConfiguracao.impedimentos[*]", hasItems(
+				org.hamcrest.Matchers.containsString("não atende:"))));
 	}
 
 	@Test
@@ -162,7 +165,9 @@ class MatrizCombinacoesEstruturaisHttpTest {
 			.andExpect(jsonPath("$.elementosVao[0].solicitacao.limiteCarga.cargaSolicitanteKN").isNumber())
 			.andExpect(jsonPath("$.elementosVao[0].solicitacao.limiteCarga.limiteResistenteKN").isNumber())
 			.andExpect(jsonPath("$.elementosVao[1].solicitacao.codigoRegra").value("CONTRAVERGA-SOL-001"))
-			.andExpect(jsonPath("$.elementosVao[1].solicitacao.limiteCarga.estado").value("NAO_SE_APLICA"))
+			.andExpect(jsonPath("$.elementosVao[1].solicitacao.limiteCarga.estado").value("DADOS_INSUFICIENTES"))
+			.andExpect(jsonPath("$.elementosVao[1].solicitacao.limiteCarga.cargaSolicitanteKN").isEmpty())
+			.andExpect(jsonPath("$.elementosVao[1].solicitacao.limiteCarga.limiteResistenteKN").isEmpty())
 			.andExpect(jsonPath("$.elementosVao[1].solicitacao.pesoPorArea").value(2.5))
 			.andExpect(jsonPath("$.consolidacaoMateriais.totais[2].material").value("Peça pré-moldada de concreto armado"))
 			.andExpect(jsonPath("$.consolidacaoMateriais.totais[2].quantidade").value(34))

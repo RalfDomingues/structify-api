@@ -10,8 +10,8 @@ import java.util.Map;
 public final class CalculadoraPisoMadeira {
 	private static final BigDecimal PESO_ESPECIFICO = new BigDecimal("5.3955");
 	private static final BigDecimal ESPACAMENTO_MAXIMO = new BigDecimal("0.50");
-	private static final BigDecimal LARGURA_BARROTE = new BigDecimal("0.06");
-	private static final BigDecimal ALTURA_BARROTE = new BigDecimal("0.10");
+	private static final BigDecimal LARGURA_BARROTE = new BigDecimal("0.08");
+	private static final BigDecimal ALTURA_BARROTE = new BigDecimal("0.20");
 	private static final Map<String, BigDecimal> SOBRECARGAS = Map.of(
 		"RESIDENCIAL_GERAL", new BigDecimal("1.5"),
 		"SERVICO_LAVANDERIA", new BigDecimal("2.0"),
@@ -72,7 +72,7 @@ public final class CalculadoraPisoMadeira {
 			volumeAssoalho.add(volumeBarrotes), cargaPermanentePorArea, sobrecarga,
 			List.copyOf(barrotes), List.copyOf(reacoesPaineis), "NAO_VERIFICADO",
 			List.copyOf(reacoesPermanentesPaineis), List.copyOf(reacoesVariaveisPaineis),
-			"Tábuas apoiadas em barrotes a até 0,50 m (hipótese). Cada barrote biapoiado recebe "
+			"Tábuas apoiadas em barrotes de 8 × 20 cm, distribuídos a até 0,50 m (hipótese). Cada barrote biapoiado recebe "
 				+ "sua faixa tributária e entrega metade da carga ao frechal desta parede; a outra metade "
 				+ "segue ao apoio externo explicitado na cena.",
 			"Batista (2007), seção 3.5.5 e levantamento de seções; ABNT NBR 6120:2019, Tabela 10, p. 18 e 20; IPT, ficha pinho-do-paraná.",
