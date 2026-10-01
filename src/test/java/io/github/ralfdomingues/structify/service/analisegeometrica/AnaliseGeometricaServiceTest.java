@@ -66,7 +66,7 @@ class AnaliseGeometricaServiceTest {
 	}
 
 	@Test
-	void deveCalcularEquivalenciaSinapiEAvisarDivergenciaDaEspessura() {
+	void deveSelecionarComposicaoSinapiParaEspessuraInformada() {
 		ResultadoAnaliseGeometrica resultado = analiseGeometricaService.analisar(
 			new BigDecimal("8.00"),
 			new BigDecimal("2.80"),
@@ -78,7 +78,8 @@ class AnaliseGeometricaServiceTest {
 		assertThat(resultado.volume()).isEqualByComparingTo("3.1360");
 		assertThat(resultado.estimativaMaterial().aplicavel()).isTrue();
 		assertThat(resultado.estimativaMaterial().quantidade()).isPositive();
-		assertThat(resultado.estimativaMaterial().aviso()).contains("uma camada", "9 cm", "0.14 m");
+		assertThat(resultado.estimativaMaterial().aviso()).isBlank();
+		assertThat(resultado.estimativaMaterial().memoriaCalculo()).contains("referência de quantitativo 14 cm");
 		assertThat(resultado.resultadosRegrasTecnicas()).filteredOn(regra ->
 			regra.codigoRegra().equals("CARGA_LINEAR_PAREDE_001")).singleElement().satisfies(regra -> {
 			assertThat(regra.aplicavel()).isTrue();
@@ -176,7 +177,7 @@ class AnaliseGeometricaServiceTest {
 	}
 
 	@Test
-	void deveExplicarQueEspessuraLivreNaoRedimensionaComposicaoDeMadeira() {
+	void deveTratarEspessuraLivreComoEnvoltoriaGeometricaDeMadeira() {
 		ResultadoAnaliseGeometrica resultado = analiseGeometricaService.analisar(
 			new BigDecimal("8.00"), new BigDecimal("2.80"), new BigDecimal("0.20"),
 			"TABUA_E_MATA_JUNTA", List.of()
@@ -184,8 +185,9 @@ class AnaliseGeometricaServiceTest {
 
 		assertThat(resultado.estimativaMaterial().aplicavel()).isTrue();
 		assertThat(resultado.estimativaMaterial().componentes()).isNotEmpty();
-		assertThat(resultado.estimativaMaterial().aviso())
-			.contains("volume geométrico", "não redimensiona", "10 cm");
+		assertThat(resultado.estimativaMaterial().aviso()).isBlank();
+		assertThat(resultado.estimativaMaterial().memoriaCalculo())
+			.contains("envoltória", "20 cm", "seções");
 	}
 
 	@Test

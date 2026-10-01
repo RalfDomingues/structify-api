@@ -118,6 +118,8 @@ public class AvaliadorConfiguracao {
 		}
 
 		for (ResultadoRegraTecnica regra : regras) {
+			// Uma verificação ainda indisponível não torna a geometria informada incoerente.
+			if ("RESISTENCIA_PAREDE_001".equals(regra.codigoRegra())) continue;
 			if (regra.nivel() == NivelResultadoRegra.ALERTA || regra.nivel() == NivelResultadoRegra.ENTRADA_INVALIDA)
 				impedimentos.add(regra.nome() + ": " + regra.mensagem());
 			else if (regra.nivel() == NivelResultadoRegra.ATENCAO)
@@ -145,7 +147,9 @@ public class AvaliadorConfiguracao {
 				adicionarFalhaLimite(impedimentos, "Pilar " + pilar.indice(), pilar.resultadoPilar().limiteCarga());
 		}
 		for (ElementoVao elemento : elementosVao) {
-			if (elemento.solicitacao() != null)
+			// O vão livre da contraverga é apenas uma envoltória de referência;
+			// não classifica a casa apoiada continuamente sob a janela.
+			if (elemento.tipoElemento() == TipoElementoVao.VERGA && elemento.solicitacao() != null)
 				adicionarFalhaLimite(impedimentos,
 					(elemento.tipoElemento() == TipoElementoVao.VERGA ? "Verga" : "Contraverga")
 						+ " da abertura " + elemento.indiceAbertura(), elemento.solicitacao().limiteCarga());

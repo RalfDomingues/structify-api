@@ -9,7 +9,6 @@ import java.util.List;
 
 /** Estima os componentes controlados por área nas vedações de alvenaria. */
 public final class CalculadoraEstimativaAlvenaria {
-	private static final BigDecimal ESPESSURA_CONTROLADA = new BigDecimal("0.09");
 	private static final BigDecimal LITROS_POR_METRO_CUBICO = new BigDecimal("1000");
 
 	public EstimativaMaterial estimar(BigDecimal areaLiquida, BigDecimal espessura,
@@ -20,29 +19,33 @@ public final class CalculadoraEstimativaAlvenaria {
 	public EstimativaMaterial estimar(BigDecimal areaLiquida, BigDecimal areaElementosLocais,
 		BigDecimal espessura, boolean comVaos, Material material) {
 		BigDecimal areaAlvenaria = areaLiquida.subtract(areaElementosLocais).max(BigDecimal.ZERO);
-		ComposicaoAlvenariaSinapi composicao = ComposicaoAlvenariaSinapi.selecionar(material, areaAlvenaria, comVaos);
+		ComposicaoAlvenariaSinapi composicao = ComposicaoAlvenariaSinapi.selecionar(material, areaAlvenaria, comVaos, espessura);
 		BigDecimal blocosCalculados = areaAlvenaria.multiply(composicao.blocosPorMetroQuadrado());
 		BigDecimal blocosInteiros = blocosCalculados.setScale(0, RoundingMode.CEILING);
 		BigDecimal argamassa = areaAlvenaria.multiply(composicao.argamassaPorMetroQuadrado())
 			.setScale(4, RoundingMode.HALF_UP);
 		BigDecimal argamassaLitros = argamassa.multiply(LITROS_POR_METRO_CUBICO).stripTrailingZeros();
-		String referencia = "SINAPI " + composicao.codigoSinapi()
-			+ ", Caderno Alvenaria de vedação - Lote 1, p. " + composicao.paginaImpressa();
-		boolean espessuraCompativel = espessura.compareTo(ESPESSURA_CONTROLADA) == 0;
-		String aviso = espessuraCompativel ? "" :
-			"Estimativa teórica para uma camada do produto selecionado, que possui 9 cm de espessura nominal. " +
-			"A espessura geométrica informada foi " + espessura.stripTrailingZeros().toPlainString() +
-			" m; o sistema não presume parede dupla, revestimento ou outro arranjo construtivo.";
+		String espessuraCm = espessura.multiply(new BigDecimal("100")).stripTrailingZeros().toPlainString().replace('.', ',');
+		String referenciaCm = composicao.espessuraReferencia().multiply(new BigDecimal("100"))
+			.stripTrailingZeros().toPlainString().replace('.', ',');
+		String codigo = composicao.codigoSinapi().startsWith("01.PARE.")
+			? "composição do caderno " + composicao.codigoSinapi() + " (sem código SIPCI numérico)"
+			: "composição " + composicao.codigoSinapi();
+		String referencia = "SINAPI, Caderno Alvenaria de vedação - Lote 1, " + codigo
+			+ ", p. " + composicao.paginaImpressa();
+		String criterioEspessura = "Espessura informada " + espessuraCm + " cm; referência de quantitativo "
+			+ referenciaCm + " cm (bloco " + composicao.dimensoesBloco() + ").";
 
 		return new EstimativaMaterial(
 			material.codigo(), material.nome(), blocosInteiros, "un", BigDecimal.ZERO,
-			"Composição controlada por área de blocos, presença de vãos e bloco de 9 cm. Área de blocos = área líquida "
+			"Composição escolhida por espessura publicada mais próxima, área de blocos e presença de vãos. "
+				+ criterioEspessura + " Área de blocos = área líquida "
 				+ areaLiquida.stripTrailingZeros().toPlainString() + " m² - projeção de vergas/contravergas "
 				+ areaElementosLocais.stripTrailingZeros().toPlainString() + " m² = "
 				+ areaAlvenaria.stripTrailingZeros().toPlainString() + " m². " + referencia,
 			List.of(
 				new EstimativaComponente(
-					material == Material.BLOCO_CERAMICO ? "Blocos cerâmicos 9 x 19 x 19 cm" : "Blocos de concreto 9 x 19 x 39 cm",
+					(material == Material.BLOCO_CERAMICO ? "Blocos cerâmicos " : "Blocos de concreto ") + composicao.dimensoesBloco(),
 					blocosInteiros, "un",
 					"área de blocos x " + composicao.blocosPorMetroQuadrado().toPlainString() + " un/m² = "
 						+ blocosCalculados.setScale(4, RoundingMode.HALF_UP).toPlainString()
@@ -58,6 +61,6 @@ public final class CalculadoraEstimativaAlvenaria {
 					"INFORMACAO_DESCONHECIDA", null,
 					"A documentação consultada não confirmou separadamente perda incorporada no coeficiente de argamassa",
 					"Nenhum percentual adicional é aplicado pelo Structify; a presença de perda no coeficiente publicado permanece não confirmada")),
-			true, "", aviso);
+			true, "", "");
 	}
 }

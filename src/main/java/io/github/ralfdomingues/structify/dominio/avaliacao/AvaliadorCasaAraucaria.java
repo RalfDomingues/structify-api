@@ -16,8 +16,6 @@ public final class AvaliadorCasaAraucaria {
 		ResultadoCasaAraucaria casa) {
 		var impedimentos = new ArrayList<String>();
 		var ressalvas = new ArrayList<String>();
-		ressalvas.add("A carga da vedação de tábuas é calculada, mas a capacidade resistente da parede não é formada sem um modelo de ligações e restrições laterais; as peças do caminho de cargas são verificadas separadamente.");
-		ressalvas.add("A carga da vedação de tábuas é calculada, mas a capacidade resistente da parede não é formada sem um modelo de ligações e restrições laterais; as peças do caminho de cargas são verificadas separadamente.");
 		if (casa.paineis().size() == 1 && comprimento.compareTo(new BigDecimal("7")) > 0)
 			ressalvas.add("O vão único supera a faixa geométrica preliminar de 7 m; considere esteios intermediários e avaliação estrutural profissional.");
 		if (casa.pisoSuperior() != null && casa.pisoSuperior().sobrecargaUsoPorArea().signum() == 0)

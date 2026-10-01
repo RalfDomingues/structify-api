@@ -9,7 +9,7 @@ public enum Material {
 
 	BLOCO_CERAMICO(
 		"BLOCO_CERAMICO",
-		"Bloco cerâmico 9 x 19 x 19 cm",
+		"Bloco cerâmico",
 		"un",
 		BigDecimal.ZERO,
 		new BigDecimal("0.09"),
@@ -17,7 +17,7 @@ public enum Material {
 	),
 	BLOCO_CONCRETO(
 		"BLOCO_CONCRETO",
-		"Bloco de concreto 9 x 19 x 39 cm",
+		"Bloco de concreto",
 		"un",
 		BigDecimal.ZERO,
 		new BigDecimal("0.09"),

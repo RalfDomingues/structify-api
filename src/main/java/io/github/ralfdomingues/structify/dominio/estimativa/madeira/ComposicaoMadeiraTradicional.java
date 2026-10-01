@@ -37,6 +37,10 @@ public class ComposicaoMadeiraTradicional {
 		return new EstimativaMaterial(material.codigo(), material.nome(),
 			tabuasEquivalentes, "un", material.percentualPerda(),
 			"Fechamento de uma camada de tabuas verticais, com mata-juntas nas faces interna e externa. " + FONTE
+				+ " Espessura geométrica informada para a envoltória da parede: "
+				+ parede.espessura().multiply(new BigDecimal("100")).stripTrailingZeros().toPlainString()
+				+ " cm. As quantidades, os volumes de madeira instalada e o peso próprio usam as seções "
+				+ "das tábuas (2,5 cm) e mata-juntas (1,2 cm) do perfil, independentemente da profundidade da envoltória."
 				+ " Pilares, vigas e piso superior nao fazem parte do quantitativo da vedacao."
 				+ (complementoMemoria == null || complementoMemoria.isBlank() ? "" : " " + complementoMemoria),
 			List.of(

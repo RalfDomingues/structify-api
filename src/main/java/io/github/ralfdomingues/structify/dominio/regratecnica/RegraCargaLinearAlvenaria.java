@@ -45,9 +45,10 @@ public final class RegraCargaLinearAlvenaria {
 		String informada = emCentimetros(parede.espessura());
 		String publicada = emCentimetros(referencia.espessura());
 		return new ResultadoRegraTecnica(CODIGO, NOME,
-			exata ? NivelResultadoRegra.INFORMACAO : NivelResultadoRegra.ATENCAO, true,
+			NivelResultadoRegra.INFORMACAO, true,
 			exata ? "Ação linear preliminar calculada para a combinação exata coberta pela NBR 6120."
-				: "Ação linear preliminar aproximada pela espessura normativa mais próxima.",
+				: "Ação linear preliminar: espessura informada " + informada
+					+ " cm; referência normativa mais próxima " + publicada + " cm.",
 			cargaLinear, "kN/m",
 			"Espessura informada = " + informada + " cm; espessura de referência = " + publicada
 				+ " cm; diferença = " + emCentimetros(referencia.diferenca())
