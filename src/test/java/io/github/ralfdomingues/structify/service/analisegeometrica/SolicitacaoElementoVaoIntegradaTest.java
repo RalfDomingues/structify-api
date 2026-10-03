@@ -44,12 +44,11 @@ class SolicitacaoElementoVaoIntegradaTest {
 		assertThat(contraverga.solicitacao().cargaCaracteristicaTotal()).isPositive();
 		assertThat(contraverga.solicitacao().pesoPorArea()).isEqualByComparingTo("2.5");
 		assertThat(contraverga.solicitacao().reacaoEsquerda()).isNull();
-		assertThat(contraverga.solicitacao().limiteCarga().estado()).isEqualTo("DADOS_INSUFICIENTES");
-		assertThat(contraverga.solicitacao().limiteCarga().cargaSolicitanteKN()).isNull();
-		assertThat(contraverga.solicitacao().limiteCarga().limiteResistenteKN()).isNull();
-		assertThat(contraverga.solicitacao().limiteCarga().capacidadeSuficiente()).isFalse();
-		assertThat(contraverga.solicitacao().limiteCarga().limitacoes()).contains("não verifica a função");
-		assertThat(resultado.resultadosRegrasTecnicas().getFirst().valor()).isEqualByComparingTo("2.10");
+		assertThat(contraverga.solicitacao().limiteCarga().estado()).isEqualTo("CALCULADO_COMPARAVEL");
+		assertThat(contraverga.solicitacao().limiteCarga().cargaSolicitanteKN()).isPositive();
+		assertThat(contraverga.solicitacao().limiteCarga().limiteResistenteKN()).isPositive();
+		assertThat(contraverga.solicitacao().limiteCarga().limitacoes()).contains("vão livre", "apoio contínuo");
+		assertThat(resultado.resultadosRegrasTecnicas().getFirst().valor()).isEqualByComparingTo("1.848");
 	}
 
 	@Test
@@ -71,7 +70,7 @@ class SolicitacaoElementoVaoIntegradaTest {
 		var verga = resultado.elementosVao().stream()
 			.filter(elemento -> elemento.tipoElemento() == TipoElementoVao.VERGA).findFirst().orElseThrow();
 
-		assertThat(resultado.resultadosRegrasTecnicas().getFirst().valor()).isEqualByComparingTo("2.00");
+		assertThat(resultado.resultadosRegrasTecnicas().getFirst().valor()).isEqualByComparingTo("1.743");
 		assertThat(verga.solicitacao().pesoPorArea()).isEqualByComparingTo("0.7");
 	}
 

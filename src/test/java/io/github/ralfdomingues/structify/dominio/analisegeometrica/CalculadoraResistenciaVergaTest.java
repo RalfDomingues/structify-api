@@ -46,5 +46,34 @@ class CalculadoraResistenciaVergaTest {
 			new BigDecimal("0.10"), BigDecimal.ZERO)).isInstanceOf(IllegalArgumentException.class);
 		assertThatThrownBy(() -> calculadora.calcular(new BigDecimal("1"), new BigDecimal("0.10"),
 			new BigDecimal("0.10"), new BigDecimal("-1"))).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> calculadora.calcular(null, new BigDecimal("0.10"),
+			new BigDecimal("0.10"), BigDecimal.ZERO)).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> calculadora.calcular(new BigDecimal("1"), null,
+			new BigDecimal("0.10"), BigDecimal.ZERO)).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> calculadora.calcular(new BigDecimal("1"), new BigDecimal("0.10"),
+			null, BigDecimal.ZERO)).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> calculadora.calcular(new BigDecimal("1"), new BigDecimal("0.10"),
+			new BigDecimal("0.10"), null)).isInstanceOf(IllegalArgumentException.class);
+	}
+
+	@Test
+	void contravergaUsaVaoHipoteticoEIndicaQuandoNaoCabeOuNaoAtende() {
+		var curta = calculadora.calcularContraverga(new BigDecimal("1"), new BigDecimal("0.10"),
+			new BigDecimal("0.10"));
+		var longa = calculadora.calcularContraverga(new BigDecimal("20"), new BigDecimal("0.10"),
+			new BigDecimal("0.10"));
+		var semAltura = calculadora.calcularContraverga(new BigDecimal("1"), new BigDecimal("0.10"),
+			new BigDecimal("0.02"));
+		var semDuctilidade = calculadora.calcular(new BigDecimal("1"), new BigDecimal("0.09"),
+			new BigDecimal("0.03"), BigDecimal.ZERO);
+
+		assertThat(curta.cargaSolicitanteKN()).isEqualByComparingTo("0.35");
+		assertThat(curta.estado()).isEqualTo("CALCULADO_COMPARAVEL");
+		assertThat(curta.capacidadeSuficiente()).isTrue();
+		assertThat(curta.limitacoes()).contains("apoio contínuo inferior");
+		assertThat(longa.capacidadeSuficiente()).isFalse();
+		assertThat(semAltura.estado()).isEqualTo("DADOS_INSUFICIENTES");
+		assertThat(semAltura.cargaSolicitanteKN()).isNull();
+		assertThat(semDuctilidade.estado()).isEqualTo("DADOS_INSUFICIENTES");
 	}
 }

@@ -12,19 +12,24 @@ import java.util.List;
 /** Vedacao da Casa de Araucaria: estrutura e piso possuem inventarios separados. */
 public class ComposicaoMadeiraTradicional {
 	private static final BigDecimal MODULO_TABUA = new BigDecimal("0.30");
-	private static final InventarioVedacaoMadeira.Parametros PARAMETROS =
-		new InventarioVedacaoMadeira.Parametros(MODULO_TABUA, new BigDecimal("0.025"),
-			new BigDecimal("0.06"), new BigDecimal("0.012"));
+	private static final BigDecimal ESPESSURA_REFERENCIA_PAREDE = new BigDecimal("0.10");
+	private static final BigDecimal ESPESSURA_REFERENCIA_TABUA = new BigDecimal("0.025");
+	private static final BigDecimal ESPESSURA_REFERENCIA_MATA_JUNTA = new BigDecimal("0.012");
 	private static final String FONTE = "Szucs e Batista (2007), Casa de Araucaria, p. 800; "
-		+ "Batista (2007), sec. 3.5.2-3.5.5. Secao da mata-junta de 6 x 1,2 cm "
-		+ "adotada provisoriamente da variante de Zani (2013), pendente de confirmacao para Curitiba.";
+		+ "Batista (2007), sec. 3.5.2-3.5.5. Secao de referencia da mata-junta de 6 x 1,2 cm "
+		+ "adotada provisoriamente da variante de Zani (2013) para parede de 10 cm; "
+		+ "as demais bitolas sao escaladas por hipotese didatica, pendente de confirmacao para Curitiba.";
 
-	public static InventarioVedacaoMadeira.Parametros parametros() {
-		return PARAMETROS;
+	public static InventarioVedacaoMadeira.Parametros parametros(Parede parede) {
+		// Família geométrica didática: 10 cm de parede correspondem à tábua de 2,5 cm documentada.
+		BigDecimal escala = parede.espessura().divide(ESPESSURA_REFERENCIA_PAREDE);
+		return new InventarioVedacaoMadeira.Parametros(MODULO_TABUA,
+			ESPESSURA_REFERENCIA_TABUA.multiply(escala), new BigDecimal("0.06"),
+			ESPESSURA_REFERENCIA_MATA_JUNTA.multiply(escala));
 	}
 
 	public EstimativaMaterial estimar(Parede parede, List<Abertura> aberturas, Material material) {
-		var inventario = InventarioVedacaoMadeira.calcular(parede, aberturas, PARAMETROS);
+		var inventario = InventarioVedacaoMadeira.calcular(parede, aberturas, parametros(parede));
 		return estimar(parede, material, inventario, "");
 	}
 
@@ -34,24 +39,33 @@ public class ComposicaoMadeiraTradicional {
 			.divide(MODULO_TABUA.multiply(parede.altura()), 8, RoundingMode.HALF_UP)
 			.setScale(0, RoundingMode.CEILING);
 		BigDecimal mataJuntasEquivalentes = BigDecimal.valueOf(inventario.quantidadeMataJuntas());
+		var perfil = parametros(parede);
+		String bitolaTabuaCm = perfil.espessuraTabua().multiply(new BigDecimal("100"))
+			.stripTrailingZeros().toPlainString();
+		String bitolaMataJuntaCm = perfil.espessuraMataJunta().multiply(new BigDecimal("100"))
+			.stripTrailingZeros().toPlainString();
 		return new EstimativaMaterial(material.codigo(), material.nome(),
 			tabuasEquivalentes, "un", material.percentualPerda(),
 			"Fechamento de uma camada de tabuas verticais, com mata-juntas nas faces interna e externa. " + FONTE
-				+ " Espessura geométrica informada para a envoltória da parede: "
+				+ " Espessura informada da parede: "
 				+ parede.espessura().multiply(new BigDecimal("100")).stripTrailingZeros().toPlainString()
-				+ " cm. As quantidades, os volumes de madeira instalada e o peso próprio usam as seções "
-				+ "das tábuas (2,5 cm) e mata-juntas (1,2 cm) do perfil, independentemente da profundidade da envoltória."
+				+ " cm. Perfil proporcional adotado: tábua de " + bitolaTabuaCm
+				+ " cm e mata-juntas de " + bitolaMataJuntaCm
+				+ " cm de espessura; 10 cm de parede correspondem à composição de referência "
+				+ "de 2,5 cm e 1,2 cm. Os volumes e o peso próprio usam essas seções físicas."
 				+ " Pilares, vigas e piso superior nao fazem parte do quantitativo da vedacao."
 				+ (complementoMemoria == null || complementoMemoria.isBlank() ? "" : " " + complementoMemoria),
 			List.of(
 				new EstimativaComponente(NomesComponentesMadeira.TABUAS_FECHAMENTO,
 					tabuasEquivalentes, "un",
-					"Área líquida / (0,30 m × altura), arredondada para cima; espessura nominal 2,5 cm; volume instalado "
+					"Área líquida / (0,30 m × altura), arredondada para cima; espessura adotada da tábua "
+						+ bitolaTabuaCm + " cm; volume instalado "
 						+ inventario.volumeTabuas().toPlainString() + " m³. " + FONTE,
 					"NENHUMA_PERDA_CONSIDERADA", null, "Não se aplica", "Sem reserva de compra"),
 				new EstimativaComponente(NomesComponentesMadeira.MATA_JUNTAS_DUAS_FACES, mataJuntasEquivalentes, "un",
 					inventario.quantidadeMataJuntas() + " trechos físicos do inventário; "
-						+ inventario.metrosMataJuntas().toPlainString() + " m instalados; volume "
+						+ inventario.metrosMataJuntas().toPlainString() + " m instalados; espessura adotada "
+						+ bitolaMataJuntaCm + " cm; volume "
 						+ inventario.volumeMataJuntas().toPlainString() + " m³. " + FONTE,
 					"NENHUMA_PERDA_CONSIDERADA", null, "Não se aplica", "Sem reserva de compra")
 			));

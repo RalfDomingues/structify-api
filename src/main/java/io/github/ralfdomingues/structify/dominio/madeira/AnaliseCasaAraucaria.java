@@ -67,7 +67,7 @@ public final class AnaliseCasaAraucaria {
 				}
 			}
 			var vedacao = InventarioVedacaoMadeira.calcularTrecho(parede, aberturas,
-				ComposicaoMadeiraTradicional.parametros(), inicioVedacao, fimVedacao);
+				ComposicaoMadeiraTradicional.parametros(parede), inicioVedacao, fimVedacao);
 			BigDecimal peso = vedacao.volumeTotal().multiply(PESO_ESPECIFICO);
 			BigDecimal q = peso.divide(fim.subtract(inicio), 12, RoundingMode.HALF_UP);
 			var resultadoVedacao = new ResultadoVedacaoMadeiraPainel(vedacao.areaTabuas(),
@@ -77,7 +77,7 @@ public final class AnaliseCasaAraucaria {
 				"Trecho entre as faces dos esteios: " + inicioVedacao + " a " + fimVedacao
 					+ " m; peso = volume instalado × 5,3955 kN/m³; q = peso / vão nominal do baldrame.",
 				"Szucs e Batista (2007); Batista (2007); IPT, ficha pinho-do-paraná.",
-				"Mata-junta 6 × 1,2 cm provisória; resistência, ligações e estabilidade não verificadas.");
+				"Espessura da mata-junta proporcional à parede, com referência provisória de 1,2 cm para parede de 10 cm; ligações e estabilidade não verificadas.");
 			paineis.add(new ResultadoCasaAraucaria.Painel(indice + 1, inicio, fim,
 				inicioVedacao, fimVedacao, resultadoVedacao));
 			pesos.add(peso);

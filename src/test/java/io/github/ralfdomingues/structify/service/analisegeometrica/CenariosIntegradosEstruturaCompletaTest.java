@@ -56,7 +56,8 @@ class CenariosIntegradosEstruturaCompletaTest {
 		assertThat(comAbertura.elementosVao().getFirst().solicitacao().cargaCaracteristicaTotal()).isPositive();
 		assertThat(comAbertura.distribuicaoEstrutural().paineis().getFirst().resultadoViga().cargaCaracteristicaTotal())
 			.isEqualByComparingTo(semAbertura.distribuicaoEstrutural().paineis().getFirst()
-				.resultadoViga().cargaCaracteristicaTotal());
+				.resultadoViga().cargaCaracteristicaTotal()
+				.subtract(bd("0.7").multiply(bd("1.2")).divide(bd("6"), 8, java.math.RoundingMode.HALF_UP)));
 	}
 
 	@Test

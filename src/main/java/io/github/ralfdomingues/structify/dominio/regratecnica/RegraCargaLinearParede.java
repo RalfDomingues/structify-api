@@ -20,7 +20,7 @@ public class RegraCargaLinearParede {
 	public ResultadoRegraTecnica avaliar(Parede parede, Material material, List<Abertura> aberturas) {
 		return material == Material.TABUA_E_MATA_JUNTA
 			? madeira.avaliar(parede, aberturas)
-			: alvenaria.avaliar(parede, material);
+			: alvenaria.avaliar(parede, material, aberturas);
 	}
 
 	/** Peso por área nominal publicado para uso na regra de solicitações dos vãos. */

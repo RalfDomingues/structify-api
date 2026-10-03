@@ -177,7 +177,7 @@ class AnaliseGeometricaServiceTest {
 	}
 
 	@Test
-	void deveTratarEspessuraLivreComoEnvoltoriaGeometricaDeMadeira() {
+	void deveTratarEspessuraLivreComoBitolaFisicaProporcionalDeMadeira() {
 		ResultadoAnaliseGeometrica resultado = analiseGeometricaService.analisar(
 			new BigDecimal("8.00"), new BigDecimal("2.80"), new BigDecimal("0.20"),
 			"TABUA_E_MATA_JUNTA", List.of()
@@ -187,7 +187,7 @@ class AnaliseGeometricaServiceTest {
 		assertThat(resultado.estimativaMaterial().componentes()).isNotEmpty();
 		assertThat(resultado.estimativaMaterial().aviso()).isBlank();
 		assertThat(resultado.estimativaMaterial().memoriaCalculo())
-			.contains("envoltória", "20 cm", "seções");
+			.contains("20 cm", "tábua de 5 cm", "mata-juntas de 2.4 cm", "seções físicas");
 	}
 
 	@Test
@@ -222,10 +222,9 @@ class AnaliseGeometricaServiceTest {
 		assertThat(distribuicao.pilares().get(1).resultadoPilar().solicitacaoVigaDeCalculo())
 			.isGreaterThan(distribuicao.pilares().getFirst().resultadoPilar().solicitacaoVigaDeCalculo());
 		assertThat(distribuicao.estadoVerificacaoEstrutural()).isEqualTo("NAO_VERIFICADO");
-		assertThat(resultado.avaliacaoConfiguracao().estado().name()).isEqualTo("CONFIGURACAO_COM_RESSALVAS");
+		assertThat(resultado.avaliacaoConfiguracao().estado().name()).isEqualTo("CONFIGURACAO_COERENTE");
 		assertThat(resultado.avaliacaoConfiguracao().impedimentos()).isEmpty();
-		assertThat(resultado.avaliacaoConfiguracao().ressalvas())
-			.anyMatch(ressalva -> ressalva.contains("Resistencia da vedacao"));
+		assertThat(resultado.avaliacaoConfiguracao().ressalvas()).isEmpty();
 	}
 
 	@Test

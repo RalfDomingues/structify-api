@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class CalculadoraResistenciaFlexaoConcretoTest {
 	private final CalculadoraResistenciaFlexaoConcreto calculadora = new CalculadoraResistenciaFlexaoConcreto();
@@ -29,6 +31,16 @@ class CalculadoraResistenciaFlexaoConcretoTest {
 			BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
 		assertThat(r.estado()).isEqualTo("DADOS_INSUFICIENTES");
 		assertThat(r.momentoResistenteKNm()).isNull();
+	}
+
+	@ParameterizedTest
+	@CsvSource({"20, 72.00", "35, 78.72", "45, 93.12", "50, 99.84"})
+	void classesTabuladasRecalculamArmaduraMinimaDaMesmaSecao(String fck, String areaMinima) {
+		var resultado = calculadora.calcular(new BigDecimal("0.12"), new BigDecimal("0.40"),
+			new BigDecimal(fck), BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
+		assertThat(resultado.estado()).isEqualTo("CALCULADO_COMPARAVEL");
+		assertThat(resultado.areaMinimaMm2()).isEqualByComparingTo(areaMinima);
+		assertThat(resultado.momentoResistenteKNm()).isPositive();
 	}
 
 	@Test

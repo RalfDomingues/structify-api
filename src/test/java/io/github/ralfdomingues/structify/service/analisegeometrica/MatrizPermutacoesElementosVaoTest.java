@@ -32,7 +32,7 @@ class MatrizPermutacoesElementosVaoTest {
 			assertThat(elemento.aplicavel()).isTrue();
 			assertThat(elemento.cabeNaParede()).isTrue();
 		});
-		assertThat(resultado.avaliacaoConfiguracao().estado()).isEqualTo(EstadoAvaliacao.CONFIGURACAO_COM_RESSALVAS);
+		assertThat(resultado.avaliacaoConfiguracao().estado()).isEqualTo(EstadoAvaliacao.CONFIGURACAO_COERENTE);
 		assertThat(resultado.avaliacaoConfiguracao().impedimentos()).isEmpty();
 		assertThat(resultado.avaliacaoConfiguracao().impedimentos()).isEmpty();
 	}

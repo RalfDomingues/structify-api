@@ -25,7 +25,7 @@ class RegraCargaLinearParedeTest {
 		assertThat(resultado.valor()).isEqualByComparingTo("1.96");
 		assertThat(resultado.unidade()).isEqualTo("kN/m");
 		assertThat(resultado.fonte()).contains("NBR 6120:2019", "Tabela 2", "p. 11");
-		assertThat(resultado.versao()).isEqualTo("2.3.0");
+		assertThat(resultado.versao()).isEqualTo("2.4.0");
 		assertThat(resultado.interpretacao()).contains("ação permanente linear", "não é", "dimensionamento");
 		assertThat(resultado.motivoAplicabilidade()).contains("peso por área explícito");
 		assertThat(resultado.referenciaAtualRelacionada()).contains("Melo (2013)", "Errata 1:2019");
@@ -41,6 +41,25 @@ class RegraCargaLinearParedeTest {
 	}
 
 	@Test
+	void deveDescontarAberturasDaAcaoMediaDaAlvenaria() {
+		Parede parede = new Parede(new BigDecimal("8"), new BigDecimal("2.8"), new BigDecimal("0.09"));
+		List<Abertura> aberturas = List.of(
+			new Abertura(TipoAbertura.JANELA, new BigDecimal("1.2"), new BigDecimal("1.2"), 1,
+				new BigDecimal("1.775"), new BigDecimal("0.8")),
+			new Abertura(TipoAbertura.PORTA, new BigDecimal("0.9"), new BigDecimal("2.1"), 1,
+				new BigDecimal("4.697"), null),
+			new Abertura(TipoAbertura.JANELA, new BigDecimal("1.2"), new BigDecimal("1.2"), 1,
+				new BigDecimal("6.3"), new BigDecimal("0.8")));
+		ResultadoRegraTecnica semAberturas = regra.avaliar(parede, Material.BLOCO_CERAMICO);
+		ResultadoRegraTecnica comAberturas = regra.avaliar(parede, Material.BLOCO_CERAMICO, aberturas);
+		assertThat(semAberturas.valor()).isEqualByComparingTo("1.96");
+		assertThat(comAberturas.valor()).isEqualByComparingTo("1.542625");
+		assertThat(comAberturas.valor().multiply(parede.comprimento()))
+			.isEqualByComparingTo(parede.calcularAreaLiquida(aberturas).multiply(new BigDecimal("0.7")));
+		assertThat(comAberturas.memoriaCalculo()).contains("17.63", "desconta as aberturas");
+	}
+
+	@Test
 	void deveRetornarAcaoLinearPreliminarDaMadeira() {
 		Parede parede = new Parede(new BigDecimal("8.00"), new BigDecimal("2.80"), new BigDecimal("0.20"));
 		List<Abertura> aberturas = List.of(
@@ -52,7 +71,7 @@ class RegraCargaLinearParedeTest {
 
 		assertThat(resultado.codigoRegra()).isEqualTo("CARGA_LINEAR_MADEIRA_001");
 		assertThat(resultado.aplicavel()).isTrue();
-		assertThat(resultado.valor().setScale(2, RoundingMode.HALF_UP)).isEqualByComparingTo("0.36");
+		assertThat(resultado.valor().setScale(2, RoundingMode.HALF_UP)).isEqualByComparingTo("0.71");
 		assertThat(resultado.unidade()).isEqualTo("kN/m");
 		assertThat(resultado.memoriaCalculo()).contains("V tábuas", "V mata-juntas", "ação linear média")
 			.doesNotContain("V esteios", "V quadros", "V enquadramento");
@@ -90,7 +109,7 @@ class RegraCargaLinearParedeTest {
 		ResultadoRegraTecnica resultado = regra.avaliar(
 			new Parede(new BigDecimal("4.00"), new BigDecimal("2.80"), new BigDecimal("0.16")), Material.BLOCO_CERAMICO);
 		assertThat(resultado.aplicavel()).isTrue();
-		assertThat(resultado.nivel()).isEqualTo(NivelResultadoRegra.ATENCAO);
+		assertThat(resultado.nivel()).isEqualTo(NivelResultadoRegra.INFORMACAO);
 		assertThat(resultado.valor()).isEqualByComparingTo("3.08");
 		assertThat(resultado.memoriaCalculo()).contains("16 cm", "14 cm", "diferença = 2 cm");
 	}
@@ -101,9 +120,9 @@ class RegraCargaLinearParedeTest {
 			new Parede(new BigDecimal("8.00"), new BigDecimal("2.80"), new BigDecimal("0.20")), Material.BLOCO_CONCRETO);
 
 		assertThat(resultado.aplicavel()).isTrue();
-		assertThat(resultado.nivel()).isEqualTo(NivelResultadoRegra.ATENCAO);
+		assertThat(resultado.nivel()).isEqualTo(NivelResultadoRegra.INFORMACAO);
 		assertThat(resultado.valor()).isEqualByComparingTo("5.04");
-		assertThat(resultado.mensagem()).contains("aproximada", "mais próxima");
+		assertThat(resultado.mensagem()).contains("espessura informada", "mais próxima");
 		assertThat(resultado.memoriaCalculo()).contains("20 cm", "19 cm", "diferença = 1 cm");
 		assertThat(resultado.motivoAplicabilidade()).contains("20 cm", "19 cm", "limite correspondente");
 	}
@@ -146,7 +165,7 @@ class RegraCargaLinearParedeTest {
 			new Parede(new BigDecimal("8.00"), new BigDecimal("2.80"), new BigDecimal("0.138")), Material.BLOCO_CERAMICO);
 
 		assertThat(resultado.aplicavel()).isTrue();
-		assertThat(resultado.nivel()).isEqualTo(NivelResultadoRegra.ATENCAO);
+		assertThat(resultado.nivel()).isEqualTo(NivelResultadoRegra.INFORMACAO);
 		assertThat(resultado.valor()).isEqualByComparingTo("3.08");
 		assertThat(resultado.memoriaCalculo()).contains("13,8 cm", "14 cm", "diferença = 0,2 cm");
 	}
@@ -164,6 +183,6 @@ class RegraCargaLinearParedeTest {
 		ResultadoRegraTecnica resultado = regra.avaliar(
 			new Parede(new BigDecimal("4.00"), new BigDecimal("3.00"), new BigDecimal(espessura)), Material.BLOCO_CERAMICO);
 		assertThat(resultado.aplicavel()).isTrue();
-		assertThat(resultado.nivel()).isEqualTo(NivelResultadoRegra.ATENCAO);
+		assertThat(resultado.nivel()).isEqualTo(NivelResultadoRegra.INFORMACAO);
 	}
 }
