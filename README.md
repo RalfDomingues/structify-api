@@ -17,9 +17,12 @@ DB_URL=jdbc:postgresql://localhost:5432/structify
 DB_USERNAME=structify
 DB_PASSWORD=senha_local
 CORS_ALLOWED_ORIGINS=http://localhost:4200,http://127.0.0.1:4200
+LOCAL_PROFILES_ENABLED=true
 ```
 
 `CORS_ALLOWED_ORIGINS` aceita uma lista separada por vírgulas. Em produção, informe somente as origens que hospedam o frontend.
+
+`LOCAL_PROFILES_ENABLED=true` libera as rotas locais sem senha para perfis (`GET/POST /api/perfis-locais`, `PUT /api/perfis-locais/{id}`) e projetos (`GET/POST /api/perfis-locais/{id}/projetos`, `PUT/POST /api/perfis-locais/{id}/projetos/{projetoId}`). Mantenha `false` em qualquer servidor compartilhado: selecionar um perfil não autentica o usuário nem protege seus dados.
 
 ## Execução e testes
 
