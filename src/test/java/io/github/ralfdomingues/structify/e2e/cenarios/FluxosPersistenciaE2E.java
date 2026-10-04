@@ -7,6 +7,8 @@ import io.github.ralfdomingues.structify.e2e.constantes.RotasApi;
 import io.github.ralfdomingues.structify.e2e.factory.DadosTesteApi;
 import io.github.ralfdomingues.structify.e2e.suporte.SuporteApiE2E;
 import java.util.UUID;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -71,6 +73,40 @@ class FluxosPersistenciaE2E extends SuporteApiE2E {
 
 		assertThat(api.excluir(RotasApi.projeto(usuarioId, projetoId)).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
 		assertThat(api.consultar(rotaAtual).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void salvaERecarregaConfiguracaoCompletaDoDesenho() {
+		UUID usuarioId = criarPerfil();
+		UUID projetoId = criarProjeto(usuarioId, "Projeto com desenho completo");
+		Map<String, Object> requisicao = DadosTesteApi.snapshot(8);
+		Map<String, Object> snapshot = (Map<String, Object>) requisicao.get("snapshot");
+		Map<String, Object> valores = (Map<String, Object>) snapshot.get("valores");
+		Map<String, Object> viga = (Map<String, Object>) valores.get("viga");
+		Map<String, Object> pilar = (Map<String, Object>) valores.get("pilar");
+		viga.put("largura", 30);
+		viga.put("fck", 25);
+		viga.put("comprimentoLaje", 4);
+		viga.put("larguraLaje", 3);
+		viga.put("espessuraLaje", 10);
+		viga.put("tipoUsoLaje", "RESIDENCIAL_GERAL");
+		pilar.put("incluir", true);
+		pilar.put("alturaLivre", 2.8);
+		snapshot.put("aberturas", List.of(Map.of(
+			"tipo", "JANELA", "largura", 1.2, "unidadeLargura", "m", "altura", 1.1,
+			"unidadeAltura", "m", "centroHorizontal", 2, "distanciaPiso", 0.9,
+			"unidadeDistanciaPiso", "m")));
+
+		ResponseEntity<JsonNode> salva = api.criar(RotasApi.versoes(usuarioId, projetoId), requisicao);
+		assertThat(salva.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+		JsonNode carregado = api.consultar(RotasApi.versaoAtual(usuarioId, projetoId)).getBody().path("snapshot");
+		assertThat(carregado).isEqualTo(salva.getBody().path("snapshot"));
+		assertThat(carregado.path("valores").path("viga").path("largura").asInt()).isEqualTo(30);
+		assertThat(carregado.path("valores").path("viga").path("espessuraLaje").asInt()).isEqualTo(10);
+		assertThat(carregado.path("valores").path("pilar").path("incluir").asBoolean()).isTrue();
+		assertThat(carregado.path("aberturas").size()).isEqualTo(1);
+		assertThat(carregado.path("aberturas").get(0).path("largura").asDouble()).isEqualTo(1.2);
 	}
 
 	@Test
