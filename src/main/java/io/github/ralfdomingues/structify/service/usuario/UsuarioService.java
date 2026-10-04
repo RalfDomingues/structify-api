@@ -22,7 +22,7 @@ public class UsuarioService {
 
 	@Transactional(readOnly = true)
 	public List<Usuario> listar() {
-		return repository.findAllByOrderByNomeAsc();
+		return repository.findAllByArquivadoFalseOrderByNomeAsc();
 	}
 
 	@Transactional
@@ -38,8 +38,7 @@ public class UsuarioService {
 
 	@Transactional
 	public Usuario renomear(UUID id, String nome) {
-		Usuario usuario = repository.findById(id)
-			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Perfil não encontrado"));
+		Usuario usuario = obterAtivo(id);
 		String normalizado = normalizar(nome);
 		if (usuario.getNome().equals(normalizado)) return usuario;
 		if (!usuario.getNome().equalsIgnoreCase(normalizado)) validarNomeDisponivel(normalizado);
@@ -51,6 +50,16 @@ public class UsuarioService {
 		}
 	}
 
+	@Transactional
+	public void arquivar(UUID id) {
+		obterAtivo(id).arquivar();
+	}
+
+	private Usuario obterAtivo(UUID id) {
+		return repository.findByIdAndArquivadoFalse(id)
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Perfil não encontrado"));
+	}
+
 	private String normalizar(String nome) {
 		if (nome == null || nome.trim().isEmpty() || nome.trim().length() > 80) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O nome do perfil deve ter entre 1 e 80 caracteres");
@@ -59,7 +68,7 @@ public class UsuarioService {
 	}
 
 	private void validarNomeDisponivel(String nome) {
-		if (repository.existsByNomeIgnoreCase(nome)) {
+		if (repository.existsByNomeIgnoreCaseAndArquivadoFalse(nome)) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "Já existe um perfil com esse nome");
 		}
 	}

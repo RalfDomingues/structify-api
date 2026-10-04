@@ -1,6 +1,7 @@
 package io.github.ralfdomingues.structify.api.usuario;
 
 import io.github.ralfdomingues.structify.service.cenario.CenarioService;
+import io.github.ralfdomingues.structify.service.cenario.VersaoCenarioService;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
@@ -13,7 +14,8 @@ import org.springframework.web.bind.annotation.*;
 @ConditionalOnProperty(name = "structify.perfis-locais.enabled", havingValue = "true")
 public class CenarioLocalController {
 	private final CenarioService service;
-	public CenarioLocalController(CenarioService service) { this.service = service; }
+	private final VersaoCenarioService versoes;
+	public CenarioLocalController(CenarioService service, VersaoCenarioService versoes) { this.service = service; this.versoes = versoes; }
 
 	@GetMapping public List<CenarioResponse> listar(@PathVariable UUID usuarioId) {
 		return service.listar(usuarioId).stream().map(CenarioResponse::de).toList();
@@ -26,6 +28,17 @@ public class CenarioLocalController {
 	public CenarioResponse renomear(@PathVariable UUID usuarioId, @PathVariable UUID cenarioId, @Valid @RequestBody CenarioRequest request) {
 		return CenarioResponse.de(service.renomear(usuarioId, cenarioId, request.nome()));
 	}
+	@DeleteMapping("/{cenarioId}") @ResponseStatus(HttpStatus.NO_CONTENT)
+	public void excluir(@PathVariable UUID usuarioId, @PathVariable UUID cenarioId) { service.arquivar(usuarioId, cenarioId); }
 	@PostMapping("/{cenarioId}/arquivar") @ResponseStatus(HttpStatus.NO_CONTENT)
 	public void arquivar(@PathVariable UUID usuarioId, @PathVariable UUID cenarioId) { service.arquivar(usuarioId, cenarioId); }
+	@PostMapping("/{cenarioId}/versoes") @ResponseStatus(HttpStatus.CREATED)
+	public VersaoCenarioResponse salvar(@PathVariable UUID usuarioId, @PathVariable UUID cenarioId,
+		@Valid @RequestBody SalvarVersaoCenarioRequest request) {
+		return VersaoCenarioResponse.de(versoes.salvar(usuarioId, cenarioId, request.snapshot()));
+	}
+	@GetMapping("/{cenarioId}/versoes/atual")
+	public VersaoCenarioResponse versaoAtual(@PathVariable UUID usuarioId, @PathVariable UUID cenarioId) {
+		return VersaoCenarioResponse.de(versoes.atual(usuarioId, cenarioId));
+	}
 }

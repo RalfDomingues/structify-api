@@ -1,0 +1,62 @@
+package io.github.ralfdomingues.structify.service.cenario;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import io.github.ralfdomingues.structify.dominio.cenario.Cenario;
+import io.github.ralfdomingues.structify.dominio.cenario.VersaoCenario;
+import io.github.ralfdomingues.structify.dominio.usuario.Usuario;
+import io.github.ralfdomingues.structify.service.usuario.UsuarioRepository;
+import java.util.UUID;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+@ConditionalOnProperty(name = "structify.perfis-locais.enabled", havingValue = "true")
+public class VersaoCenarioService {
+	private final CenarioRepository cenarios;
+	private final VersaoCenarioRepository versoes;
+	private final UsuarioRepository usuarios;
+
+	public VersaoCenarioService(CenarioRepository cenarios, VersaoCenarioRepository versoes, UsuarioRepository usuarios) {
+		this.cenarios = cenarios;
+		this.versoes = versoes;
+		this.usuarios = usuarios;
+	}
+
+	@Transactional
+	public VersaoCenario salvar(UUID usuarioId, UUID cenarioId, JsonNode snapshot) {
+		Usuario usuario = usuarios.findByIdAndArquivadoFalse(usuarioId)
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Perfil não encontrado"));
+		validarSnapshot(snapshot);
+		Cenario cenario = cenarios.bloquearAtivoDoPerfil(usuarioId, cenarioId)
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Projeto não encontrado"));
+		VersaoCenario versao = versoes.saveAndFlush(new VersaoCenario(
+			cenario, cenario.getVersaoAtual(), usuario, 1, snapshot.deepCopy()));
+		cenario.registrarVersao(versao);
+		cenarios.saveAndFlush(cenario);
+		return versao;
+	}
+
+	@Transactional(readOnly = true)
+	public VersaoCenario atual(UUID usuarioId, UUID cenarioId) {
+		usuarios.findByIdAndArquivadoFalse(usuarioId)
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Perfil não encontrado"));
+		Cenario cenario = cenarios.findByIdAndUsuario_IdAndArquivadoFalse(cenarioId, usuarioId)
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Projeto não encontrado"));
+		if (cenario.getVersaoAtual() == null) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "O projeto ainda não foi salvo");
+		}
+		return versoes.findById(cenario.getVersaoAtual().getId())
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Versão atual não encontrada"));
+	}
+
+	private void validarSnapshot(JsonNode snapshot) {
+		if (snapshot == null || !snapshot.isObject() || !snapshot.path("schemaVersion").canConvertToInt()
+			|| snapshot.path("schemaVersion").intValue() != 1 || !snapshot.path("valores").isObject()
+			|| !snapshot.path("aberturas").isArray()) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O snapshot do projeto está incompleto ou usa um formato incompatível");
+		}
+	}
+}

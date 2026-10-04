@@ -15,7 +15,7 @@ class UsuarioRepositoryIntegrationTest {
 	@Autowired UsuarioRepository repository;
 
 	@Test
-	void persistePerfilComUuidNoPostgres() {
+	void persistePerfilComUuidNoBancoEmMemoria() {
 		Usuario salvo = repository.saveAndFlush(new Usuario("Perfil de integração"));
 		assertNotNull(salvo.getId());
 		assertNotNull(salvo.getCriadoEm());

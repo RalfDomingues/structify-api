@@ -22,7 +22,7 @@ LOCAL_PROFILES_ENABLED=true
 
 `CORS_ALLOWED_ORIGINS` aceita uma lista separada por vírgulas. Em produção, informe somente as origens que hospedam o frontend.
 
-`LOCAL_PROFILES_ENABLED=true` libera as rotas locais sem senha para perfis (`GET/POST /api/perfis-locais`, `PUT /api/perfis-locais/{id}`) e projetos (`GET/POST /api/perfis-locais/{id}/projetos`, `PUT/POST /api/perfis-locais/{id}/projetos/{projetoId}`). Mantenha `false` em qualquer servidor compartilhado: selecionar um perfil não autentica o usuário nem protege seus dados.
+`LOCAL_PROFILES_ENABLED=true` libera as rotas locais sem senha para perfis (`GET/POST /api/perfis-locais`, `PUT /api/perfis-locais/{id}`) e projetos (`GET/POST /api/perfis-locais/{id}/projetos`, `PUT/POST /api/perfis-locais/{id}/projetos/{projetoId}`). Salvar cria uma versão imutável em `POST /api/perfis-locais/{perfilId}/projetos/{projetoId}/versoes`; a versão atual é carregada por `GET .../versoes/atual`. Mantenha `false` em qualquer servidor compartilhado: selecionar um perfil não autentica o usuário nem protege seus dados.
 
 ## Execução e testes
 
@@ -30,6 +30,8 @@ LOCAL_PROFILES_ENABLED=true
 .\mvnw.cmd spring-boot:run
 .\mvnw.cmd test
 ```
+
+Os cenários HTTP completos rodam separadamente com `.\mvnw.cmd -Papi-e2e test`, mesmo com a API parada. Para executar ambas as suítes e conferir o limite de cobertura, use `.\mvnw.cmd -Papi-completo verify`. Os testes iniciam uma instância temporária em porta aleatória e usam H2 em memória, sem tocar no PostgreSQL local. Consulte [a organização e os pré-requisitos dos testes de API](src/test/api-e2e/README.md).
 
 A API abre em `http://localhost:8080`. O health check é `GET /api/health`.
 

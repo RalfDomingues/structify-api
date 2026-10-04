@@ -1,0 +1,160 @@
+package io.github.ralfdomingues.structify.e2e.cenarios;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import io.github.ralfdomingues.structify.e2e.constantes.RotasApi;
+import io.github.ralfdomingues.structify.e2e.factory.DadosTesteApi;
+import io.github.ralfdomingues.structify.e2e.suporte.SuporteApiE2E;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+
+class FluxosPersistenciaE2E extends SuporteApiE2E {
+	@Test
+	void criaRenomeiaListaEArquivaPerfil() {
+		UUID usuarioId = criarPerfil();
+		String novoNome = "Perfil atualizado E2E " + UUID.randomUUID();
+
+		ResponseEntity<JsonNode> alteracao = api.alterar(RotasApi.perfil(usuarioId), DadosTesteApi.nome(novoNome));
+		assertThat(alteracao.getStatusCode()).isEqualTo(HttpStatus.OK);
+		assertThat(alteracao.getBody().path("nome").asText()).isEqualTo(novoNome);
+		assertThat(api.alterar(RotasApi.perfil(usuarioId), DadosTesteApi.nome(novoNome))
+			.getStatusCode()).isEqualTo(HttpStatus.OK);
+		assertThat(api.alterar(RotasApi.perfil(usuarioId), DadosTesteApi.nome(novoNome.toUpperCase()))
+			.getStatusCode()).isEqualTo(HttpStatus.OK);
+		assertThat(api.consultar(RotasApi.PERFIS).getBody().toString()).contains(usuarioId.toString());
+
+		assertThat(api.excluir(RotasApi.perfil(usuarioId)).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+		assertThat(api.consultar(RotasApi.PERFIS).getBody().toString()).doesNotContain(usuarioId.toString());
+		assertThat(api.alterar(RotasApi.perfil(usuarioId), DadosTesteApi.nome("Outro"))
+			.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+	}
+
+	@Test
+	void criaRenomeiaEArquivaProjetoComOrigemDoNavegador() {
+		UUID usuarioId = criarPerfil();
+		UUID projetoId = criarProjeto(usuarioId, "Projeto inicial");
+		String rota = RotasApi.projeto(usuarioId, projetoId);
+
+		assertThat(api.alterar(rota, DadosTesteApi.nome("Projeto renomeado")).getStatusCode()).isEqualTo(HttpStatus.OK);
+		assertThat(api.alterar(rota, DadosTesteApi.nome("PROJETO RENOMEADO")).getStatusCode()).isEqualTo(HttpStatus.OK);
+		assertThat(api.consultar(RotasApi.projetos(usuarioId)).getBody().toString()).contains("PROJETO RENOMEADO");
+		ResponseEntity<JsonNode> exclusao = api.excluir(rota);
+		assertThat(exclusao.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+		assertThat(exclusao.getHeaders().getAccessControlAllowOrigin()).isEqualTo(RotasApi.ORIGEM_FRONTEND);
+		assertThat(api.consultar(RotasApi.projetos(usuarioId)).getBody().toString()).doesNotContain(projetoId.toString());
+	}
+
+	@Test
+	void salvaDuasVersoesECarregaUltimoSnapshot() {
+		UUID usuarioId = criarPerfil();
+		UUID projetoId = criarProjeto(usuarioId, "Projeto versionado");
+		String rotaAtual = RotasApi.versaoAtual(usuarioId, projetoId);
+		assertThat(api.consultar(rotaAtual).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+
+		UUID primeiraVersao = idDaResposta(api.criar(RotasApi.versoes(usuarioId, projetoId), DadosTesteApi.snapshot(4)));
+		UUID segundaVersao = idDaResposta(api.criar(RotasApi.versoes(usuarioId, projetoId), DadosTesteApi.snapshot(5)));
+		ResponseEntity<JsonNode> atual = api.consultar(rotaAtual);
+		assertThat(atual.getStatusCode()).isEqualTo(HttpStatus.OK);
+		assertThat(atual.getBody().path("id").asText()).isEqualTo(segundaVersao.toString());
+		assertThat(atual.getBody().path("numeroVersao").asLong()).isEqualTo(2);
+		assertThat(atual.getBody().path("versaoPaiId").asText()).isEqualTo(primeiraVersao.toString());
+		assertThat(atual.getBody().path("snapshot").path("valores").path("comprimento").asDouble()).isEqualTo(5);
+
+		assertThat(api.excluir(RotasApi.projeto(usuarioId, projetoId)).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+		assertThat(api.consultar(rotaAtual).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+	}
+
+	@Test
+	void salvamentosSimultaneosRecebemNumerosDiferentes() throws Exception {
+		UUID usuarioId = criarPerfil();
+		UUID projetoId = criarProjeto(usuarioId, "Projeto concorrente");
+		String rota = RotasApi.versoes(usuarioId, projetoId);
+		CountDownLatch inicio = new CountDownLatch(1);
+
+		try (var executor = Executors.newFixedThreadPool(2)) {
+			var primeira = executor.submit(() -> {
+				inicio.await();
+				return api.criar(rota, DadosTesteApi.snapshot(4));
+			});
+			var segunda = executor.submit(() -> {
+				inicio.await();
+				return api.criar(rota, DadosTesteApi.snapshot(5));
+			});
+			inicio.countDown();
+			ResponseEntity<JsonNode> respostaUm = primeira.get(15, TimeUnit.SECONDS);
+			ResponseEntity<JsonNode> respostaDois = segunda.get(15, TimeUnit.SECONDS);
+			assertThat(respostaUm.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+			assertThat(respostaDois.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+			assertThat(respostaUm.getBody().path("numeroVersao").asLong()).isNotEqualTo(
+				respostaDois.getBody().path("numeroVersao").asLong());
+			assertThat(api.consultar(RotasApi.versaoAtual(usuarioId, projetoId))
+				.getBody().path("numeroVersao").asLong()).isEqualTo(2);
+		}
+	}
+
+	@Test
+	void naoPermiteOperacoesEmProjetoDeOutroPerfil() {
+		UUID dono = criarPerfil();
+		UUID outroPerfil = criarPerfil();
+		UUID projetoId = criarProjeto(dono, "Projeto reservado ao perfil");
+		idDaResposta(api.criar(RotasApi.versoes(dono, projetoId), DadosTesteApi.snapshot(4)));
+
+		assertThat(api.consultar(RotasApi.projetos(outroPerfil)).getBody().toString()).doesNotContain(projetoId.toString());
+		assertThat(api.consultar(RotasApi.versaoAtual(outroPerfil, projetoId)).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+		assertThat(api.alterar(RotasApi.projeto(outroPerfil, projetoId), DadosTesteApi.nome("Outro nome"))
+			.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+		assertThat(api.excluir(RotasApi.projeto(outroPerfil, projetoId)).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+		assertThat(api.consultar(RotasApi.versaoAtual(dono, projetoId)).getStatusCode()).isEqualTo(HttpStatus.OK);
+	}
+
+	@Test
+	void rejeitaNomesDuplicadosEVersionamentoInvalido() {
+		String nomePerfil = "Perfil duplicado E2E " + UUID.randomUUID();
+		UUID usuarioId = criarPerfil(nomePerfil);
+		UUID projetoId = criarProjeto(usuarioId, "Projeto único");
+		assertThat(api.criar(RotasApi.PERFIS, DadosTesteApi.nome(nomePerfil.toUpperCase()))
+			.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+		assertThat(api.criar(RotasApi.PERFIS, DadosTesteApi.nome(" "))
+			.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+		assertThat(api.criar(RotasApi.PERFIS, DadosTesteApi.nome("x".repeat(81)))
+			.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+		assertThat(api.criar(RotasApi.projetos(usuarioId), DadosTesteApi.nome("projeto ÚNICO"))
+			.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+		assertThat(api.criar(RotasApi.projetos(usuarioId), DadosTesteApi.nome(" "))
+			.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+		assertThat(api.criar(RotasApi.projetos(usuarioId), DadosTesteApi.nome("x".repeat(101)))
+			.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+		assertThat(api.criar(RotasApi.versoes(usuarioId, projetoId),
+			java.util.Map.of("snapshot", java.util.Map.of("schemaVersion", 2)))
+			.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+		assertThat(api.criar(RotasApi.versoes(usuarioId, projetoId),
+			java.util.Map.of("snapshot", java.util.Map.of("schemaVersion", 1, "valores", java.util.Map.of())))
+			.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+		assertThat(api.criar(RotasApi.versoes(usuarioId, projetoId),
+			java.util.Map.of("snapshot", java.util.Map.of("schemaVersion", 1, "aberturas", java.util.List.of())))
+			.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+		assertThat(api.consultar(RotasApi.versaoAtual(usuarioId, projetoId)).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+	}
+
+	@ParameterizedTest
+	@MethodSource("metodosDeEdicao")
+	void autorizaPreflightDosMetodosDeEdicao(HttpMethod metodo) {
+		ResponseEntity<JsonNode> resposta = api.preflight(RotasApi.projeto(UUID.randomUUID(), UUID.randomUUID()), metodo);
+		assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.OK);
+		assertThat(resposta.getHeaders().getAccessControlAllowOrigin()).isEqualTo(RotasApi.ORIGEM_FRONTEND);
+		assertThat(resposta.getHeaders().getAccessControlAllowMethods()).contains(metodo);
+	}
+
+	static java.util.stream.Stream<HttpMethod> metodosDeEdicao() {
+		return java.util.stream.Stream.of(HttpMethod.PUT, HttpMethod.DELETE);
+	}
+}

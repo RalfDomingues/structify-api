@@ -29,12 +29,12 @@ class UsuarioServiceTest {
 	void criaPerfilComNomeNormalizado() {
 		when(repository.saveAndFlush(any(Usuario.class))).thenAnswer(invocation -> invocation.getArgument(0));
 		assertEquals("Ana", service.criar("  Ana  ").getNome());
-		verify(repository).existsByNomeIgnoreCase("Ana");
+		verify(repository).existsByNomeIgnoreCaseAndArquivadoFalse("Ana");
 	}
 
 	@Test
 	void rejeitaNomeRepetido() {
-		when(repository.existsByNomeIgnoreCase("Ana")).thenReturn(true);
+		when(repository.existsByNomeIgnoreCaseAndArquivadoFalse("Ana")).thenReturn(true);
 		ResponseStatusException erro = assertThrows(ResponseStatusException.class, () -> service.criar("Ana"));
 		assertEquals(HttpStatus.CONFLICT, erro.getStatusCode());
 	}
@@ -43,7 +43,7 @@ class UsuarioServiceTest {
 	void renomeiaPerfilExistente() {
 		UUID id = UUID.randomUUID();
 		Usuario usuario = new Usuario("Ana");
-		when(repository.findById(id)).thenReturn(Optional.of(usuario));
+		when(repository.findByIdAndArquivadoFalse(id)).thenReturn(Optional.of(usuario));
 		when(repository.saveAndFlush(usuario)).thenReturn(usuario);
 		assertEquals("Bia", service.renomear(id, " Bia ").getNome());
 	}

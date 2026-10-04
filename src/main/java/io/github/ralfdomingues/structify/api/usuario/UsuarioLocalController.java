@@ -7,6 +7,7 @@ import java.util.UUID;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -40,5 +41,11 @@ public class UsuarioLocalController {
 	@PutMapping("/{id}")
 	public UsuarioResponse renomear(@PathVariable UUID id, @Valid @RequestBody UsuarioRequest request) {
 		return UsuarioResponse.de(service.renomear(id, request.nome()));
+	}
+
+	@DeleteMapping("/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void arquivar(@PathVariable UUID id) {
+		service.arquivar(id);
 	}
 }

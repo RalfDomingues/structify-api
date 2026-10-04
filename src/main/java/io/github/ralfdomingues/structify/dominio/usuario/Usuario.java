@@ -22,6 +22,9 @@ public class Usuario {
 	@Column(nullable = false, length = 80)
 	private String nome;
 
+	@Column(nullable = false)
+	private boolean arquivado;
+
 	@Column(name = "criado_em", nullable = false)
 	private Instant criadoEm;
 
@@ -49,7 +52,9 @@ public class Usuario {
 
 	public UUID getId() { return id; }
 	public String getNome() { return nome; }
+	public boolean isArquivado() { return arquivado; }
 	public Instant getCriadoEm() { return criadoEm; }
 	public Instant getAtualizadoEm() { return atualizadoEm; }
 	public void renomear(String novoNome) { nome = novoNome; }
+	public void arquivar() { arquivado = true; }
 }

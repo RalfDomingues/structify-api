@@ -43,7 +43,7 @@ public class CenarioService {
 	public void arquivar(UUID usuarioId, UUID cenarioId) { obter(usuarioId, cenarioId).arquivar(); }
 
 	private Usuario validarUsuario(UUID id) {
-		return usuarios.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Perfil não encontrado"));
+		return usuarios.findByIdAndArquivadoFalse(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Perfil não encontrado"));
 	}
 	private Cenario obter(UUID usuarioId, UUID cenarioId) {
 		validarUsuario(usuarioId);

@@ -31,6 +31,13 @@ public class Cenario {
 	@Column(nullable = false)
 	private boolean arquivado;
 
+	@Column(name = "proxima_versao", nullable = false)
+	private long proximaVersao = 1;
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "versao_atual_id")
+	private VersaoCenario versaoAtual;
+
 	@Column(name = "criado_em", nullable = false)
 	private Instant criadoEm;
 
@@ -52,6 +59,9 @@ public class Cenario {
 	public boolean isArquivado() { return arquivado; }
 	public Instant getCriadoEm() { return criadoEm; }
 	public Instant getAtualizadoEm() { return atualizadoEm; }
+	public long getProximaVersao() { return proximaVersao; }
+	public VersaoCenario getVersaoAtual() { return versaoAtual; }
 	public void renomear(String nome) { this.nome = nome; }
 	public void arquivar() { arquivado = true; }
+	public void registrarVersao(VersaoCenario versao) { versaoAtual = versao; proximaVersao = versao.getNumeroVersao() + 1; }
 }
