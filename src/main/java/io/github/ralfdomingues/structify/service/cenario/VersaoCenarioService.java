@@ -6,6 +6,7 @@ import io.github.ralfdomingues.structify.dominio.cenario.VersaoCenario;
 import io.github.ralfdomingues.structify.dominio.usuario.Usuario;
 import io.github.ralfdomingues.structify.service.usuario.UsuarioRepository;
 import java.util.UUID;
+import java.util.Objects;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -26,12 +27,17 @@ public class VersaoCenarioService {
 	}
 
 	@Transactional
-	public VersaoCenario salvar(UUID usuarioId, UUID cenarioId, JsonNode snapshot) {
+	public VersaoCenario salvar(UUID usuarioId, UUID cenarioId, JsonNode snapshot, UUID versaoBaseId) {
 		Usuario usuario = usuarios.findByIdAndArquivadoFalse(usuarioId)
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Perfil não encontrado"));
 		validarSnapshot(snapshot);
 		Cenario cenario = cenarios.bloquearAtivoDoPerfil(usuarioId, cenarioId)
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Projeto não encontrado"));
+		UUID versaoAtualId = cenario.getVersaoAtual() == null ? null : cenario.getVersaoAtual().getId();
+		if (!Objects.equals(versaoAtualId, versaoBaseId)) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+				"O projeto foi salvo em outra versão. Reabra o projeto antes de salvar novamente");
+		}
 		VersaoCenario versao = versoes.saveAndFlush(new VersaoCenario(
 			cenario, cenario.getVersaoAtual(), usuario, 1, snapshot.deepCopy()));
 		cenario.registrarVersao(versao);

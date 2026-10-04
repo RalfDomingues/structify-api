@@ -36,8 +36,8 @@ class CenarioLocalControllerIntegrationTest {
 		UUID cenarioId = cenarios.criar(usuarioId, "Projeto para exclusão").getId();
 		try {
 			var snapshot = objectMapper.readTree("{\"schemaVersion\":1,\"valores\":{},\"aberturas\":[]}");
-			UUID primeiraVersaoId = versoes.salvar(usuarioId, cenarioId, snapshot).getId();
-			versoes.salvar(usuarioId, cenarioId, snapshot);
+			UUID primeiraVersaoId = versoes.salvar(usuarioId, cenarioId, snapshot, null).getId();
+			versoes.salvar(usuarioId, cenarioId, snapshot, primeiraVersaoId);
 			mockMvc.perform(get("/api/perfis-locais/{usuarioId}/projetos/{cenarioId}/versoes/atual", usuarioId, cenarioId))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.cenarioId").value(cenarioId.toString()))

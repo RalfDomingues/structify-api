@@ -35,7 +35,7 @@ public class CenarioLocalController {
 	@PostMapping("/{cenarioId}/versoes") @ResponseStatus(HttpStatus.CREATED)
 	public VersaoCenarioResponse salvar(@PathVariable UUID usuarioId, @PathVariable UUID cenarioId,
 		@Valid @RequestBody SalvarVersaoCenarioRequest request) {
-		return VersaoCenarioResponse.de(versoes.salvar(usuarioId, cenarioId, request.snapshot()));
+		return VersaoCenarioResponse.de(versoes.salvar(usuarioId, cenarioId, request.snapshot(), request.versaoBaseId()));
 	}
 	@GetMapping("/{cenarioId}/versoes/atual")
 	public VersaoCenarioResponse versaoAtual(@PathVariable UUID usuarioId, @PathVariable UUID cenarioId) {

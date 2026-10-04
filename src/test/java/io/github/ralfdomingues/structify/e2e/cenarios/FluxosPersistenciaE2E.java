@@ -61,7 +61,7 @@ class FluxosPersistenciaE2E extends SuporteApiE2E {
 		assertThat(api.consultar(rotaAtual).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
 
 		UUID primeiraVersao = idDaResposta(api.criar(RotasApi.versoes(usuarioId, projetoId), DadosTesteApi.snapshot(4)));
-		UUID segundaVersao = idDaResposta(api.criar(RotasApi.versoes(usuarioId, projetoId), DadosTesteApi.snapshot(5)));
+		UUID segundaVersao = idDaResposta(api.criar(RotasApi.versoes(usuarioId, projetoId), DadosTesteApi.snapshot(5, primeiraVersao)));
 		ResponseEntity<JsonNode> atual = api.consultar(rotaAtual);
 		assertThat(atual.getStatusCode()).isEqualTo(HttpStatus.OK);
 		assertThat(atual.getBody().path("id").asText()).isEqualTo(segundaVersao.toString());
@@ -74,7 +74,7 @@ class FluxosPersistenciaE2E extends SuporteApiE2E {
 	}
 
 	@Test
-	void salvamentosSimultaneosRecebemNumerosDiferentes() throws Exception {
+	void salvamentosSimultaneosComMesmaBaseNaoSobrescrevemOPrimeiro() throws Exception {
 		UUID usuarioId = criarPerfil();
 		UUID projetoId = criarProjeto(usuarioId, "Projeto concorrente");
 		String rota = RotasApi.versoes(usuarioId, projetoId);
@@ -92,13 +92,26 @@ class FluxosPersistenciaE2E extends SuporteApiE2E {
 			inicio.countDown();
 			ResponseEntity<JsonNode> respostaUm = primeira.get(15, TimeUnit.SECONDS);
 			ResponseEntity<JsonNode> respostaDois = segunda.get(15, TimeUnit.SECONDS);
-			assertThat(respostaUm.getStatusCode()).isEqualTo(HttpStatus.CREATED);
-			assertThat(respostaDois.getStatusCode()).isEqualTo(HttpStatus.CREATED);
-			assertThat(respostaUm.getBody().path("numeroVersao").asLong()).isNotEqualTo(
-				respostaDois.getBody().path("numeroVersao").asLong());
+			assertThat(java.util.List.of(respostaUm.getStatusCode(), respostaDois.getStatusCode()))
+				.containsExactlyInAnyOrder(HttpStatus.CREATED, HttpStatus.CONFLICT);
 			assertThat(api.consultar(RotasApi.versaoAtual(usuarioId, projetoId))
-				.getBody().path("numeroVersao").asLong()).isEqualTo(2);
+				.getBody().path("numeroVersao").asLong()).isEqualTo(1);
 		}
+	}
+
+	@Test
+	void rejeitaSalvamentoObsoletoSemAlterarVersaoAtual() {
+		UUID usuarioId = criarPerfil();
+		UUID projetoId = criarProjeto(usuarioId, "Projeto com conflito de versão");
+		String rota = RotasApi.versoes(usuarioId, projetoId);
+		UUID primeiraVersao = idDaResposta(api.criar(rota, DadosTesteApi.snapshot(4)));
+		UUID segundaVersao = idDaResposta(api.criar(rota, DadosTesteApi.snapshot(5, primeiraVersao)));
+
+		assertThat(api.criar(rota, DadosTesteApi.snapshot(6, primeiraVersao)).getStatusCode())
+			.isEqualTo(HttpStatus.CONFLICT);
+		var atual = api.consultar(RotasApi.versaoAtual(usuarioId, projetoId));
+		assertThat(atual.getBody().path("id").asText()).isEqualTo(segundaVersao.toString());
+		assertThat(atual.getBody().path("snapshot").path("valores").path("comprimento").asDouble()).isEqualTo(5);
 	}
 
 	@Test
