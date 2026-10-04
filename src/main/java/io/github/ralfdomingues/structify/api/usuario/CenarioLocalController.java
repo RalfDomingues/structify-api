@@ -41,4 +41,12 @@ public class CenarioLocalController {
 	public VersaoCenarioResponse versaoAtual(@PathVariable UUID usuarioId, @PathVariable UUID cenarioId) {
 		return VersaoCenarioResponse.de(versoes.atual(usuarioId, cenarioId));
 	}
+	@GetMapping("/{cenarioId}/versoes")
+	public List<VersaoCenarioResponse> listarVersoes(@PathVariable UUID usuarioId, @PathVariable UUID cenarioId) {
+		return versoes.listar(usuarioId, cenarioId).stream().map(VersaoCenarioResponse::de).toList();
+	}
+	@PutMapping("/{cenarioId}/versoes/{versaoId}/atual")
+	public VersaoCenarioResponse selecionarVersao(@PathVariable UUID usuarioId, @PathVariable UUID cenarioId, @PathVariable UUID versaoId) {
+		return VersaoCenarioResponse.de(versoes.selecionar(usuarioId, cenarioId, versaoId));
+	}
 }

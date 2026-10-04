@@ -64,4 +64,5 @@ public class Cenario {
 	public void renomear(String nome) { this.nome = nome; }
 	public void arquivar() { arquivado = true; }
 	public void registrarVersao(VersaoCenario versao) { versaoAtual = versao; proximaVersao = versao.getNumeroVersao() + 1; }
+	public void registrarVersaoSelecionada(VersaoCenario versao) { versaoAtual = versao; }
 }

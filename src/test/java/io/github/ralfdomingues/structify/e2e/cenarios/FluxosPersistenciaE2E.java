@@ -76,6 +76,38 @@ class FluxosPersistenciaE2E extends SuporteApiE2E {
 	}
 
 	@Test
+	void navegaHistoricoECriaVersaoFilhaDaVersaoSelecionada() {
+		UUID usuarioId = criarPerfil();
+		UUID projetoId = criarProjeto(usuarioId, "Projeto com ramificações");
+		String rotaVersoes = RotasApi.versoes(usuarioId, projetoId);
+		UUID v1 = idDaResposta(api.criar(rotaVersoes, DadosTesteApi.snapshot(4)));
+		UUID v2 = idDaResposta(api.criar(rotaVersoes, DadosTesteApi.snapshot(5, v1)));
+		UUID v3 = idDaResposta(api.criar(rotaVersoes, DadosTesteApi.snapshot(6, v2)));
+		UUID v4 = idDaResposta(api.criar(rotaVersoes, DadosTesteApi.snapshot(7, v3)));
+
+		var historico = api.consultar(rotaVersoes).getBody();
+		assertThat(historico).hasSize(4);
+		assertThat(historico.get(1).path("id").asText()).isEqualTo(v2.toString());
+		assertThat(historico.get(2).path("versaoPaiId").asText()).isEqualTo(v2.toString());
+		assertThat(historico.get(3).path("id").asText()).isEqualTo(v4.toString());
+		assertThat(historico.get(3).path("versaoPaiId").asText()).isEqualTo(v3.toString());
+		var selecao = api.alterar(RotasApi.selecionarVersao(usuarioId, projetoId, v2), java.util.Map.of());
+		assertThat(selecao.getStatusCode()).isEqualTo(HttpStatus.OK);
+		assertThat(selecao.getBody().path("id").asText()).isEqualTo(v2.toString());
+		UUID v5 = idDaResposta(api.criar(rotaVersoes, DadosTesteApi.snapshot(8, v2)));
+
+		var atualizado = api.consultar(rotaVersoes).getBody();
+		assertThat(atualizado).hasSize(5);
+		assertThat(atualizado.get(2).path("id").asText()).isEqualTo(v3.toString());
+		assertThat(atualizado.get(3).path("id").asText()).isEqualTo(v4.toString());
+		assertThat(atualizado.get(4).path("numeroVersao").asLong()).isEqualTo(5);
+		assertThat(atualizado.get(4).path("id").asText()).isEqualTo(v5.toString());
+		assertThat(atualizado.get(4).path("versaoPaiId").asText()).isEqualTo(v2.toString());
+		assertThat(api.consultar(RotasApi.versaoAtual(usuarioId, projetoId)).getBody().path("id").asText())
+			.isEqualTo(v5.toString());
+	}
+
+	@Test
 	@SuppressWarnings("unchecked")
 	void salvaERecarregaConfiguracaoCompletaDoDesenho() {
 		UUID usuarioId = criarPerfil();

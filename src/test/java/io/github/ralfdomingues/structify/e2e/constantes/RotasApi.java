@@ -14,4 +14,5 @@ public final class RotasApi {
 	public static String projeto(UUID usuarioId, UUID cenarioId) { return projetos(usuarioId) + "/" + cenarioId; }
 	public static String versoes(UUID usuarioId, UUID cenarioId) { return projeto(usuarioId, cenarioId) + "/versoes"; }
 	public static String versaoAtual(UUID usuarioId, UUID cenarioId) { return versoes(usuarioId, cenarioId) + "/atual"; }
+	public static String selecionarVersao(UUID usuarioId, UUID cenarioId, UUID versaoId) { return versoes(usuarioId, cenarioId) + "/" + versaoId + "/atual"; }
 }
