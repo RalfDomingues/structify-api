@@ -19,18 +19,21 @@ public class VersaoCenarioService {
 	private final CenarioRepository cenarios;
 	private final VersaoCenarioRepository versoes;
 	private final UsuarioRepository usuarios;
+	private final ValidadorSnapshotCenario validadorSnapshot;
 
-	public VersaoCenarioService(CenarioRepository cenarios, VersaoCenarioRepository versoes, UsuarioRepository usuarios) {
+	public VersaoCenarioService(CenarioRepository cenarios, VersaoCenarioRepository versoes, UsuarioRepository usuarios,
+		ValidadorSnapshotCenario validadorSnapshot) {
 		this.cenarios = cenarios;
 		this.versoes = versoes;
 		this.usuarios = usuarios;
+		this.validadorSnapshot = validadorSnapshot;
 	}
 
 	@Transactional
 	public VersaoCenario salvar(UUID usuarioId, UUID cenarioId, JsonNode snapshot, UUID versaoBaseId) {
 		Usuario usuario = usuarios.findByIdAndArquivadoFalse(usuarioId)
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Perfil não encontrado"));
-		validarSnapshot(snapshot);
+		validadorSnapshot.validar(snapshot);
 		Cenario cenario = cenarios.bloquearAtivoDoPerfil(usuarioId, cenarioId)
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Projeto não encontrado"));
 		UUID versaoAtualId = cenario.getVersaoAtual() == null ? null : cenario.getVersaoAtual().getId();
@@ -58,11 +61,4 @@ public class VersaoCenarioService {
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Versão atual não encontrada"));
 	}
 
-	private void validarSnapshot(JsonNode snapshot) {
-		if (snapshot == null || !snapshot.isObject() || !snapshot.path("schemaVersion").canConvertToInt()
-			|| snapshot.path("schemaVersion").intValue() != 1 || !snapshot.path("valores").isObject()
-			|| !snapshot.path("aberturas").isArray()) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O snapshot do projeto está incompleto ou usa um formato incompatível");
-		}
-	}
 }

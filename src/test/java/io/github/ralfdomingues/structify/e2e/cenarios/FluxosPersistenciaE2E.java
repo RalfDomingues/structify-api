@@ -158,6 +158,31 @@ class FluxosPersistenciaE2E extends SuporteApiE2E {
 		assertThat(api.consultar(RotasApi.versaoAtual(usuarioId, projetoId)).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
 	}
 
+	@Test
+	@SuppressWarnings("unchecked")
+	void rejeitaSnapshotComMaterialUnidadeOuAberturaInvalidos() {
+		UUID usuarioId = criarPerfil();
+		UUID projetoId = criarProjeto(usuarioId, "Projeto com snapshot validado");
+		String rota = RotasApi.versoes(usuarioId, projetoId);
+
+		for (String campo : java.util.List.of("codigoMaterial", "unidadeComprimento", "comprimento")) {
+			var requisicao = DadosTesteApi.snapshot(4);
+			var snapshot = (java.util.Map<String, Object>) requisicao.get("snapshot");
+			var valores = (java.util.Map<String, Object>) snapshot.get("valores");
+			valores.put(campo, switch (campo) {
+				case "codigoMaterial" -> "MATERIAL_INEXISTENTE";
+				case "unidadeComprimento" -> "km";
+				default -> 1_000_000_001;
+			});
+			assertThat(api.criar(rota, requisicao).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+		}
+		var requisicao = DadosTesteApi.snapshot(4);
+		var snapshot = (java.util.Map<String, Object>) requisicao.get("snapshot");
+		snapshot.put("aberturas", java.util.List.of(java.util.Map.of("tipo", "PORTA")));
+		assertThat(api.criar(rota, requisicao).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+		assertThat(api.consultar(RotasApi.versaoAtual(usuarioId, projetoId)).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+	}
+
 	@ParameterizedTest
 	@MethodSource("metodosDeEdicao")
 	void autorizaPreflightDosMetodosDeEdicao(HttpMethod metodo) {

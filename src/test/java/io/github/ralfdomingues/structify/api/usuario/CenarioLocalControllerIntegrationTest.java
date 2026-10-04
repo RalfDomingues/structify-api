@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.ralfdomingues.structify.dominio.usuario.Usuario;
+import io.github.ralfdomingues.structify.e2e.factory.DadosTesteApi;
 import io.github.ralfdomingues.structify.service.cenario.CenarioService;
 import io.github.ralfdomingues.structify.service.cenario.VersaoCenarioService;
 import io.github.ralfdomingues.structify.service.usuario.UsuarioRepository;
@@ -35,7 +36,7 @@ class CenarioLocalControllerIntegrationTest {
 		UUID usuarioId = usuarios.saveAndFlush(new Usuario("Perfil para exclusão " + UUID.randomUUID())).getId();
 		UUID cenarioId = cenarios.criar(usuarioId, "Projeto para exclusão").getId();
 		try {
-			var snapshot = objectMapper.readTree("{\"schemaVersion\":1,\"valores\":{},\"aberturas\":[]}");
+			var snapshot = objectMapper.valueToTree(DadosTesteApi.snapshot(4).get("snapshot"));
 			UUID primeiraVersaoId = versoes.salvar(usuarioId, cenarioId, snapshot, null).getId();
 			versoes.salvar(usuarioId, cenarioId, snapshot, primeiraVersaoId);
 			mockMvc.perform(get("/api/perfis-locais/{usuarioId}/projetos/{cenarioId}/versoes/atual", usuarioId, cenarioId))
