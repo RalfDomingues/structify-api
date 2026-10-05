@@ -37,7 +37,8 @@ class AnaliseGeometricaServiceTest {
 		assertThat(resultado.estimativaMaterial().componentes()).hasSize(2);
 		assertThat(resultado.estimativaMaterial().componentes().get(1).quantidade()).isEqualByComparingTo("117.6");
 		assertThat(resultado.estimativaMaterial().componentes().get(1).unidade()).isEqualTo("L");
-		assertThat(resultado.resultadosRegrasTecnicas()).singleElement().satisfies(regra -> {
+		assertThat(resultado.resultadosRegrasTecnicas()).filteredOn(regra ->
+			regra.codigoRegra().equals("CARGA_LINEAR_PAREDE_001")).singleElement().satisfies(regra -> {
 			assertThat(regra.codigoRegra()).isEqualTo("CARGA_LINEAR_PAREDE_001");
 			assertThat(regra.aplicavel()).isTrue();
 			assertThat(regra.valor()).isEqualByComparingTo("2.10");
@@ -55,7 +56,8 @@ class AnaliseGeometricaServiceTest {
 			"BLOCO_CERAMICO"
 		);
 
-		assertThat(resultado.resultadosRegrasTecnicas()).singleElement().satisfies(regra -> {
+		assertThat(resultado.resultadosRegrasTecnicas()).filteredOn(regra ->
+			regra.codigoRegra().equals("CARGA_LINEAR_PAREDE_001")).singleElement().satisfies(regra -> {
 			assertThat(regra.aplicavel()).isTrue();
 			assertThat(regra.nivel()).isEqualTo(NivelResultadoRegra.INFORMACAO);
 			assertThat(regra.valor()).isEqualByComparingTo("1.96");
@@ -64,7 +66,7 @@ class AnaliseGeometricaServiceTest {
 	}
 
 	@Test
-	void deveCalcularEquivalenciaSinapiEAvisarDivergenciaDaEspessura() {
+	void deveSelecionarComposicaoSinapiParaEspessuraInformada() {
 		ResultadoAnaliseGeometrica resultado = analiseGeometricaService.analisar(
 			new BigDecimal("8.00"),
 			new BigDecimal("2.80"),
@@ -76,8 +78,10 @@ class AnaliseGeometricaServiceTest {
 		assertThat(resultado.volume()).isEqualByComparingTo("3.1360");
 		assertThat(resultado.estimativaMaterial().aplicavel()).isTrue();
 		assertThat(resultado.estimativaMaterial().quantidade()).isPositive();
-		assertThat(resultado.estimativaMaterial().aviso()).contains("uma camada", "9 cm", "0.14 m");
-		assertThat(resultado.resultadosRegrasTecnicas()).singleElement().satisfies(regra -> {
+		assertThat(resultado.estimativaMaterial().aviso()).isBlank();
+		assertThat(resultado.estimativaMaterial().memoriaCalculo()).contains("referência de quantitativo 14 cm");
+		assertThat(resultado.resultadosRegrasTecnicas()).filteredOn(regra ->
+			regra.codigoRegra().equals("CARGA_LINEAR_PAREDE_001")).singleElement().satisfies(regra -> {
 			assertThat(regra.aplicavel()).isTrue();
 			assertThat(regra.valor()).isEqualByComparingTo("3.08");
 		});
@@ -151,7 +155,8 @@ class AnaliseGeometricaServiceTest {
 			assertThat(componente.quantidade()).isEqualByComparingTo("26");
 			assertThat(componente.memoriaCalculo()).contains("66.00 m instalados");
 		});
-		assertThat(resultado.resultadosRegrasTecnicas()).singleElement().satisfies(regra -> {
+		assertThat(resultado.resultadosRegrasTecnicas()).filteredOn(regra ->
+			regra.codigoRegra().equals("CARGA_LINEAR_MADEIRA_001")).singleElement().satisfies(regra -> {
 			assertThat(regra.codigoRegra()).isEqualTo("CARGA_LINEAR_MADEIRA_001");
 			assertThat(regra.aplicavel()).isTrue();
 			assertThat(regra.valor().setScale(2, java.math.RoundingMode.HALF_UP))
@@ -172,7 +177,7 @@ class AnaliseGeometricaServiceTest {
 	}
 
 	@Test
-	void deveExplicarQueEspessuraLivreNaoRedimensionaComposicaoDeMadeira() {
+	void deveTratarEspessuraLivreComoBitolaFisicaProporcionalDeMadeira() {
 		ResultadoAnaliseGeometrica resultado = analiseGeometricaService.analisar(
 			new BigDecimal("8.00"), new BigDecimal("2.80"), new BigDecimal("0.20"),
 			"TABUA_E_MATA_JUNTA", List.of()
@@ -180,8 +185,9 @@ class AnaliseGeometricaServiceTest {
 
 		assertThat(resultado.estimativaMaterial().aplicavel()).isTrue();
 		assertThat(resultado.estimativaMaterial().componentes()).isNotEmpty();
-		assertThat(resultado.estimativaMaterial().aviso())
-			.contains("volume geométrico", "não redimensiona", "10 cm");
+		assertThat(resultado.estimativaMaterial().aviso()).isBlank();
+		assertThat(resultado.estimativaMaterial().memoriaCalculo())
+			.contains("20 cm", "tábua de 5 cm", "mata-juntas de 2.4 cm", "seções físicas");
 	}
 
 	@Test
@@ -218,6 +224,7 @@ class AnaliseGeometricaServiceTest {
 		assertThat(distribuicao.estadoVerificacaoEstrutural()).isEqualTo("NAO_VERIFICADO");
 		assertThat(resultado.avaliacaoConfiguracao().estado().name()).isEqualTo("CONFIGURACAO_COERENTE");
 		assertThat(resultado.avaliacaoConfiguracao().impedimentos()).isEmpty();
+		assertThat(resultado.avaliacaoConfiguracao().ressalvas()).isEmpty();
 	}
 
 	@Test

@@ -16,6 +16,25 @@ class ComposicaoMadeiraTradicionalTest {
 	private final ComposicaoMadeiraTradicional composicao = new ComposicaoMadeiraTradicional();
 
 	@Test
+	void espessuraDaParedeEscalaBitolaVolumesEPesoDaVedacao() {
+		Parede dez = new Parede(new BigDecimal("4"), new BigDecimal("2.8"), new BigDecimal("0.10"));
+		Parede quinze = new Parede(new BigDecimal("4"), new BigDecimal("2.8"), new BigDecimal("0.15"));
+		var perfilDez = ComposicaoMadeiraTradicional.parametros(dez);
+		var perfilQuinze = ComposicaoMadeiraTradicional.parametros(quinze);
+		assertThat(perfilDez.espessuraTabua()).isEqualByComparingTo("0.025");
+		assertThat(perfilQuinze.espessuraTabua()).isEqualByComparingTo("0.0375");
+		assertThat(perfilQuinze.espessuraMataJunta()).isEqualByComparingTo("0.018");
+		var inventarioDez = InventarioVedacaoMadeira.calcular(dez, List.of(), perfilDez);
+		var inventarioQuinze = InventarioVedacaoMadeira.calcular(quinze, List.of(), perfilQuinze);
+		assertThat(inventarioQuinze.volumeTabuas()).isEqualByComparingTo(
+			inventarioDez.volumeTabuas().multiply(new BigDecimal("1.5")));
+		assertThat(inventarioQuinze.volumeMataJuntas()).isEqualByComparingTo(
+			inventarioDez.volumeMataJuntas().multiply(new BigDecimal("1.5")));
+		assertThat(composicao.estimar(quinze, List.of(), Material.TABUA_E_MATA_JUNTA).memoriaCalculo())
+			.contains("tábua de 3.75 cm", "mata-juntas de 1.8 cm");
+	}
+
+	@Test
 	void usaPosicaoRealDoVaoNaModulacaoDeTrintaCentimetros() {
 		Parede parede = new Parede(new BigDecimal("1.20"), new BigDecimal("3.00"), new BigDecimal("0.10"));
 		Abertura sobreJunta = new Abertura(TipoAbertura.JANELA, new BigDecimal("0.20"),

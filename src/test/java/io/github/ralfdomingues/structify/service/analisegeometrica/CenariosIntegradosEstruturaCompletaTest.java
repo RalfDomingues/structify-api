@@ -39,7 +39,7 @@ class CenariosIntegradosEstruturaCompletaTest {
 
 		BigDecimal cargaPermanenteLaje = resultado.distribuicaoEstrutural().paineis().stream()
 			.map(painel -> painel.resultadoViga().parcelasCarga().stream()
-				.filter(parcela -> parcela.codigo().equals("LAJE_PERMANENTE"))
+				.filter(parcela -> parcela.codigo().equals("LAJE_PERMANENTE_ADICIONAL") || parcela.codigo().equals("LAJE_PESO_PROPRIO"))
 				.findFirst().orElseThrow().valor().multiply(painel.comprimento()))
 			.reduce(BigDecimal.ZERO, BigDecimal::add);
 		assertThat(cargaPermanenteLaje).isCloseTo(bd("960"), offset(bd("0.000001")));
@@ -56,7 +56,8 @@ class CenariosIntegradosEstruturaCompletaTest {
 		assertThat(comAbertura.elementosVao().getFirst().solicitacao().cargaCaracteristicaTotal()).isPositive();
 		assertThat(comAbertura.distribuicaoEstrutural().paineis().getFirst().resultadoViga().cargaCaracteristicaTotal())
 			.isEqualByComparingTo(semAbertura.distribuicaoEstrutural().paineis().getFirst()
-				.resultadoViga().cargaCaracteristicaTotal());
+				.resultadoViga().cargaCaracteristicaTotal()
+				.subtract(bd("0.7").multiply(bd("1.2")).divide(bd("6"), 8, java.math.RoundingMode.HALF_UP)));
 	}
 
 	@Test
@@ -84,8 +85,9 @@ class CenariosIntegradosEstruturaCompletaTest {
 		assertThat(distribuicao.pilares()).allSatisfy(pilar -> assertThat(pilar.resultadoPilar()).isNotNull());
 		assertThat(resultado.areaBruta()).isEqualByComparingTo(resultado.areaLiquida().add(resultado.areaAberturas()));
 		assertThat(resultado.elementosVao()).hasSize(5).allMatch(elemento -> elemento.aplicavel() && elemento.cabeNaParede());
-		assertThat(resultado.avaliacaoConfiguracao().estado()).isEqualTo(EstadoAvaliacao.CONFIGURACAO_COERENTE);
-		assertThat(resultado.avaliacaoConfiguracao().impedimentos()).isEmpty();
+		assertThat(resultado.avaliacaoConfiguracao().estado()).isEqualTo(EstadoAvaliacao.CONFIGURACAO_INADEQUADA);
+		assertThat(resultado.avaliacaoConfiguracao().impedimentos()).isNotEmpty()
+			.allMatch(impedimento -> impedimento.contains("não atende:"));
 	}
 
 	@Test

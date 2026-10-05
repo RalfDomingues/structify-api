@@ -41,7 +41,9 @@ public class CalculadoraElementosVao {
 			? " Para vãos acima de 1,20 m, a fonte recomenda duas peças pré-fabricadas posicionadas nos ângulos."
 			: "";
 		String memoria = tipo + ": comprimento = " + abertura.largura() + " m + 2 × " + traspasse
-			+ " m = " + fim.subtract(inicio) + " m; seção adotada " + espessuraAdotada + " × " + ALTURA_PECA + " m."
+			+ " m = " + fim.subtract(inicio) + " m; espessura da parede " + parede.espessura()
+			+ " m; categoria SINAPI adotada " + espessuraAdotada + " m; seção da peça "
+			+ espessuraAdotada + " × " + ALTURA_PECA + " m."
 			+ observacao;
 		String estado = aplicavel ? "NAO_VERIFICADO" : "NAO_SE_APLICA";
 		return new ElementoVao(indice, abertura.tipo(), tipo, inicio, fim, base, topo, fim.subtract(inicio),
@@ -53,6 +55,7 @@ public class CalculadoraElementosVao {
 
 	private BigDecimal aproximarEspessura(BigDecimal espessura) {
 		return List.of(new BigDecimal("0.10"), new BigDecimal("0.15"), new BigDecimal("0.20")).stream()
-			.min((a, b) -> a.subtract(espessura).abs().compareTo(b.subtract(espessura).abs())).orElseThrow();
+			.filter(categoria -> categoria.compareTo(espessura) >= 0)
+			.findFirst().orElse(new BigDecimal("0.20"));
 	}
 }

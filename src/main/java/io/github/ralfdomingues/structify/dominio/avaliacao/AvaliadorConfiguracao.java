@@ -9,8 +9,11 @@ import io.github.ralfdomingues.structify.dominio.analisegeometrica.TipoAbertura;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.ElementoVao;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.TipoElementoVao;
 import java.math.BigDecimal;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 public class AvaliadorConfiguracao {
@@ -115,11 +118,41 @@ public class AvaliadorConfiguracao {
 		}
 
 		for (ResultadoRegraTecnica regra : regras) {
-			if (!regra.aplicavel() || regra.nivel() == NivelResultadoRegra.ALERTA || regra.nivel() == NivelResultadoRegra.ENTRADA_INVALIDA)
+			// Uma verificação ainda indisponível não torna a geometria informada incoerente.
+			if ("RESISTENCIA_PAREDE_001".equals(regra.codigoRegra())) continue;
+			if (regra.nivel() == NivelResultadoRegra.ALERTA || regra.nivel() == NivelResultadoRegra.ENTRADA_INVALIDA)
 				impedimentos.add(regra.nome() + ": " + regra.mensagem());
 			else if (regra.nivel() == NivelResultadoRegra.ATENCAO)
 				ressalvas.add(regra.nome() + ": " + regra.mensagem());
+			else if (!regra.aplicavel())
+				impedimentos.add(regra.nome() + ": " + regra.mensagem());
 			else atendidos.add(regra.nome() + " calculada.");
+		}
+
+		for (var painel : distribuicao.paineis()) {
+			var viga = painel.resultadoViga();
+			if (viga == null) continue;
+			var resistenciaViga = viga.resistenciaFlexao();
+			if (resistenciaViga != null && "CALCULADO_COMPARAVEL".equals(resistenciaViga.estado())
+				&& resistenciaViga.cargaSolicitanteEquivalenteKN() != null
+				&& resistenciaViga.limiteCargaEquivalenteKN() != null
+				&& resistenciaViga.cargaSolicitanteEquivalenteKN()
+					.compareTo(resistenciaViga.limiteCargaEquivalenteKN()) > 0)
+				impedimentos.add(formatarFalhaResistente("Viga do painel " + painel.indice(),
+					resistenciaViga.cargaSolicitanteEquivalenteKN(), resistenciaViga.limiteCargaEquivalenteKN()));
+			adicionarFalhaLimite(impedimentos, "Laje do painel " + painel.indice(), viga.limiteCargaLaje());
+		}
+		for (var pilar : distribuicao.pilares()) {
+			if (pilar.resultadoPilar() != null)
+				adicionarFalhaLimite(impedimentos, "Pilar " + pilar.indice(), pilar.resultadoPilar().limiteCarga());
+		}
+		for (ElementoVao elemento : elementosVao) {
+			// O vão livre da contraverga é apenas uma envoltória de referência;
+			// não classifica a casa apoiada continuamente sob a janela.
+			if (elemento.tipoElemento() == TipoElementoVao.VERGA && elemento.solicitacao() != null)
+				adicionarFalhaLimite(impedimentos,
+					(elemento.tipoElemento() == TipoElementoVao.VERGA ? "Verga" : "Contraverga")
+						+ " da abertura " + elemento.indiceAbertura(), elemento.solicitacao().limiteCarga());
 		}
 
 		if (!estimativa.aplicavel()) impedimentos.add("A estimativa de materiais não é aplicável à configuração informada.");
@@ -152,15 +185,18 @@ public class AvaliadorConfiguracao {
 			.filter(Objects::nonNull).map(viga -> viga.avisoCargaLaje()).filter(Objects::nonNull).distinct().toList();
 		ressalvas.addAll(avisosViga);
 
+		boolean falhaResistente = impedimentos.stream().anyMatch(impedimento -> impedimento.contains("não atende:"));
 		EstadoAvaliacao estado = !impedimentos.isEmpty() ? EstadoAvaliacao.CONFIGURACAO_INADEQUADA
 			: !ressalvas.isEmpty() ? EstadoAvaliacao.CONFIGURACAO_COM_RESSALVAS : EstadoAvaliacao.CONFIGURACAO_COERENTE;
 		String titulo = switch (estado) {
-			case CONFIGURACAO_INADEQUADA -> "Configuração inadequada";
+			case CONFIGURACAO_INADEQUADA -> falhaResistente ? "Verificação com erros" : "Configuração inadequada";
 			case CONFIGURACAO_COM_RESSALVAS -> "Configuração com ressalvas";
 			case CONFIGURACAO_COERENTE -> "Configuração coerente";
 		};
 		String resumo = switch (estado) {
-			case CONFIGURACAO_INADEQUADA -> "Existem impedimentos que precisam ser corrigidos.";
+			case CONFIGURACAO_INADEQUADA -> falhaResistente
+				? "A solicitação supera o limite resistente de um ou mais elementos. Isso não representa aprovação estrutural."
+				: "Existem impedimentos que precisam ser corrigidos.";
 			case CONFIGURACAO_COM_RESSALVAS -> "A análise foi concluída, mas existem pontos que merecem atenção.";
 			case CONFIGURACAO_COERENTE -> "Nenhum impedimento foi encontrado pelos critérios implementados e aplicáveis a este cenário. Isso não representa aprovação estrutural.";
 		};
@@ -169,5 +205,19 @@ public class AvaliadorConfiguracao {
 
 	private boolean sobrepoeHorizontalmente(BigDecimal inicioA, BigDecimal fimA, BigDecimal inicioB, BigDecimal fimB) {
 		return inicioA.compareTo(fimB) < 0 && fimA.compareTo(inicioB) > 0;
+	}
+
+	private void adicionarFalhaLimite(List<String> impedimentos, String elemento,
+		io.github.ralfdomingues.structify.dominio.analisegeometrica.ResultadoLimiteCarga limite) {
+		if (limite != null && "CALCULADO_COMPARAVEL".equals(limite.estado())
+			&& limite.cargaSolicitanteKN() != null && limite.limiteResistenteKN() != null
+			&& limite.cargaSolicitanteKN().compareTo(limite.limiteResistenteKN()) > 0)
+			impedimentos.add(formatarFalhaResistente(elemento, limite.cargaSolicitanteKN(), limite.limiteResistenteKN()));
+	}
+
+	private String formatarFalhaResistente(String elemento, BigDecimal solicitacao, BigDecimal limite) {
+		var formato = new DecimalFormat("0.00", DecimalFormatSymbols.getInstance(Locale.forLanguageTag("pt-BR")));
+		return elemento + " não atende: solicitação " + formato.format(solicitacao)
+			+ " kN > limite resistente " + formato.format(limite) + " kN.";
 	}
 }

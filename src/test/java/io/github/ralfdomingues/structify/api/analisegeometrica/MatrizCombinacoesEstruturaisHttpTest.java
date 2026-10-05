@@ -81,7 +81,7 @@ class MatrizCombinacoesEstruturaisHttpTest {
 		mockMvc.perform(requisicao(corpo(true, true, false)))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoViga.parcelasCarga[*].codigo",
-				hasItems("LAJE_PERMANENTE", "LAJE_SOBRECARGA")))
+				hasItems("LAJE_PERMANENTE_ADICIONAL", "LAJE_SOBRECARGA")))
 			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares", hasSize(0)))
 			.andExpect(jsonPath("$.avaliacaoConfiguracao.ressalvas",
 				hasItems("A viga foi calculada como um único trecho preliminar, mas não possui pilares configurados para materializar seus apoios.")));
@@ -93,6 +93,8 @@ class MatrizCombinacoesEstruturaisHttpTest {
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoViga.parcelasCarga[*].codigo",
 				hasItems("PESO_PROPRIO_VIGA", "PAREDE")))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoViga.resistenciaFlexao.estado")
+				.value("CALCULADO_COMPARAVEL"))
 			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares[*].resultadoPilar", hasSize(3)))
 			.andExpect(jsonPath("$.avaliacaoConfiguracao.impedimentos", hasSize(0)));
 	}
@@ -114,10 +116,19 @@ class MatrizCombinacoesEstruturaisHttpTest {
 		mockMvc.perform(requisicao(corpo(true, true, true)))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoViga.parcelasCarga[*].codigo",
-				hasItems("LAJE_PERMANENTE", "LAJE_SOBRECARGA")))
+				hasItems("LAJE_PERMANENTE_ADICIONAL", "LAJE_SOBRECARGA")))
 			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[*].resultadoViga", hasSize(2)))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoViga.limiteCargaLaje.estado").value("CALCULADO_COMPARAVEL"))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoViga.limiteCargaLaje.cargaSolicitanteKN").isNumber())
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoViga.limiteCargaLaje.limiteResistenteKN").isNumber())
 			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares[*].resultadoPilar", hasSize(3)))
-			.andExpect(jsonPath("$.avaliacaoConfiguracao.impedimentos", hasSize(0)));
+			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares[0].resultadoPilar.limiteCarga.estado").value("CALCULADO_COMPARAVEL"))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares[0].resultadoPilar.limiteCarga.cargaSolicitanteKN").isNumber())
+			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares[0].resultadoPilar.limiteCarga.limiteResistenteKN").isNumber())
+			.andExpect(jsonPath("$.avaliacaoConfiguracao.titulo").value("Verificação com erros"))
+			.andExpect(jsonPath("$.avaliacaoConfiguracao.impedimentos", hasSize(2)))
+			.andExpect(jsonPath("$.avaliacaoConfiguracao.impedimentos[*]", hasItems(
+				org.hamcrest.Matchers.containsString("não atende:"))));
 	}
 
 	@Test
@@ -150,7 +161,15 @@ class MatrizCombinacoesEstruturaisHttpTest {
 			.andExpect(jsonPath("$.elementosVao[0].memoriaCalculo").exists())
 			.andExpect(jsonPath("$.elementosVao[0].solicitacao.codigoRegra").value("VERGA-SOL-001"))
 			.andExpect(jsonPath("$.elementosVao[0].solicitacao.aplicavel").value(true))
+			.andExpect(jsonPath("$.elementosVao[0].solicitacao.limiteCarga.estado").value("CALCULADO_COMPARAVEL"))
+			.andExpect(jsonPath("$.elementosVao[0].solicitacao.limiteCarga.cargaSolicitanteKN").isNumber())
+			.andExpect(jsonPath("$.elementosVao[0].solicitacao.limiteCarga.limiteResistenteKN").isNumber())
 			.andExpect(jsonPath("$.elementosVao[1].solicitacao.codigoRegra").value("CONTRAVERGA-SOL-001"))
+			.andExpect(jsonPath("$.elementosVao[1].solicitacao.limiteCarga.estado").value("CALCULADO_COMPARAVEL"))
+			.andExpect(jsonPath("$.elementosVao[1].solicitacao.limiteCarga.cargaSolicitanteKN").isNumber())
+			.andExpect(jsonPath("$.elementosVao[1].solicitacao.limiteCarga.limiteResistenteKN").isNumber())
+			.andExpect(jsonPath("$.elementosVao[1].solicitacao.limiteCarga.limitacoes")
+				.value(org.hamcrest.Matchers.containsString("vão livre")))
 			.andExpect(jsonPath("$.elementosVao[1].solicitacao.pesoPorArea").value(2.5))
 			.andExpect(jsonPath("$.consolidacaoMateriais.totais[2].material").value("Peça pré-moldada de concreto armado"))
 			.andExpect(jsonPath("$.consolidacaoMateriais.totais[2].quantidade").value(34))
@@ -188,7 +207,7 @@ class MatrizCombinacoesEstruturaisHttpTest {
 			String dadosViga = possuiViga ? "\"largura\":0.12,\"fck\":25" : "";
 			String dadosLaje = possuiLaje
 				? (dadosViga.isEmpty() ? "" : ",")
-					+ "\"cargaLajePorArea\":4,\"areaInfluenciaLaje\":8,\"tipoUsoLaje\":\"RESIDENCIAL_GERAL\""
+					+ "\"cargaLajePorArea\":4,\"areaInfluenciaLaje\":8,\"espessuraLaje\":0.12,\"tipoUsoLaje\":\"RESIDENCIAL_GERAL\""
 				: "";
 			viga = ",\"viga\":{" + dadosViga + dadosLaje + "}";
 		}

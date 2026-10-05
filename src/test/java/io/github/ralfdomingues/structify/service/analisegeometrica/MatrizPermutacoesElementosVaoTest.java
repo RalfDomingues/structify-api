@@ -34,6 +34,7 @@ class MatrizPermutacoesElementosVaoTest {
 		});
 		assertThat(resultado.avaliacaoConfiguracao().estado()).isEqualTo(EstadoAvaliacao.CONFIGURACAO_COERENTE);
 		assertThat(resultado.avaliacaoConfiguracao().impedimentos()).isEmpty();
+		assertThat(resultado.avaliacaoConfiguracao().impedimentos()).isEmpty();
 	}
 
 	@ParameterizedTest(name = "ordem com contraverga junto ao pilar {0}")

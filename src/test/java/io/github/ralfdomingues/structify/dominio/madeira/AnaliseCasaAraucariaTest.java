@@ -22,9 +22,26 @@ class AnaliseCasaAraucariaTest {
 				new BigDecimal("0.025"), "RESIDENCIAL_GERAL", null));
 
 		assertThat(resultado.paineis()).hasSize(2);
+		assertThat(resultado.inventarioEstrutura().pecasDoTipo(InventarioEstruturaMadeira.TipoPeca.FRECHAL))
+			.allSatisfy(frechal -> {
+				assertThat(frechal.larguraSecao()).isEqualByComparingTo("0.10");
+				assertThat(frechal.alturaOuProfundidadeSecao()).isEqualByComparingTo("0.34");
+			});
+		assertThat(resultado.hipotese()).contains("10 × 34 cm").doesNotContain("6 × 16 cm");
 		assertThat(resultado.inventarioEstrutura().pecasDoTipo(InventarioEstruturaMadeira.TipoPeca.PILAR))
 			.hasSize(3);
 		assertThat(resultado.pisoSuperior().barrotes()).hasSize(16);
+		assertThat(resultado.pisoSuperior().barrotes()).allSatisfy(barrote -> {
+			assertThat(barrote.solicitacao().largura()).isEqualByComparingTo("0.08");
+			assertThat(barrote.solicitacao().altura()).isEqualByComparingTo("0.20");
+			assertThat(barrote.solicitacao().resistenciaFlexao().secaoAtende()).isTrue();
+		});
+		assertThat(resultado.pisoSuperior().volumeBarrotes()).isEqualByComparingTo("0.768");
+		assertThat(resultado.pisoSuperior().volumeAssoalho()).isEqualByComparingTo("0.600000");
+		assertThat(resultado.pisoSuperior().volumeTotal()).isEqualByComparingTo("1.368000");
+		assertThat(resultado.pisoSuperior().memoriaCalculo()).contains("8 × 20 cm");
+		assertThat(resultado.solicitacoes().frechais()).allSatisfy(frechal ->
+			assertThat(frechal.resistenciaFlexao().secaoAtende()).isTrue());
 		BigDecimal cargaBarrotes = resultado.pisoSuperior().barrotes().stream()
 			.map(barrote -> barrote.solicitacao().cargaTotal())
 			.reduce(BigDecimal.ZERO, BigDecimal::add);

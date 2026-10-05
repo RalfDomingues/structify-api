@@ -15,6 +15,8 @@ import io.github.ralfdomingues.structify.dominio.pilar.CalculadoraPilarConcreto;
 import io.github.ralfdomingues.structify.dominio.pilar.EntradaPilar;
 import io.github.ralfdomingues.structify.dominio.pilar.ResultadoPilar;
 import io.github.ralfdomingues.structify.dominio.regratecnica.CalculadoraAcaoLinearMadeira;
+import io.github.ralfdomingues.structify.dominio.regratecnica.CalculadoraAcaoAlvenariaPorTrecho;
+import io.github.ralfdomingues.structify.dominio.regratecnica.RegraCargaLinearAlvenaria;
 import io.github.ralfdomingues.structify.dominio.viga.CalculadoraVigaBiapoiada;
 import io.github.ralfdomingues.structify.dominio.viga.EntradaViga;
 import io.github.ralfdomingues.structify.dominio.viga.ResultadoViga;
@@ -29,6 +31,8 @@ public class MontadorDistribuicaoEstrutural {
 	private final CalculadoraPilarConcreto calculadoraPilar = new CalculadoraPilarConcreto();
 	private final RegraDistribuicaoPaineis regraDistribuicaoPaineis = new RegraDistribuicaoPaineis();
 	private final CalculadoraAcaoLinearMadeira calculadoraAcaoMadeira = new CalculadoraAcaoLinearMadeira();
+	private final CalculadoraAcaoAlvenariaPorTrecho calculadoraAcaoAlvenaria = new CalculadoraAcaoAlvenariaPorTrecho();
+	private final RegraCargaLinearAlvenaria regraCargaAlvenaria = new RegraCargaLinearAlvenaria();
 
 	public ResultadoDistribuicaoEstrutural montar(
 		Parede parede, List<Abertura> aberturas, Material material, EntradaViga entradaViga,
@@ -57,9 +61,14 @@ public class MontadorDistribuicaoEstrutural {
 			}
 			ResultadoVedacaoMadeiraPainel resultadoMadeira = null;
 			BigDecimal cargaParedePainel = acaoLinearParede;
+			if (material != Material.TABUA_E_MATA_JUNTA && acaoLinearParede != null) {
+				BigDecimal pesoPorArea = regraCargaAlvenaria.pesoPorAreaNominal(parede, material);
+				cargaParedePainel = calculadoraAcaoAlvenaria.acaoMedia(
+					parede, aberturas, pesoPorArea, inicio, fim);
+			}
 			if (material == Material.TABUA_E_MATA_JUNTA) {
 				var inventario = InventarioVedacaoMadeira.calcularTrecho(parede, aberturas,
-					ComposicaoMadeiraTradicional.parametros(), inicioVedacao, fimVedacao);
+					ComposicaoMadeiraTradicional.parametros(parede), inicioVedacao, fimVedacao);
 				var acao = calculadoraAcaoMadeira.calcularTrecho(parede, aberturas, inicioVedacao, fimVedacao);
 				cargaParedePainel = acao.pesoTotal().divide(fim.subtract(inicio), 8, RoundingMode.HALF_UP);
 				resultadoMadeira = new ResultadoVedacaoMadeiraPainel(inventario.areaTabuas(),
@@ -70,7 +79,7 @@ public class MontadorDistribuicaoEstrutural {
 						+ " m; peso = volume instalado × 5,3955 kN/m³; q equivalente = peso / vão nominal da viga, "
 						+ "para conservar a carga total transmitida.",
 					"Szucs e Batista (2007); Batista (2007); IPT, ficha pinho-do-paraná.",
-					"Estimativa da vedação sem verificação resistente. Mata-junta 6 × 1,2 cm provisória. "
+					"Limite axial teórico condicional separado; mata-junta proporcional à parede, com referência provisória de 1,2 cm para 10 cm. "
 						+ "Pilares e vigas de concreto, se informados, têm cálculos separados.");
 			}
 			ResultadoViga viga = null;
@@ -78,7 +87,7 @@ public class MontadorDistribuicaoEstrutural {
 				BigDecimal areaInfluencia = entradaViga.areaInfluenciaLaje() == null ? null
 					: entradaViga.areaInfluenciaLaje().divide(BigDecimal.valueOf(quantidadePaineis), 8, RoundingMode.HALF_UP);
 				EntradaViga entradaPainel = new EntradaViga(entradaViga.largura(), entradaViga.fck(),
-					entradaViga.cargaLajePorArea(), areaInfluencia, entradaViga.espessuraLaje(), entradaViga.tipoUsoLaje(),
+					entradaViga.cargaLajePorArea(), areaInfluencia, entradaViga.vaoLaje(), entradaViga.espessuraLaje(), entradaViga.tipoUsoLaje(),
 					entradaViga.sobrecargaPersonalizadaLaje(), entradaViga.cargaAdicionalLinear(), entradaViga.naturezaCargaAdicional());
 				viga = calculadoraViga.calcular(entradaPainel, cargaParedePainel, fim.subtract(inicio));
 			}

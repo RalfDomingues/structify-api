@@ -49,12 +49,20 @@ class AnaliseCasaAraucariaHttpTest {
 			.andExpect(jsonPath("$.consolidacaoMateriais.totais[0].quantidade").value(26))
 			.andExpect(jsonPath("$.casaAraucaria.solicitacoes.frechais[0].estadoVerificacaoEstrutural")
 				.value("NAO_VERIFICADO"))
+			.andExpect(jsonPath("$.casaAraucaria.solicitacoes.baldrames[0].resistenciaFlexao.estado")
+				.value("CALCULADO_COMPARAVEL"))
+			.andExpect(jsonPath("$.casaAraucaria.solicitacoes.frechais[0].resistenciaFlexao.limiteCargaEquivalenteKN").isNumber())
+			.andExpect(jsonPath("$.casaAraucaria.pisoSuperior.barrotes[0].solicitacao.resistenciaFlexao.cargaSolicitanteEquivalenteKN").isNumber())
+			.andExpect(jsonPath("$.casaAraucaria.pisoSuperior.barrotes[0].solicitacao.resistenciaFlexao.limiteCargaEquivalenteKN").isNumber())
+			.andExpect(jsonPath("$.casaAraucaria.solicitacoes.limitesCargaPilares[0].estado").value("CALCULADO_COMPARAVEL"))
+			.andExpect(jsonPath("$.casaAraucaria.solicitacoes.limitesCargaPilares[0].cargaSolicitanteKN").isNumber())
+			.andExpect(jsonPath("$.casaAraucaria.solicitacoes.limitesCargaPilares[0].limiteResistenteKN").isNumber())
 			.andExpect(jsonPath("$.consolidacaoMateriais.totais[0].unidade").value("un"))
 			.andExpect(jsonPath("$.consolidacaoMateriais.totais[2].material").value("Baldrames de madeira"))
 			.andExpect(jsonPath("$.consolidacaoMateriais.totais[5].material").value("Tábuas de assoalho superior"))
 			.andExpect(jsonPath("$.consolidacaoMateriais.totais[6].quantidade").value(16))
 			.andExpect(jsonPath("$.avaliacaoConfiguracao.estado").value("CONFIGURACAO_COERENTE"))
-			.andExpect(jsonPath("$.avaliacaoConfiguracao.ressalvas.length()").value(0));
+			.andExpect(jsonPath("$.avaliacaoConfiguracao.impedimentos").isEmpty());
 	}
 
 	@Test

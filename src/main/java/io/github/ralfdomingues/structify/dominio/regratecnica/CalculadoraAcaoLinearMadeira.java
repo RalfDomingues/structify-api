@@ -15,14 +15,14 @@ public class CalculadoraAcaoLinearMadeira {
 
 	public ResultadoAcaoLinearMadeira calcular(Parede parede, List<Abertura> aberturas) {
 		var inventario = InventarioVedacaoMadeira.calcular(parede, aberturas,
-			ComposicaoMadeiraTradicional.parametros());
+			ComposicaoMadeiraTradicional.parametros(parede));
 		return resultado(inventario, parede.comprimento());
 	}
 
 	public ResultadoAcaoLinearMadeira calcularTrecho(Parede parede, List<Abertura> aberturas,
 		BigDecimal inicio, BigDecimal fim) {
 		var inventario = InventarioVedacaoMadeira.calcularTrecho(parede, aberturas,
-			ComposicaoMadeiraTradicional.parametros(), inicio, fim);
+			ComposicaoMadeiraTradicional.parametros(parede), inicio, fim);
 		return resultado(inventario, fim.subtract(inicio));
 	}
 

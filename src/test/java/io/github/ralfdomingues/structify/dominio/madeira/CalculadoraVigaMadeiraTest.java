@@ -2,6 +2,7 @@ package io.github.ralfdomingues.structify.dominio.madeira;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -24,7 +25,13 @@ class CalculadoraVigaMadeiraTest {
 		assertThat(resultado.cortanteMaximo()).isEqualByComparingTo("2.5035936000");
 		assertThat(resultado.reacaoApoioA()).isEqualByComparingTo("2.5035936000");
 		assertThat(resultado.estadoVerificacaoEstrutural()).isEqualTo("NAO_VERIFICADO");
-		assertThat(resultado.limitacoes()).contains("Nao verifica resistencia");
+		assertThat(resultado.momentoPermanenteCaracteristico()).isEqualByComparingTo("2.5035936000");
+		assertThat(resultado.momentoVariavelCaracteristico()).isEqualByComparingTo("0");
+		assertThat(resultado.resistenciaFlexao().estado()).isEqualTo("CALCULADO_COMPARAVEL");
+		assertThat(resultado.resistenciaFlexao().momentoSolicitanteKNm()).isEqualByComparingTo("3.2546716800");
+		assertThat(resultado.resistenciaFlexao().momentoResistenteKNm()).isEqualByComparingTo("1.2544000000");
+		assertThat(resultado.resistenciaFlexao().secaoAtende()).isFalse();
+		assertThat(resultado.limitacoes()).contains("Nao verifica estabilidade lateral");
 	}
 
 	@Test
@@ -41,6 +48,10 @@ class CalculadoraVigaMadeiraTest {
 			.isEqualByComparingTo(resultado.cargaTotal());
 		assertThat(resultado.parcelasCarga()).extracting(CalculadoraVigaMadeira.ParcelaCarga::codigo)
 			.containsExactly("PISO", "USO", "PESO_PROPRIO");
+		assertThat(resultado.momentoVariavelCaracteristico()).isEqualByComparingTo("2.2968750000");
+		assertThat(resultado.resistenciaFlexao().momentoSolicitanteKNm())
+			.isEqualByComparingTo(resultado.momentoPermanenteCaracteristico().multiply(new BigDecimal("1.3"))
+				.add(resultado.momentoVariavelCaracteristico().multiply(new BigDecimal("1.4"))));
 	}
 
 	@Test
@@ -53,5 +64,28 @@ class CalculadoraVigaMadeiraTest {
 		assertThatThrownBy(() -> calculadora.calcular(entrada))
 			.isInstanceOf(IllegalArgumentException.class)
 			.hasMessage("Cargas recebidas devem ser nao negativas");
+	}
+
+	@Test
+	void naoDeveAssumirZeroParaNaturezaSemSeparacaoEntreGEPermanente() {
+		var resultado = calculadora.calcular(new CalculadoraVigaMadeira.Entrada(
+			new BigDecimal("4"), new BigDecimal("0.06"), new BigDecimal("0.16"),
+			new BigDecimal("5.3955"), List.of(new CalculadoraVigaMadeira.ParcelaCarga(
+				"PISO", "Reação agregada", new BigDecimal("1"), "PERMANENTE_E_VARIAVEL", "agregada"))));
+
+		assertThat(resultado.momentoFletorMaximo()).isPositive();
+		assertThat(resultado.resistenciaFlexao().estado()).isEqualTo("DADOS_INSUFICIENTES");
+		assertThat(resultado.resistenciaFlexao().momentoSolicitanteKNm()).isNull();
+		assertThat(resultado.resistenciaFlexao().momentoResistenteKNm()).isNull();
+	}
+
+	@Test
+	void deveRejeitarVaoDeAcoesNuloOuNaoPositivo() {
+		var entrada = new CalculadoraVigaMadeira.Entrada(new BigDecimal("4"), new BigDecimal("0.06"),
+			new BigDecimal("0.16"), new BigDecimal("5.3955"), List.of(), BigDecimal.ZERO);
+
+		assertThatThrownBy(() -> new CalculadoraVigaMadeira().calcular(entrada))
+			.isInstanceOf(IllegalArgumentException.class)
+			.hasMessage("Vao das acoes deve ser positivo");
 	}
 }

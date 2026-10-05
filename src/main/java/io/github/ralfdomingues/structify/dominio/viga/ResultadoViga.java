@@ -2,6 +2,7 @@ package io.github.ralfdomingues.structify.dominio.viga;
 
 import java.math.BigDecimal;
 import java.util.List;
+import io.github.ralfdomingues.structify.dominio.analisegeometrica.ResultadoLimiteCarga;
 
 public record ResultadoViga(
 	String codigoRegraGeometrica,
@@ -21,6 +22,8 @@ public record ResultadoViga(
 	String estadoVerificacaoEstrutural,
 	String memoriaCalculo,
 	String fonte,
-	String limitacoes
+	String limitacoes,
+	CalculadoraResistenciaFlexaoConcreto.Resultado resistenciaFlexao,
+	ResultadoLimiteCarga limiteCargaLaje
 ) {
 }

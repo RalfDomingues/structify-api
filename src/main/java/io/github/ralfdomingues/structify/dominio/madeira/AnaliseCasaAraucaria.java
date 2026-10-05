@@ -16,8 +16,8 @@ import java.util.List;
 /** Compoe o trecho de Casa de Araucaria sem usar calculadoras de concreto. */
 public final class AnaliseCasaAraucaria {
 	private static final BigDecimal PESO_ESPECIFICO = new BigDecimal("5.3955");
-	private static final BigDecimal LARGURA_VIGA = new BigDecimal("0.06");
-	private static final BigDecimal ALTURA_VIGA = new BigDecimal("0.16");
+	private static final BigDecimal LARGURA_VIGA = new BigDecimal("0.10");
+	private static final BigDecimal ALTURA_VIGA = new BigDecimal("0.34");
 	private final RegraDistribuicaoPaineis distribuicao = new RegraDistribuicaoPaineis();
 	private final CalculadoraEstruturaMadeira calculadora = new CalculadoraEstruturaMadeira();
 	private final CalculadoraPisoMadeira calculadoraPiso = new CalculadoraPisoMadeira();
@@ -67,7 +67,7 @@ public final class AnaliseCasaAraucaria {
 				}
 			}
 			var vedacao = InventarioVedacaoMadeira.calcularTrecho(parede, aberturas,
-				ComposicaoMadeiraTradicional.parametros(), inicioVedacao, fimVedacao);
+				ComposicaoMadeiraTradicional.parametros(parede), inicioVedacao, fimVedacao);
 			BigDecimal peso = vedacao.volumeTotal().multiply(PESO_ESPECIFICO);
 			BigDecimal q = peso.divide(fim.subtract(inicio), 12, RoundingMode.HALF_UP);
 			var resultadoVedacao = new ResultadoVedacaoMadeiraPainel(vedacao.areaTabuas(),
@@ -77,7 +77,7 @@ public final class AnaliseCasaAraucaria {
 				"Trecho entre as faces dos esteios: " + inicioVedacao + " a " + fimVedacao
 					+ " m; peso = volume instalado × 5,3955 kN/m³; q = peso / vão nominal do baldrame.",
 				"Szucs e Batista (2007); Batista (2007); IPT, ficha pinho-do-paraná.",
-				"Mata-junta 6 × 1,2 cm provisória; resistência, ligações e estabilidade não verificadas.");
+				"Espessura da mata-junta proporcional à parede, com referência provisória de 1,2 cm para parede de 10 cm; ligações e estabilidade não verificadas.");
 			paineis.add(new ResultadoCasaAraucaria.Painel(indice + 1, inicio, fim,
 				inicioVedacao, fimVedacao, resultadoVedacao));
 			pesos.add(peso);
@@ -89,12 +89,14 @@ public final class AnaliseCasaAraucaria {
 		var resultadoPiso = piso == null ? null : calculadoraPiso.calcular(parede.comprimento(),
 			piso.profundidade(), piso.espessura(), piso.tipoUso(), piso.sobrecargaPersonalizada(), eixos);
 		var solicitacoes = resultadoPiso == null ? calculadora.calcular(inventario, pesos)
-			: calculadora.calcular(inventario, pesos, resultadoPiso.reacoesNoFrechalPorPainel());
+			: calculadora.calcular(inventario, pesos,
+				resultadoPiso.reacoesPermanentesNoFrechalPorPainel(),
+				resultadoPiso.reacoesVariaveisNoFrechalPorPainel());
 		return new ResultadoCasaAraucaria(List.copyOf(paineis), inventario, solicitacoes, resultadoPiso,
 			volumeVedacao, volumeVedacao.add(inventario.volumeTotal())
 				.add(resultadoPiso == null ? BigDecimal.ZERO : resultadoPiso.volumeTotal()),
 			"Szucs e Batista (2007); Batista (2007), seções 3.5.2–3.5.5; IPT, ficha pinho-do-paraná.",
-			"Vigas 6 × 16 cm e pilares de seção quadrada com largura informada são hipóteses geométricas de protótipo. "
+			"Baldrames e frechais 10 × 34 cm; pilares quadrados com largura informada. "
 				+ (incluirEsteiosIntermediarios ? "A faixa de vãos de 3 a 7 m e alvo de 4,5 m é somente referência de distribuição, não vão seguro para madeira."
 					: "Sem esteios intermediários, o vão completo permanece entre os dois apoios extremos e não representa vão seguro para madeira."),
 			"Não verifica capacidade resistente, flecha, estabilidade, ligações, contraventamento, umidade ou fundações. "

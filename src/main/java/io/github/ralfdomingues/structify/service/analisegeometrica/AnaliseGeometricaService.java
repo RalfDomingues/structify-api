@@ -23,6 +23,7 @@ import io.github.ralfdomingues.structify.dominio.material.SistemaConstrutivo;
 import io.github.ralfdomingues.structify.dominio.pilar.EntradaPilar;
 import io.github.ralfdomingues.structify.dominio.regratecnica.RegraCargaLinearParede;
 import io.github.ralfdomingues.structify.dominio.regratecnica.RegraAcaoLinearVedacaoCasaAraucaria;
+import io.github.ralfdomingues.structify.dominio.regratecnica.RegraResistenciaParede;
 import io.github.ralfdomingues.structify.dominio.regratecnica.ResultadoRegraTecnica;
 import io.github.ralfdomingues.structify.dominio.viga.EntradaViga;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.CalculadoraSolicitacoesVao;
@@ -42,6 +43,7 @@ public class AnaliseGeometricaService {
 	private final RegraAcaoLinearVedacaoCasaAraucaria regraAcaoLinearMadeira = new RegraAcaoLinearVedacaoCasaAraucaria();
 	private final AvaliadorCasaAraucaria avaliadorCasaAraucaria = new AvaliadorCasaAraucaria();
 	private final RegraCargaLinearParede regraCargaLinearParede = new RegraCargaLinearParede();
+	private final RegraResistenciaParede regraResistenciaParede = new RegraResistenciaParede();
 	private final AvaliadorConfiguracao avaliadorConfiguracao = new AvaliadorConfiguracao();
 	private final CalculadoraSolicitacoesVao calculadoraSolicitacoesVao = new CalculadoraSolicitacoesVao();
 	private final ValidadorReservaVerticalLaje validadorReservaVerticalLaje = new ValidadorReservaVerticalLaje();
@@ -85,9 +87,10 @@ public class AnaliseGeometricaService {
 			parede, base.distribuicaoEstrutural(), casa);
 		var regra = regraAcaoLinearMadeira.avaliar(parede, base.resultadosRegrasTecnicas().getFirst(), casa);
 		var avaliacao = avaliadorCasaAraucaria.avaliar(comprimento, materiais.estimativa(), casa);
+		var resistencia = regraResistenciaParede.avaliar(parede, Material.TABUA_E_MATA_JUNTA, regra.valor());
 		return new ResultadoAnaliseGeometrica(base.area(), base.volume(), base.areaBruta(),
 			base.areaPortas(), base.areaJanelas(), base.areaAberturas(), base.areaLiquida(),
-			base.memoriaCalculoAberturas(), materiais.estimativa(), List.of(regra),
+			base.memoriaCalculoAberturas(), materiais.estimativa(), List.of(regra, resistencia),
 			base.distribuicaoEstrutural(), avaliacao, base.elementosVao(), materiais.consolidacao());
 	}
 
@@ -163,8 +166,9 @@ public class AnaliseGeometricaService {
 			estimativaMaterial = calculadoraEstimativaMadeira.estimar(parede, aberturas, material);
 		}
 
-		List<ResultadoRegraTecnica> resultadosRegras =
-			List.of(regraCargaLinearParede.avaliar(parede, material, aberturas));
+		ResultadoRegraTecnica cargaParede = regraCargaLinearParede.avaliar(parede, material, aberturas);
+		List<ResultadoRegraTecnica> resultadosRegras = List.of(cargaParede,
+			regraResistenciaParede.avaliar(parede, material, cargaParede.valor()));
 		elementosVao = calculadoraSolicitacoesVao.calcular(parede, aberturas, elementosVao,
 			resultadosRegras.getFirst(), regraCargaLinearParede.pesoPorAreaNominal(parede, material),
 			entradaViga == null ? null : entradaViga.espessuraLaje());

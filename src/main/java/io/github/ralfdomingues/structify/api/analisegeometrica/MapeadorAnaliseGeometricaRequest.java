@@ -38,7 +38,7 @@ public final class MapeadorAnaliseGeometricaRequest {
 			viga = new EntradaViga(
 				request.viga().largura(), request.viga().fck() == null ? BigDecimal.valueOf(25) : request.viga().fck(),
 				request.viga().cargaLajePorArea(), request.viga().areaInfluenciaLaje(),
-				request.viga().espessuraLaje(), request.viga().tipoUsoLaje(),
+				request.viga().vaoLaje(), request.viga().espessuraLaje(), request.viga().tipoUsoLaje(),
 				request.viga().sobrecargaPersonalizadaLaje(),
 				request.viga().cargaAdicionalLinear(), request.viga().naturezaCargaAdicional());
 		}
