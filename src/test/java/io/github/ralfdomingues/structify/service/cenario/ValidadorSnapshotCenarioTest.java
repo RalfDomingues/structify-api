@@ -50,6 +50,9 @@ class ValidadorSnapshotCenarioTest {
 	void aceitaCasaComQuatroParedesEConfiguracoesIndividuais() {
 		ObjectNode casa = baseCasa();
 		((ObjectNode) casa.path("paredes").get(1).path("valores")).put("comprimento", 6);
+		((ObjectNode) casa.path("paredes").get(3).path("valores")).put("comprimento", 6);
+		((ObjectNode) casa.path("paredes").get(2)).put("origemZ", 6);
+		((ObjectNode) casa.path("paredes").get(3)).put("origemZ", 6);
 		assertDoesNotThrow(() -> validador.validar(casa));
 	}
 
@@ -83,7 +86,10 @@ class ValidadorSnapshotCenarioTest {
 			Arguments.of("parede ativa ausente", (Consumer<ObjectNode>) s -> s.put("paredeAtivaId", "outra")),
 			Arguments.of("orientacao invalida", (Consumer<ObjectNode>) s -> ((ObjectNode) s.path("paredes").get(2)).put("orientacao", 45)),
 			Arguments.of("coordenada excessiva", (Consumer<ObjectNode>) s -> ((ObjectNode) s.path("paredes").get(0)).put("origemX", 1_000_000_001)),
-			Arguments.of("material invalido", (Consumer<ObjectNode>) s -> ((ObjectNode) s.path("paredes").get(3).path("valores")).put("codigoMaterial", "INVALIDO"))
+			Arguments.of("material invalido", (Consumer<ObjectNode>) s -> ((ObjectNode) s.path("paredes").get(3).path("valores")).put("codigoMaterial", "INVALIDO")),
+			Arguments.of("canto desconectado", (Consumer<ObjectNode>) s -> ((ObjectNode) s.path("paredes").get(2)).put("origemX", 5)),
+			Arguments.of("parede oposta diferente", (Consumer<ObjectNode>) s -> ((ObjectNode) s.path("paredes").get(3).path("valores")).put("comprimento", 5)),
+			Arguments.of("lado inesperado", (Consumer<ObjectNode>) s -> ((ObjectNode) s.path("paredes").get(3)).put("id", "quinta"))
 		);
 	}
 

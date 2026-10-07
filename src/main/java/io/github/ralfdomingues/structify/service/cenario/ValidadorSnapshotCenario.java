@@ -3,6 +3,8 @@ package io.github.ralfdomingues.structify.service.cenario;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.github.ralfdomingues.structify.dominio.material.Material;
 import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.http.HttpStatus;
@@ -12,6 +14,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Component
 public class ValidadorSnapshotCenario {
 	private static final BigDecimal LIMITE_NUMERICO = new BigDecimal("1000000000");
+	private static final BigDecimal TOLERANCIA_GEOMETRIA = new BigDecimal("0.000001");
 	private static final Set<String> UNIDADES = Set.of("m", "cm", "mm");
 	private static final Set<String> USOS = Set.of("RESIDENCIAL_GERAL", "SERVICO_LAVANDERIA", "VARANDA",
 		"COBERTURA_MANUTENCAO", "PERSONALIZADO");
@@ -61,7 +64,8 @@ public class ValidadorSnapshotCenario {
 		if (snapshot.size() != 3 || !snapshot.path("paredes").isArray()
 			|| snapshot.path("paredes").size() != 4 || !snapshot.path("paredeAtivaId").isTextual())
 			throw invalido("Formato do snapshot incompatível");
-		Set<String> ids = new java.util.HashSet<>();
+		Set<String> ids = new HashSet<>();
+		Map<String, JsonNode> paredesPorId = new HashMap<>();
 		for (int indice = 0; indice < 4; indice++) {
 			JsonNode parede = snapshot.path("paredes").get(indice);
 			String caminho = "paredes[" + indice + "]";
@@ -78,8 +82,51 @@ public class ValidadorSnapshotCenario {
 					parede.path("orientacao").decimalValue().compareTo(BigDecimal.valueOf(angulo)) == 0))
 				throw invalido(caminho + ".orientacao");
 			validarConfiguracaoParede(parede, caminho + ".");
+			paredesPorId.put(parede.path("id").textValue(), parede);
 		}
 		if (!ids.contains(snapshot.path("paredeAtivaId").textValue())) throw invalido("paredeAtivaId");
+		validarRetangulo(paredesPorId);
+	}
+
+	private void validarRetangulo(Map<String, JsonNode> paredes) {
+		JsonNode frente = paredes.get("frente");
+		JsonNode direita = paredes.get("direita");
+		JsonNode fundos = paredes.get("fundos");
+		JsonNode esquerda = paredes.get("esquerda");
+		if (frente == null || direita == null || fundos == null || esquerda == null
+			|| frente.path("orientacao").intValue() != 0 || direita.path("orientacao").intValue() != 90
+			|| fundos.path("orientacao").intValue() != 180 || esquerda.path("orientacao").intValue() != 270)
+			throw invalido("paredes: contorno retangular");
+		BigDecimal largura = comprimentoMetros(frente);
+		BigDecimal profundidade = comprimentoMetros(direita);
+		if (largura.signum() <= 0 || profundidade.signum() <= 0
+			|| !igual(comprimentoMetros(fundos), largura) || !igual(comprimentoMetros(esquerda), profundidade)
+			|| !posicao(frente, BigDecimal.ZERO, BigDecimal.ZERO)
+			|| !posicao(direita, largura, BigDecimal.ZERO)
+			|| !posicao(fundos, largura, profundidade)
+			|| !posicao(esquerda, BigDecimal.ZERO, profundidade))
+			throw invalido("paredes: contorno retangular");
+	}
+
+	private BigDecimal comprimentoMetros(JsonNode parede) {
+		JsonNode valores = parede.path("valores");
+		JsonNode comprimento = valores.path("comprimento");
+		if (!comprimento.isNumber()) throw invalido("paredes: comprimento");
+		BigDecimal divisor = switch (valores.path("unidadeComprimento").textValue()) {
+			case "cm" -> BigDecimal.valueOf(100);
+			case "mm" -> BigDecimal.valueOf(1000);
+			default -> BigDecimal.ONE;
+		};
+		return comprimento.decimalValue().divide(divisor);
+	}
+
+	private boolean posicao(JsonNode parede, BigDecimal x, BigDecimal z) {
+		return igual(parede.path("origemX").decimalValue(), x)
+			&& igual(parede.path("origemZ").decimalValue(), z);
+	}
+
+	private boolean igual(BigDecimal primeiro, BigDecimal segundo) {
+		return primeiro.subtract(segundo).abs().compareTo(TOLERANCIA_GEOMETRIA) <= 0;
 	}
 
 	private void validarConfiguracaoParede(JsonNode parede, String prefixo) {

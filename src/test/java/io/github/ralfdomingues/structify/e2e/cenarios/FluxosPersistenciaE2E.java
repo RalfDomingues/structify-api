@@ -6,9 +6,10 @@ import com.fasterxml.jackson.databind.JsonNode;
 import io.github.ralfdomingues.structify.e2e.constantes.RotasApi;
 import io.github.ralfdomingues.structify.e2e.factory.DadosTesteApi;
 import io.github.ralfdomingues.structify.e2e.suporte.SuporteApiE2E;
-import java.util.UUID;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -152,15 +153,17 @@ class FluxosPersistenciaE2E extends SuporteApiE2E {
 		Map<String, Object> snapshotParede = (Map<String, Object>) requisicao.get("snapshot");
 		Object valores = snapshotParede.get("valores");
 		Object aberturas = snapshotParede.get("aberturas");
+		Map<String, Object> valoresLado = new HashMap<>((Map<String, Object>) valores);
+		valoresLado.put("comprimento", 6);
 		var paredes = List.of(
 			Map.of("id", "frente", "origemX", 0, "origemZ", 0, "orientacao", 0,
 				"valores", valores, "aberturas", aberturas),
 			Map.of("id", "direita", "origemX", 8, "origemZ", 0, "orientacao", 90,
-				"valores", valores, "aberturas", aberturas),
+				"valores", valoresLado, "aberturas", List.of()),
 			Map.of("id", "fundos", "origemX", 8, "origemZ", 6, "orientacao", 180,
-				"valores", valores, "aberturas", aberturas),
+				"valores", valores, "aberturas", List.of()),
 			Map.of("id", "esquerda", "origemX", 0, "origemZ", 6, "orientacao", 270,
-				"valores", valores, "aberturas", aberturas));
+				"valores", valoresLado, "aberturas", List.of()));
 		requisicao.put("snapshot", Map.of("schemaVersion", 2, "paredeAtivaId", "frente", "paredes", paredes));
 
 		ResponseEntity<JsonNode> salva = api.criar(rota, requisicao);
