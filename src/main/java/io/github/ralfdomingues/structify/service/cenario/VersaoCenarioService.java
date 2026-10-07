@@ -43,7 +43,7 @@ public class VersaoCenarioService {
 				"O projeto foi salvo em outra versão. Reabra o projeto antes de salvar novamente");
 		}
 		VersaoCenario versao = versoes.saveAndFlush(new VersaoCenario(
-			cenario, cenario.getVersaoAtual(), usuario, 1, snapshot.deepCopy()));
+			cenario, cenario.getVersaoAtual(), usuario, snapshot.path("schemaVersion").intValue(), snapshot.deepCopy()));
 		cenario.registrarVersao(versao);
 		cenarios.saveAndFlush(cenario);
 		return versao;

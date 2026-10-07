@@ -40,14 +40,54 @@ public class ValidadorSnapshotCenario {
 		Map.entry("distanciaPiso", Tipo.NUMERO), Map.entry("unidadeDistanciaPiso", Tipo.UNIDADE));
 
 	public void validar(JsonNode snapshot) {
-		if (snapshot == null || !snapshot.isObject() || snapshot.size() != 3
-			|| !snapshot.path("schemaVersion").isIntegralNumber()
-			|| snapshot.path("schemaVersion").decimalValue().compareTo(BigDecimal.ONE) != 0
-			|| !snapshot.path("aberturas").isArray())
+		if (snapshot == null || !snapshot.isObject() || !snapshot.path("schemaVersion").isIntegralNumber())
 			throw invalido("Formato do snapshot incompatível");
-		validarCampos(snapshot.path("valores"), PAREDE, "valores");
-		for (int indice = 0; indice < snapshot.path("aberturas").size(); indice++)
-			validarCampos(snapshot.path("aberturas").get(indice), ABERTURA, "aberturas[" + indice + "]");
+		if (snapshot.path("schemaVersion").decimalValue().compareTo(BigDecimal.ONE) == 0) {
+			validarParedeUnica(snapshot);
+		} else if (snapshot.path("schemaVersion").decimalValue().compareTo(BigDecimal.valueOf(2)) == 0) {
+			validarCasa(snapshot);
+		} else {
+			throw invalido("Formato do snapshot incompatível");
+		}
+	}
+
+	private void validarParedeUnica(JsonNode snapshot) {
+		if (snapshot.size() != 3 || !snapshot.path("aberturas").isArray())
+			throw invalido("Formato do snapshot incompatível");
+		validarConfiguracaoParede(snapshot, "");
+	}
+
+	private void validarCasa(JsonNode snapshot) {
+		if (snapshot.size() != 3 || !snapshot.path("paredes").isArray()
+			|| snapshot.path("paredes").size() != 4 || !snapshot.path("paredeAtivaId").isTextual())
+			throw invalido("Formato do snapshot incompatível");
+		Set<String> ids = new java.util.HashSet<>();
+		for (int indice = 0; indice < 4; indice++) {
+			JsonNode parede = snapshot.path("paredes").get(indice);
+			String caminho = "paredes[" + indice + "]";
+			if (!parede.isObject() || parede.size() != 6 || !parede.path("id").isTextual()
+				|| parede.path("id").textValue().isBlank() || parede.path("id").textValue().length() > 64
+				|| !ids.add(parede.path("id").textValue())) throw invalido(caminho + ".id");
+			for (String coordenada : Set.of("origemX", "origemZ")) {
+				JsonNode valor = parede.path(coordenada);
+				if (!valor.isNumber() || valor.decimalValue().abs().compareTo(LIMITE_NUMERICO) > 0)
+					throw invalido(caminho + "." + coordenada);
+			}
+			if (!parede.path("orientacao").isIntegralNumber()
+				|| java.util.stream.IntStream.of(0, 90, 180, 270).noneMatch(angulo ->
+					parede.path("orientacao").decimalValue().compareTo(BigDecimal.valueOf(angulo)) == 0))
+				throw invalido(caminho + ".orientacao");
+			validarConfiguracaoParede(parede, caminho + ".");
+		}
+		if (!ids.contains(snapshot.path("paredeAtivaId").textValue())) throw invalido("paredeAtivaId");
+	}
+
+	private void validarConfiguracaoParede(JsonNode parede, String prefixo) {
+		validarCampos(parede.path("valores"), PAREDE, prefixo + "valores");
+		if (!parede.path("aberturas").isArray()) throw invalido(prefixo + "aberturas");
+		for (int indice = 0; indice < parede.path("aberturas").size(); indice++)
+			validarCampos(parede.path("aberturas").get(indice), ABERTURA,
+				prefixo + "aberturas[" + indice + "]");
 	}
 
 	private void validarCampos(JsonNode objeto, Map<String, Tipo> campos, String caminho) {

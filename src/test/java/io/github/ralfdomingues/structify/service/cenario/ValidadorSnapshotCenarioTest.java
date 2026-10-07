@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import io.github.ralfdomingues.structify.e2e.factory.DadosTesteApi;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -45,9 +46,50 @@ class ValidadorSnapshotCenarioTest {
 		return mapper.valueToTree(DadosTesteApi.snapshot(4).get("snapshot"));
 	}
 
+	@Test
+	void aceitaCasaComQuatroParedesEConfiguracoesIndividuais() {
+		ObjectNode casa = baseCasa();
+		((ObjectNode) casa.path("paredes").get(1).path("valores")).put("comprimento", 6);
+		assertDoesNotThrow(() -> validador.validar(casa));
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("casasInvalidas")
+	void rejeitaCasaIncompativel(String caso, Consumer<ObjectNode> alterar) {
+		ObjectNode casa = baseCasa();
+		alterar.accept(casa);
+		assertEquals(HttpStatus.BAD_REQUEST,
+			assertThrows(ResponseStatusException.class, () -> validador.validar(casa)).getStatusCode());
+	}
+
+	private ObjectNode baseCasa() {
+		ObjectNode casa = mapper.createObjectNode().put("schemaVersion", 2).put("paredeAtivaId", "frente");
+		ArrayNode paredes = casa.putArray("paredes");
+		String[] ids = { "frente", "direita", "fundos", "esquerda" };
+		for (int indice = 0; indice < 4; indice++) {
+			ObjectNode parede = paredes.addObject().put("id", ids[indice]).put("origemX", indice == 1 || indice == 2 ? 4 : 0)
+				.put("origemZ", indice >= 2 ? 4 : 0).put("orientacao", indice * 90);
+			ObjectNode configuracao = base();
+			parede.set("valores", configuracao.path("valores").deepCopy());
+			parede.set("aberturas", configuracao.path("aberturas").deepCopy());
+		}
+		return casa;
+	}
+
+	private static Stream<Arguments> casasInvalidas() {
+		return Stream.of(
+			Arguments.of("parede ausente", (Consumer<ObjectNode>) s -> ((ArrayNode) s.path("paredes")).remove(3)),
+			Arguments.of("id duplicado", (Consumer<ObjectNode>) s -> ((ObjectNode) s.path("paredes").get(1)).put("id", "frente")),
+			Arguments.of("parede ativa ausente", (Consumer<ObjectNode>) s -> s.put("paredeAtivaId", "outra")),
+			Arguments.of("orientacao invalida", (Consumer<ObjectNode>) s -> ((ObjectNode) s.path("paredes").get(2)).put("orientacao", 45)),
+			Arguments.of("coordenada excessiva", (Consumer<ObjectNode>) s -> ((ObjectNode) s.path("paredes").get(0)).put("origemX", 1_000_000_001)),
+			Arguments.of("material invalido", (Consumer<ObjectNode>) s -> ((ObjectNode) s.path("paredes").get(3).path("valores")).put("codigoMaterial", "INVALIDO"))
+		);
+	}
+
 	private static Stream<Arguments> snapshotsInvalidos() {
 		return Stream.of(
-			Arguments.of("esquema futuro", (Consumer<ObjectNode>) s -> s.put("schemaVersion", 2)),
+			Arguments.of("esquema futuro", (Consumer<ObjectNode>) s -> s.put("schemaVersion", 3)),
 			Arguments.of("esquema fracionario", (Consumer<ObjectNode>) s -> s.put("schemaVersion", 1.5)),
 			Arguments.of("esquema numerico fora de int", (Consumer<ObjectNode>) s -> s.put("schemaVersion", 4_294_967_297L)),
 			Arguments.of("campo extra", (Consumer<ObjectNode>) s -> s.put("extra", true)),

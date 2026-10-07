@@ -142,6 +142,40 @@ class FluxosPersistenciaE2E extends SuporteApiE2E {
 	}
 
 	@Test
+	@SuppressWarnings("unchecked")
+	void evoluiParedeAntigaParaCasaSemInvalidarAVersaoOriginal() {
+		UUID usuarioId = criarPerfil();
+		UUID projetoId = criarProjeto(usuarioId, "Projeto evoluído para casa");
+		String rota = RotasApi.versoes(usuarioId, projetoId);
+		UUID versaoParede = idDaResposta(api.criar(rota, DadosTesteApi.snapshot(8)));
+		Map<String, Object> requisicao = DadosTesteApi.snapshot(8, versaoParede);
+		Map<String, Object> snapshotParede = (Map<String, Object>) requisicao.get("snapshot");
+		Object valores = snapshotParede.get("valores");
+		Object aberturas = snapshotParede.get("aberturas");
+		var paredes = List.of(
+			Map.of("id", "frente", "origemX", 0, "origemZ", 0, "orientacao", 0,
+				"valores", valores, "aberturas", aberturas),
+			Map.of("id", "direita", "origemX", 8, "origemZ", 0, "orientacao", 90,
+				"valores", valores, "aberturas", aberturas),
+			Map.of("id", "fundos", "origemX", 8, "origemZ", 6, "orientacao", 180,
+				"valores", valores, "aberturas", aberturas),
+			Map.of("id", "esquerda", "origemX", 0, "origemZ", 6, "orientacao", 270,
+				"valores", valores, "aberturas", aberturas));
+		requisicao.put("snapshot", Map.of("schemaVersion", 2, "paredeAtivaId", "frente", "paredes", paredes));
+
+		ResponseEntity<JsonNode> salva = api.criar(rota, requisicao);
+		assertThat(salva.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+		assertThat(salva.getBody().path("formatoVersao").asInt()).isEqualTo(2);
+		assertThat(salva.getBody().path("snapshot").path("paredes").size()).isEqualTo(4);
+		assertThat(api.consultar(RotasApi.versaoAtual(usuarioId, projetoId)).getBody().path("snapshot"))
+			.isEqualTo(salva.getBody().path("snapshot"));
+		var antiga = api.alterar(RotasApi.selecionarVersao(usuarioId, projetoId, versaoParede), Map.of());
+		assertThat(antiga.getBody().path("formatoVersao").asInt()).isEqualTo(1);
+		assertThat(antiga.getBody().path("snapshot").path("valores").path("comprimento").asDouble())
+			.isEqualTo(8);
+	}
+
+	@Test
 	void salvamentosSimultaneosComMesmaBaseNaoSobrescrevemOPrimeiro() throws Exception {
 		UUID usuarioId = criarPerfil();
 		UUID projetoId = criarProjeto(usuarioId, "Projeto concorrente");
