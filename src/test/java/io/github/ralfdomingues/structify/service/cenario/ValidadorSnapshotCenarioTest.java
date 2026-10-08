@@ -79,6 +79,31 @@ class ValidadorSnapshotCenarioTest {
 		return casa;
 	}
 
+	@Test
+	void aceitaParedeLivreComProfundidadeEPosicao() {
+		assertDoesNotThrow(() -> validador.validar(baseParedesLivres()));
+	}
+
+	@Test
+	void rejeitaParedeLivreDiagonal() {
+		ObjectNode snapshot = baseParedesLivres();
+		((ObjectNode) snapshot.path("paredesAdicionais").get(0)).put("fimZ", 1);
+		assertEquals(HttpStatus.BAD_REQUEST,
+			assertThrows(ResponseStatusException.class, () -> validador.validar(snapshot)).getStatusCode());
+	}
+
+	private ObjectNode baseParedesLivres() {
+		ObjectNode snapshot = base();
+		snapshot.put("schemaVersion", 3);
+		snapshot.putArray("paredesAdicionais").addObject()
+			.put("id", 1).put("eixo", "Z")
+			.put("inicioX", 1).put("inicioZ", 0)
+			.put("fimX", 5).put("fimZ", 0)
+			.put("baseY", 0).put("altura", 2.8)
+			.put("espessura", 0.15).put("sentido", 1);
+		return snapshot;
+	}
+
 	private static Stream<Arguments> casasInvalidas() {
 		return Stream.of(
 			Arguments.of("parede ausente", (Consumer<ObjectNode>) s -> ((ArrayNode) s.path("paredes")).remove(3)),
@@ -95,7 +120,7 @@ class ValidadorSnapshotCenarioTest {
 
 	private static Stream<Arguments> snapshotsInvalidos() {
 		return Stream.of(
-			Arguments.of("esquema futuro", (Consumer<ObjectNode>) s -> s.put("schemaVersion", 3)),
+			Arguments.of("esquema futuro", (Consumer<ObjectNode>) s -> s.put("schemaVersion", 4)),
 			Arguments.of("esquema fracionario", (Consumer<ObjectNode>) s -> s.put("schemaVersion", 1.5)),
 			Arguments.of("esquema numerico fora de int", (Consumer<ObjectNode>) s -> s.put("schemaVersion", 4_294_967_297L)),
 			Arguments.of("campo extra", (Consumer<ObjectNode>) s -> s.put("extra", true)),

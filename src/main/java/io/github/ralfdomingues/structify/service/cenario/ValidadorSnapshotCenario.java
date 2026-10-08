@@ -49,8 +49,46 @@ public class ValidadorSnapshotCenario {
 			validarParedeUnica(snapshot);
 		} else if (snapshot.path("schemaVersion").decimalValue().compareTo(BigDecimal.valueOf(2)) == 0) {
 			validarCasa(snapshot);
+		} else if (snapshot.path("schemaVersion").decimalValue().compareTo(BigDecimal.valueOf(3)) == 0) {
+			validarParedesLivres(snapshot);
 		} else {
 			throw invalido("Formato do snapshot incompatível");
+		}
+	}
+
+	private void validarParedesLivres(JsonNode snapshot) {
+		if (snapshot.size() != 4 || !snapshot.path("aberturas").isArray()
+			|| !snapshot.path("paredesAdicionais").isArray()
+			|| snapshot.path("paredesAdicionais").isEmpty()
+			|| snapshot.path("paredesAdicionais").size() > 100)
+			throw invalido("paredesAdicionais");
+		validarConfiguracaoParede(snapshot, "");
+		Set<Integer> ids = new HashSet<>();
+		for (int indice = 0; indice < snapshot.path("paredesAdicionais").size(); indice++) {
+			JsonNode parede = snapshot.path("paredesAdicionais").get(indice);
+			String caminho = "paredesAdicionais[" + indice + "]";
+			if (!parede.isObject() || parede.size() != 10 || !parede.path("id").isIntegralNumber()
+				|| parede.path("id").intValue() <= 0 || !ids.add(parede.path("id").intValue())
+				|| !Set.of("X", "Z").contains(parede.path("eixo").asText())
+				|| !parede.path("sentido").isIntegralNumber()
+				|| Math.abs(parede.path("sentido").intValue()) != 1)
+				throw invalido(caminho);
+			for (String coordenada : Set.of("inicioX", "inicioZ", "fimX", "fimZ", "baseY", "altura", "espessura")) {
+				JsonNode valor = parede.path(coordenada);
+				if (!valor.isNumber() || valor.decimalValue().abs().compareTo(LIMITE_NUMERICO) > 0)
+					throw invalido(caminho + "." + coordenada);
+			}
+			BigDecimal comprimento = parede.path("eixo").asText().equals("X")
+				? parede.path("fimZ").decimalValue().subtract(parede.path("inicioZ").decimalValue()).abs()
+				: parede.path("fimX").decimalValue().subtract(parede.path("inicioX").decimalValue()).abs();
+			BigDecimal desvio = parede.path("eixo").asText().equals("X")
+				? parede.path("fimX").decimalValue().subtract(parede.path("inicioX").decimalValue()).abs()
+				: parede.path("fimZ").decimalValue().subtract(parede.path("inicioZ").decimalValue()).abs();
+			if (comprimento.compareTo(BigDecimal.valueOf(0.5)) < 0
+				|| desvio.compareTo(TOLERANCIA_GEOMETRIA) > 0
+				|| parede.path("altura").decimalValue().signum() <= 0
+				|| parede.path("espessura").decimalValue().compareTo(BigDecimal.valueOf(0.05)) < 0)
+				throw invalido(caminho + ": geometria");
 		}
 	}
 
