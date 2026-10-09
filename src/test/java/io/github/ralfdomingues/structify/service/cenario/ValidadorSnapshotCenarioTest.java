@@ -85,6 +85,18 @@ class ValidadorSnapshotCenarioTest {
 	}
 
 	@Test
+	void aceitaConfiguracaoIndependenteDaParedeLivre() {
+		ObjectNode snapshot = baseParedesLivres();
+		ObjectNode adicional = (ObjectNode) snapshot.path("paredesAdicionais").get(0);
+		adicional.set("valores", snapshot.path("valores").deepCopy());
+		adicional.set("aberturas", snapshot.path("aberturas").deepCopy());
+		assertDoesNotThrow(() -> validador.validar(snapshot));
+		((ObjectNode) adicional.path("valores")).put("codigoMaterial", "INVALIDO");
+		assertEquals(HttpStatus.BAD_REQUEST,
+			assertThrows(ResponseStatusException.class, () -> validador.validar(snapshot)).getStatusCode());
+	}
+
+	@Test
 	void rejeitaParedeLivreDiagonal() {
 		ObjectNode snapshot = baseParedesLivres();
 		((ObjectNode) snapshot.path("paredesAdicionais").get(0)).put("fimZ", 1);

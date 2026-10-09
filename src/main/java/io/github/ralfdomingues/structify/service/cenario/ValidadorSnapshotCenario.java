@@ -67,12 +67,14 @@ public class ValidadorSnapshotCenario {
 		for (int indice = 0; indice < snapshot.path("paredesAdicionais").size(); indice++) {
 			JsonNode parede = snapshot.path("paredesAdicionais").get(indice);
 			String caminho = "paredesAdicionais[" + indice + "]";
-			if (!parede.isObject() || parede.size() != 10 || !parede.path("id").isIntegralNumber()
+			if (!parede.isObject() || (parede.size() != 10 && parede.size() != 12)
+				|| !parede.path("id").isIntegralNumber()
 				|| parede.path("id").intValue() <= 0 || !ids.add(parede.path("id").intValue())
 				|| !Set.of("X", "Z").contains(parede.path("eixo").asText())
 				|| !parede.path("sentido").isIntegralNumber()
 				|| Math.abs(parede.path("sentido").intValue()) != 1)
 				throw invalido(caminho);
+			if (parede.size() == 12) validarConfiguracaoParede(parede, caminho + ".");
 			for (String coordenada : Set.of("inicioX", "inicioZ", "fimX", "fimZ", "baseY", "altura", "espessura")) {
 				JsonNode valor = parede.path(coordenada);
 				if (!valor.isNumber() || valor.decimalValue().abs().compareTo(LIMITE_NUMERICO) > 0)
