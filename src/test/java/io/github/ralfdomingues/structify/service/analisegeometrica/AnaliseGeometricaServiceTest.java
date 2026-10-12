@@ -272,6 +272,29 @@ class AnaliseGeometricaServiceTest {
 	}
 
 	@Test
+	void deveAnalisarParedeDoExemploComPortaForaDoApoioCentral() {
+		Abertura porta = new Abertura(TipoAbertura.PORTA, new BigDecimal("0.90"),
+			new BigDecimal("2.10"), 1, new BigDecimal("2.50"), BigDecimal.ZERO);
+		ResultadoAnaliseGeometrica resultado = analiseGeometricaService.analisar(
+			new BigDecimal("8.00"), new BigDecimal("2.80"), new BigDecimal("0.09"), "BLOCO_CERAMICO",
+			List.of(porta),
+			new EntradaViga(new BigDecimal("0.60"), new BigDecimal("25"), null, null, null),
+			new EntradaPilar(new BigDecimal("2.80"), "EXTREMIDADE", new BigDecimal("0.19"))
+		);
+		assertThat(resultado.areaAberturas()).isEqualByComparingTo("1.89");
+		assertThat(resultado.areaLiquida()).isEqualByComparingTo("20.51");
+		assertThat(resultado.avaliacaoConfiguracao().estado().name()).isEqualTo("CONFIGURACAO_COERENTE");
+		assertThat(resultado.avaliacaoConfiguracao().impedimentos()).isEmpty();
+		assertThat(resultado.distribuicaoEstrutural().paineis()).allSatisfy(painel -> {
+			assertThat(painel.resultadoViga().cargaCaracteristicaTotal()).isPositive();
+			assertThat(painel.resultadoViga().reacaoApoioA()).isPositive();
+			assertThat(painel.resultadoViga().reacaoApoioB()).isPositive();
+		});
+		assertThat(resultado.distribuicaoEstrutural().pilares()).allSatisfy(pilar ->
+			assertThat(pilar.resultadoPilar().solicitacaoTotalDeCalculo()).isPositive());
+	}
+
+	@Test
 	void devePreservarCincoCentimetrosEntreContravergaEPilarIntermediario() {
 		Abertura janela = new Abertura(TipoAbertura.JANELA, new BigDecimal("1.00"), new BigDecimal("1.00"), 1,
 			new BigDecimal("3.00"), new BigDecimal("1.00"));
