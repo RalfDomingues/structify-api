@@ -80,13 +80,13 @@ public final class CalculadoraEstruturaMadeira {
 			var parcelasFrechal = new ArrayList<CalculadoraVigaMadeira.ParcelaCarga>();
 			if (naturezaSeparada) {
 				if (reacaoPiso.signum() > 0) parcelasFrechal.add(new CalculadoraVigaMadeira.ParcelaCarga(
-					"PISO_SUPERIOR_G", "Reações permanentes dos barrotes superiores",
+					"PISO_SUPERIOR_G", "Parcela permanente do piso superior",
 					reacaoPiso.divide(frechal.comprimento(), 12, RoundingMode.HALF_UP), "PERMANENTE",
-					"q equivalente = soma das reações permanentes dos barrotes / vão do frechal"));
+					"q equivalente = parcela permanente atribuída ao painel / vão do frechal"));
 				if (reacaoVariavel.signum() > 0) parcelasFrechal.add(new CalculadoraVigaMadeira.ParcelaCarga(
-					"PISO_SUPERIOR_Q", "Reações variáveis dos barrotes superiores",
+					"PISO_SUPERIOR_Q", "Parcela variável do piso superior",
 					reacaoVariavel.divide(frechal.comprimento(), 12, RoundingMode.HALF_UP), "VARIAVEL",
-					"q equivalente = soma das reações variáveis dos barrotes / vão do frechal"));
+					"q equivalente = parcela variável atribuída ao painel / vão do frechal"));
 			} else if (reacaoPiso.signum() > 0) parcelasFrechal.add(new CalculadoraVigaMadeira.ParcelaCarga(
 				"PISO_SUPERIOR", "Reações dos barrotes superiores", reacaoPiso.divide(frechal.comprimento(),
 					12, RoundingMode.HALF_UP), "PERMANENTE_E_VARIAVEL",

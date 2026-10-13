@@ -66,7 +66,9 @@ public class AnaliseGeometricaService {
 
 		ResultadoCasaAraucaria casa = calcularCasaAraucaria(comando.comprimento(), comando.altura(),
 			comando.espessura(), comando.codigoMaterial(), comando.aberturas(),
-			comando.casaAraucaria().larguraPilar(), true, comando.casaAraucaria().piso());
+			comando.casaAraucaria().larguraPilar(), true, comando.casaAraucaria().piso(),
+			comando.casaAraucaria().cargaPisoCompartilhadoPermanente(),
+			comando.casaAraucaria().cargaPisoCompartilhadoVariavel());
 		resultado = reconciliarCasaAraucaria(resultado, comando.comprimento(), comando.altura(),
 			comando.espessura(), casa);
 		return new ResultadoCasoUsoAnaliseGeometrica(resultado, casa);
@@ -76,8 +78,16 @@ public class AnaliseGeometricaService {
 		BigDecimal comprimento, BigDecimal altura, BigDecimal espessura, String codigoMaterial,
 		List<Abertura> aberturas, BigDecimal larguraPilar, boolean incluirEsteiosIntermediarios,
 		AnaliseCasaAraucaria.EntradaPiso piso) {
+		return calcularCasaAraucaria(comprimento, altura, espessura, codigoMaterial, aberturas,
+			larguraPilar, incluirEsteiosIntermediarios, piso, null, null);
+	}
+
+	public ResultadoCasaAraucaria calcularCasaAraucaria(
+		BigDecimal comprimento, BigDecimal altura, BigDecimal espessura, String codigoMaterial,
+		List<Abertura> aberturas, BigDecimal larguraPilar, boolean incluirEsteiosIntermediarios,
+		AnaliseCasaAraucaria.EntradaPiso piso, BigDecimal cargaPermanente, BigDecimal cargaVariavel) {
 		return analisadorCasaAraucaria.analisar(comprimento, altura, espessura, codigoMaterial,
-			aberturas, larguraPilar, incluirEsteiosIntermediarios, piso);
+			aberturas, larguraPilar, incluirEsteiosIntermediarios, piso, cargaPermanente, cargaVariavel);
 	}
 
 	public ResultadoAnaliseGeometrica reconciliarCasaAraucaria(ResultadoAnaliseGeometrica base,

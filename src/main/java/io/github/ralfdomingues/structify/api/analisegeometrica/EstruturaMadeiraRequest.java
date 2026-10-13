@@ -9,5 +9,7 @@ public record EstruturaMadeiraRequest(
 	@NotNull(message = "largura do pilar de madeira é obrigatória")
 	@Positive(message = "largura do pilar de madeira deve ser positiva")
 	BigDecimal larguraPilar,
-	@jakarta.validation.Valid PisoMadeiraRequest pisoSuperior
+	@jakarta.validation.Valid PisoMadeiraRequest pisoSuperior,
+	@jakarta.validation.constraints.DecimalMin("0.0") BigDecimal cargaPisoCompartilhadoPermanente,
+	@jakarta.validation.constraints.DecimalMin("0.0") BigDecimal cargaPisoCompartilhadoVariavel
 ) { }

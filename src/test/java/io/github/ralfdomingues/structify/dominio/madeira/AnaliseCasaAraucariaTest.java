@@ -16,6 +16,22 @@ class AnaliseCasaAraucariaTest {
 		new BigDecimal("0.10"));
 
 	@Test
+	void deveTransferirParcelaDoPisoCompartilhadoAosFrechaisEEsteios() {
+		var semPiso = analise.calcular(parede, List.of(), new BigDecimal("0.19"));
+		var comParcela = analise.calcular(parede, List.of(), new BigDecimal("0.19"), true,
+			null, new BigDecimal("12"), new BigDecimal("18"));
+		assertThat(comParcela.pisoSuperior()).isNull();
+		assertThat(comParcela.solicitacoes().frechais()).allSatisfy(frechal ->
+			assertThat(frechal.parcelasCarga()).extracting(CalculadoraVigaMadeira.ParcelaCarga::codigo)
+				.contains("PISO_SUPERIOR_G", "PISO_SUPERIOR_Q"));
+		BigDecimal cargaAnterior = semPiso.solicitacoes().cargasAxiaisPilares().stream()
+			.reduce(BigDecimal.ZERO, BigDecimal::add);
+		BigDecimal cargaNova = comParcela.solicitacoes().cargasAxiaisPilares().stream()
+			.reduce(BigDecimal.ZERO, BigDecimal::add);
+		assertThat(cargaNova.subtract(cargaAnterior)).isEqualByComparingTo("30");
+	}
+
+	@Test
 	void deveConservarCargasDaVedacaoEDoPisoAteApoiosCorretos() {
 		var resultado = analise.calcular(parede, List.of(), new BigDecimal("0.12"),
 			new AnaliseCasaAraucaria.EntradaPiso(new BigDecimal("3.00"),

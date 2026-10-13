@@ -24,6 +24,8 @@ public record ComandoAnaliseGeometrica(
 
 	public record ConfiguracaoCasaAraucaria(
 		BigDecimal larguraPilar,
-		AnaliseCasaAraucaria.EntradaPiso piso
+		AnaliseCasaAraucaria.EntradaPiso piso,
+		BigDecimal cargaPisoCompartilhadoPermanente,
+		BigDecimal cargaPisoCompartilhadoVariavel
 	) { }
 }

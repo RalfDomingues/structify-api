@@ -34,8 +34,20 @@ public final class AnaliseCasaAraucaria {
 
 	public ResultadoCasaAraucaria calcular(Parede parede, List<Abertura> aberturas,
 		BigDecimal larguraPilar, boolean incluirEsteiosIntermediarios, EntradaPiso piso) {
+		return calcular(parede, aberturas, larguraPilar, incluirEsteiosIntermediarios, piso, null, null);
+	}
+
+	public ResultadoCasaAraucaria calcular(Parede parede, List<Abertura> aberturas,
+		BigDecimal larguraPilar, boolean incluirEsteiosIntermediarios, EntradaPiso piso,
+		BigDecimal cargaPermanenteCompartilhada, BigDecimal cargaVariavelCompartilhada) {
 		if (larguraPilar == null || larguraPilar.signum() <= 0) {
 			throw new AnaliseGeometricaInvalidaException("Informe a largura inicial dos pilares de madeira");
+		}
+		boolean pisoCompartilhado = cargaPermanenteCompartilhada != null || cargaVariavelCompartilhada != null;
+		if (pisoCompartilhado && (piso != null || cargaPermanenteCompartilhada == null
+			|| cargaVariavelCompartilhada == null || cargaPermanenteCompartilhada.signum() < 0
+			|| cargaVariavelCompartilhada.signum() < 0)) {
+			throw new AnaliseGeometricaInvalidaException("Informe as duas parcelas não negativas do piso compartilhado sem duplicar o piso individual");
 		}
 		int quantidade = incluirEsteiosIntermediarios
 			? distribuicao.calcularQuantidadePaineis(parede.comprimento()) : 1;
@@ -88,10 +100,14 @@ public final class AnaliseCasaAraucaria {
 		var inventario = InventarioEstruturaMadeira.calcular(eixos, parede.altura(), parametros);
 		var resultadoPiso = piso == null ? null : calculadoraPiso.calcular(parede.comprimento(),
 			piso.profundidade(), piso.espessura(), piso.tipoUso(), piso.sobrecargaPersonalizada(), eixos);
-		var solicitacoes = resultadoPiso == null ? calculadora.calcular(inventario, pesos)
-			: calculadora.calcular(inventario, pesos,
-				resultadoPiso.reacoesPermanentesNoFrechalPorPainel(),
-				resultadoPiso.reacoesVariaveisNoFrechalPorPainel());
+		var solicitacoes = pisoCompartilhado
+			? calculadora.calcular(inventario, pesos,
+				cargasCompartilhadasPorPainel(eixos, parede.comprimento(), cargaPermanenteCompartilhada),
+				cargasCompartilhadasPorPainel(eixos, parede.comprimento(), cargaVariavelCompartilhada))
+			: resultadoPiso == null ? calculadora.calcular(inventario, pesos)
+				: calculadora.calcular(inventario, pesos,
+					resultadoPiso.reacoesPermanentesNoFrechalPorPainel(),
+					resultadoPiso.reacoesVariaveisNoFrechalPorPainel());
 		return new ResultadoCasaAraucaria(List.copyOf(paineis), inventario, solicitacoes, resultadoPiso,
 			volumeVedacao, volumeVedacao.add(inventario.volumeTotal())
 				.add(resultadoPiso == null ? BigDecimal.ZERO : resultadoPiso.volumeTotal()),
@@ -100,8 +116,19 @@ public final class AnaliseCasaAraucaria {
 				+ (incluirEsteiosIntermediarios ? "A faixa de vãos de 3 a 7 m e alvo de 4,5 m é somente referência de distribuição, não vão seguro para madeira."
 					: "Sem esteios intermediários, o vão completo permanece entre os dois apoios extremos e não representa vão seguro para madeira."),
 			"Não verifica capacidade resistente, flecha, estabilidade, ligações, contraventamento, umidade ou fundações. "
-				+ (resultadoPiso == null ? "Piso superior ausente desta análise."
+				+ (pisoCompartilhado ? "A parede recebe a parcela de um quarto da carga do piso compartilhado, distribuída proporcionalmente ao comprimento dos seus painéis."
+					: resultadoPiso == null ? "Piso superior ausente desta análise."
 					: "O outro apoio dos barrotes superiores não integra os pilares desta parede."));
+	}
+
+	private List<BigDecimal> cargasCompartilhadasPorPainel(List<BigDecimal> eixos,
+		BigDecimal comprimento, BigDecimal cargaParede) {
+		List<BigDecimal> cargas = new ArrayList<>();
+		for (int indice = 1; indice < eixos.size(); indice++) {
+			cargas.add(cargaParede.multiply(eixos.get(indice).subtract(eixos.get(indice - 1)))
+				.divide(comprimento, 12, RoundingMode.HALF_UP));
+		}
+		return cargas;
 	}
 
 	public record EntradaPiso(BigDecimal profundidade, BigDecimal espessura,
