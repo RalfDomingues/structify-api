@@ -66,6 +66,37 @@ class AnaliseCasaAraucariaHttpTest {
 	}
 
 	@Test
+	void deveConverterCargasCompartilhadasEmParcelasLinearesNoContratoHttp() throws Exception {
+		mockMvc.perform(post("/api/analises-geometricas")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"comprimento":8,"altura":3,"espessura":0.10,
+					 "codigoMaterial":"TABUA_E_MATA_JUNTA",
+					 "estruturaMadeira":{"larguraPilar":0.19,
+					   "cargaPisoCompartilhadoPermanente":12,
+					   "cargaPisoCompartilhadoVariavel":18}}
+					"""))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.casaAraucaria.solicitacoes.frechais[0].parcelasCarga[0].valorLinear")
+				.value(1.5))
+			.andExpect(jsonPath("$.casaAraucaria.solicitacoes.frechais[0].parcelasCarga[1].valorLinear")
+				.value(2.25));
+	}
+
+	@Test
+	void deveRejeitarParcelaCompartilhadaIncompletaNoContratoHttp() throws Exception {
+		mockMvc.perform(post("/api/analises-geometricas")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"comprimento":8,"altura":3,"espessura":0.10,
+					 "codigoMaterial":"TABUA_E_MATA_JUNTA",
+					 "estruturaMadeira":{"larguraPilar":0.19,
+					   "cargaPisoCompartilhadoPermanente":12}}
+					"""))
+			.andExpect(status().isBadRequest());
+	}
+
+	@Test
 	void deveRecusarMisturaImplicitaDeEstruturas() throws Exception {
 		mockMvc.perform(post("/api/analises-geometricas")
 				.contentType(MediaType.APPLICATION_JSON)

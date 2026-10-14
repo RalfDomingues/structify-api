@@ -15,7 +15,7 @@ class AnalisadorCasaAraucariaTest {
 	@Test
 	void calculaCasaAraucariaParaMaterialDeTabuas() {
 		var resultado = analisador.analisar(bd("10"), bd("3"), bd("0.12"),
-			Material.TABUA_E_MATA_JUNTA.codigo(), List.of(), bd("0.08"), true, null);
+			Material.TABUA_E_MATA_JUNTA.codigo(), List.of(), bd("0.08"), true, null, null, null);
 
 		assertEquals(2, resultado.paineis().size());
 		assertEquals(3, resultado.inventarioEstrutura()
@@ -26,7 +26,7 @@ class AnalisadorCasaAraucariaTest {
 	void rejeitaMaterialQueNaoSejaCasaAraucaria() {
 		assertThrows(AnaliseGeometricaInvalidaException.class, () -> analisador.analisar(
 			bd("6"), bd("3"), bd("0.12"), Material.BLOCO_CERAMICO.codigo(), List.of(),
-			bd("0.08"), true, null));
+			bd("0.08"), true, null, null, null));
 	}
 
 	private BigDecimal bd(String valor) { return new BigDecimal(valor); }

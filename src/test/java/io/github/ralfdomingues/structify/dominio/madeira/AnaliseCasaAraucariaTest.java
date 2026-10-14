@@ -24,11 +24,30 @@ class AnaliseCasaAraucariaTest {
 		assertThat(comParcela.solicitacoes().frechais()).allSatisfy(frechal ->
 			assertThat(frechal.parcelasCarga()).extracting(CalculadoraVigaMadeira.ParcelaCarga::codigo)
 				.contains("PISO_SUPERIOR_G", "PISO_SUPERIOR_Q"));
+		assertThat(comParcela.solicitacoes().frechais()).allSatisfy(frechal -> {
+			assertThat(frechal.parcelasCarga()).filteredOn(parcela -> parcela.codigo().equals("PISO_SUPERIOR_G"))
+				.singleElement().extracting(CalculadoraVigaMadeira.ParcelaCarga::valorLinear)
+				.isEqualTo(new BigDecimal("1.500000000000"));
+			assertThat(frechal.parcelasCarga()).filteredOn(parcela -> parcela.codigo().equals("PISO_SUPERIOR_Q"))
+				.singleElement().extracting(CalculadoraVigaMadeira.ParcelaCarga::valorLinear)
+				.isEqualTo(new BigDecimal("2.250000000000"));
+		});
 		BigDecimal cargaAnterior = semPiso.solicitacoes().cargasAxiaisPilares().stream()
 			.reduce(BigDecimal.ZERO, BigDecimal::add);
 		BigDecimal cargaNova = comParcela.solicitacoes().cargasAxiaisPilares().stream()
 			.reduce(BigDecimal.ZERO, BigDecimal::add);
 		assertThat(cargaNova.subtract(cargaAnterior)).isEqualByComparingTo("30");
+	}
+
+	@Test
+	void deveRejeitarParcelaCompartilhadaIncompletaOuDuplicadaPorPisoIndividual() {
+		assertThatThrownBy(() -> analise.calcular(parede, List.of(), new BigDecimal("0.19"), true,
+			null, new BigDecimal("12"), null))
+			.hasMessageContaining("Informe as duas parcelas não negativas");
+		assertThatThrownBy(() -> analise.calcular(parede, List.of(), new BigDecimal("0.19"), true,
+			new AnaliseCasaAraucaria.EntradaPiso(new BigDecimal("3"), new BigDecimal("0.025"),
+				"RESIDENCIAL_GERAL", null), new BigDecimal("12"), new BigDecimal("18")))
+			.hasMessageContaining("sem duplicar o piso individual");
 	}
 
 	@Test
