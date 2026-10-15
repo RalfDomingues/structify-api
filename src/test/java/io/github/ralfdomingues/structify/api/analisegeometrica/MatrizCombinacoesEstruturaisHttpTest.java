@@ -42,6 +42,21 @@ class MatrizCombinacoesEstruturaisHttpTest {
 	}
 
 	@Test
+	void deveAceitarApoiosIntermediariosExplicitosNoContratoHttp() throws Exception {
+		mockMvc.perform(requisicao("""
+			{"comprimento":6,"altura":2.8,"espessura":0.09,"codigoMaterial":"BLOCO_CERAMICO",
+			 "aberturas":[],"viga":{"largura":0.3,"fck":25,"cargaLajePorArea":5,
+			 "areaInfluenciaLaje":4.5,"vaoLaje":3,"espessuraLaje":0.15,"tipoUsoLaje":"RESIDENCIAL_GERAL"},
+			 "pilar":{"alturaLivre":2.8,"menorDimensao":0.25},
+			 "posicoesApoiosIntermediarios":[3]}
+			"""))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.distribuicaoEstrutural.quantidadePaineis").value(2))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].comprimento").value(3.0))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares", hasSize(3)));
+	}
+
+	@Test
 	void deveRejeitarPilarSemLajeOuViga() throws Exception {
 		mockMvc.perform(requisicao(corpo(false, false, true)))
 			.andExpect(status().isBadRequest())

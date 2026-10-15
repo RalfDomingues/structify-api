@@ -38,15 +38,33 @@ public class MontadorDistribuicaoEstrutural {
 		Parede parede, List<Abertura> aberturas, Material material, EntradaViga entradaViga,
 		EntradaPilar entradaPilar, BigDecimal acaoLinearParede
 	) {
+		return montar(parede, aberturas, material, entradaViga, entradaPilar, acaoLinearParede, List.of());
+	}
+
+	public ResultadoDistribuicaoEstrutural montar(
+		Parede parede, List<Abertura> aberturas, Material material, EntradaViga entradaViga,
+		EntradaPilar entradaPilar, BigDecimal acaoLinearParede, List<BigDecimal> apoiosIntermediarios
+	) {
 		BigDecimal comprimentoParede = parede.comprimento();
 		boolean possuiEstruturaCompleta = entradaViga != null && entradaPilar != null;
-		int quantidadePaineis = possuiEstruturaCompleta
+		List<BigDecimal> apoios = apoiosIntermediarios == null ? List.of() : apoiosIntermediarios;
+		if (!apoios.isEmpty() && !possuiEstruturaCompleta) {
+			throw new AnaliseGeometricaInvalidaException("Apoios intermediários exigem viga e pilar configurados");
+		}
+		if (!apoios.isEmpty()) validarApoios(apoios, comprimentoParede, dimensaoPilarAdotada(entradaPilar), aberturas);
+		int quantidadePaineis = !apoios.isEmpty() ? apoios.size() + 1 : possuiEstruturaCompleta
 			? regraDistribuicaoPaineis.calcularQuantidadePaineis(comprimentoParede) : 1;
 		BigDecimal comprimentoPainel = comprimentoParede.divide(BigDecimal.valueOf(quantidadePaineis), 8, RoundingMode.HALF_UP);
+		List<BigDecimal> limites = new ArrayList<>();
+		limites.add(BigDecimal.ZERO);
+		if (!apoios.isEmpty()) limites.addAll(apoios);
+		else for (int indice = 1; indice < quantidadePaineis; indice++)
+			limites.add(comprimentoPainel.multiply(BigDecimal.valueOf(indice)));
+		limites.add(comprimentoParede);
 		List<PainelParede> paineis = new ArrayList<>();
 		for (int indice = 0; indice < quantidadePaineis; indice++) {
-			BigDecimal inicio = comprimentoPainel.multiply(BigDecimal.valueOf(indice));
-			BigDecimal fim = indice == quantidadePaineis - 1 ? comprimentoParede : comprimentoPainel.multiply(BigDecimal.valueOf(indice + 1));
+			BigDecimal inicio = limites.get(indice);
+			BigDecimal fim = limites.get(indice + 1);
 			BigDecimal inicioVedacao = inicio;
 			BigDecimal fimVedacao = fim;
 			if (material == Material.TABUA_E_MATA_JUNTA && possuiEstruturaCompleta) {
@@ -85,7 +103,8 @@ public class MontadorDistribuicaoEstrutural {
 			ResultadoViga viga = null;
 			if (entradaViga != null && acaoLinearParede != null) {
 				BigDecimal areaInfluencia = entradaViga.areaInfluenciaLaje() == null ? null
-					: entradaViga.areaInfluenciaLaje().divide(BigDecimal.valueOf(quantidadePaineis), 8, RoundingMode.HALF_UP);
+					: entradaViga.areaInfluenciaLaje().multiply(fim.subtract(inicio))
+						.divide(comprimentoParede, 8, RoundingMode.HALF_UP);
 				EntradaViga entradaPainel = new EntradaViga(entradaViga.largura(), entradaViga.fck(),
 					entradaViga.cargaLajePorArea(), areaInfluencia, entradaViga.vaoLaje(), entradaViga.espessuraLaje(), entradaViga.tipoUsoLaje(),
 					entradaViga.sobrecargaPersonalizadaLaje(), entradaViga.cargaAdicionalLinear(), entradaViga.naturezaCargaAdicional());
@@ -116,8 +135,7 @@ public class MontadorDistribuicaoEstrutural {
 			}
 			BigDecimal dimensaoPilar = dimensaoPilarAdotada(entradaPilar);
 			BigDecimal metadePilar = dimensaoPilar.divide(BigDecimal.valueOf(2));
-			BigDecimal posicaoNominal = indice == quantidadePaineis
-				? comprimentoParede : comprimentoPainel.multiply(BigDecimal.valueOf(indice));
+			BigDecimal posicaoNominal = limites.get(indice);
 			BigDecimal inicioPilar = indice == 0 ? BigDecimal.ZERO
 				: indice == quantidadePaineis ? comprimentoParede.subtract(dimensaoPilar) : posicaoNominal.subtract(metadePilar);
 			BigDecimal fimPilar = indice == 0 ? dimensaoPilar
@@ -127,7 +145,10 @@ public class MontadorDistribuicaoEstrutural {
 				classificacao, List.copyOf(paineisConectados), pilar));
 		}
 
-		String memoriaDistribuicao = possuiEstruturaCompleta
+		String memoriaDistribuicao = !apoios.isEmpty()
+			? "Apoios intermediários explícitos nas posições " + apoios + " m definem os limites dos painéis."
+				+ " A existência física desses pilares e suas ligações deve ser confirmada no modelo global."
+			: possuiEstruturaCompleta
 			? "Com viga e pilares configurados, a quantidade de painéis aproxima cada trecho de 4,5 m e mantém os comprimentos entre 3 m e 7 m."
 				+ " Os pilares foram distribuídos dentro do comprimento total da parede, nas extremidades e divisões dos painéis."
 				+ " A menor dimensão informada foi adotada no sentido longitudinal da parede."
@@ -142,6 +163,28 @@ public class MontadorDistribuicaoEstrutural {
 			"NAO_VERIFICADO", memoriaDistribuicao,
 			"Melo (2013), diretrizes de concepção estrutural; Pinheiro, Muzardo e Santos, seção 4.4.",
 			"Distribuição geométrica preliminar. Não verifica resistência, estabilidade, vento, ligações, juntas ou fundações.");
+	}
+
+	private void validarApoios(List<BigDecimal> apoios, BigDecimal comprimento, BigDecimal dimensaoPilar,
+		List<Abertura> aberturas) {
+		BigDecimal anterior = BigDecimal.ZERO;
+		BigDecimal limiteExtremo = dimensaoPilar.multiply(new BigDecimal("1.5"));
+		for (BigDecimal apoio : apoios) {
+			if (apoio == null || apoio.subtract(anterior).compareTo(dimensaoPilar) <= 0
+				|| apoio.compareTo(limiteExtremo) <= 0
+				|| comprimento.subtract(apoio).compareTo(limiteExtremo) <= 0) {
+				throw new AnaliseGeometricaInvalidaException("Apoios intermediários devem estar ordenados, dentro da parede e sem sobreposição");
+			}
+			BigDecimal metade = dimensaoPilar.divide(BigDecimal.valueOf(2));
+			for (Abertura abertura : aberturas) {
+				if (abertura.possuiPosicaoInformada()
+					&& apoio.subtract(metade).compareTo(abertura.fimHorizontal()) < 0
+					&& apoio.add(metade).compareTo(abertura.inicioHorizontal()) > 0) {
+					throw new AnaliseGeometricaInvalidaException("Um apoio intermediário coincide com uma abertura");
+				}
+			}
+			anterior = apoio;
+		}
 	}
 
 

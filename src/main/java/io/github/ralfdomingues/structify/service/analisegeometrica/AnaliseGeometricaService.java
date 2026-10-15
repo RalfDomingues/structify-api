@@ -59,7 +59,8 @@ public class AnaliseGeometricaService {
 	public ResultadoCasoUsoAnaliseGeometrica executar(ComandoAnaliseGeometrica comando) {
 		Objects.requireNonNull(comando, "comando");
 		ResultadoAnaliseGeometrica resultado = analisar(comando.comprimento(), comando.altura(),
-			comando.espessura(), comando.codigoMaterial(), comando.aberturas(), comando.viga(), comando.pilar());
+			comando.espessura(), comando.codigoMaterial(), comando.aberturas(), comando.viga(), comando.pilar(),
+			comando.posicoesApoiosIntermediarios());
 		if (comando.casaAraucaria() == null) {
 			return new ResultadoCasoUsoAnaliseGeometrica(resultado, null);
 		}
@@ -134,6 +135,15 @@ public class AnaliseGeometricaService {
 		BigDecimal comprimento, BigDecimal altura, BigDecimal espessura, String codigoMaterial,
 		List<Abertura> aberturas, EntradaViga entradaViga, EntradaPilar entradaPilar
 	) {
+		return analisar(comprimento, altura, espessura, codigoMaterial, aberturas, entradaViga,
+			entradaPilar, List.of());
+	}
+
+	public ResultadoAnaliseGeometrica analisar(
+		BigDecimal comprimento, BigDecimal altura, BigDecimal espessura, String codigoMaterial,
+		List<Abertura> aberturas, EntradaViga entradaViga, EntradaPilar entradaPilar,
+		List<BigDecimal> posicoesApoiosIntermediarios
+	) {
 		Parede parede = new Parede(comprimento, altura, espessura);
 		Material material = Material.buscarPorCodigo(codigoMaterial)
 			.orElseThrow(() -> new MaterialNaoEncontradoException(codigoMaterial));
@@ -183,7 +193,8 @@ public class AnaliseGeometricaService {
 			resultadosRegras.getFirst(), regraCargaLinearParede.pesoPorAreaNominal(parede, material),
 			entradaViga == null ? null : entradaViga.espessuraLaje());
 		ResultadoDistribuicaoEstrutural distribuicaoEstrutural = montadorDistribuicaoEstrutural.montar(
-			parede, aberturas, material, entradaViga, entradaPilar, resultadosRegras.getFirst().valor());
+			parede, aberturas, material, entradaViga, entradaPilar, resultadosRegras.getFirst().valor(),
+			posicoesApoiosIntermediarios);
 		boolean possuiVigaCalculada = distribuicaoEstrutural.paineis().stream()
 			.map(PainelParede::resultadoViga).anyMatch(Objects::nonNull);
 		if (entradaPilar != null && !possuiVigaCalculada) {

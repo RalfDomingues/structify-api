@@ -58,6 +58,7 @@ public final class MapeadorAnaliseGeometricaRequest {
 
 		return new ComandoAnaliseGeometrica(request.comprimento(), request.altura(), request.espessura(),
 			request.codigoMaterial(), request.aberturasNormalizadas().stream()
-				.map(AberturaRequest::paraDominio).toList(), viga, pilar, configuracaoMadeira);
+				.map(AberturaRequest::paraDominio).toList(), viga, pilar, configuracaoMadeira,
+			request.posicoesApoiosIntermediarios());
 	}
 }
