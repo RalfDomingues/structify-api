@@ -52,7 +52,8 @@ public final class MapeadorAnaliseGeometricaRequest {
 					request.estruturaMadeira().pisoSuperior().profundidade(),
 					request.estruturaMadeira().pisoSuperior().espessura(),
 					request.estruturaMadeira().pisoSuperior().tipoUso(),
-					request.estruturaMadeira().pisoSuperior().sobrecargaPersonalizada()),
+					request.estruturaMadeira().pisoSuperior().sobrecargaPersonalizada(),
+					request.estruturaMadeira().pisoSuperior().apoiosIntermediarios()),
 				request.estruturaMadeira().cargaPisoCompartilhadoPermanente(),
 				request.estruturaMadeira().cargaPisoCompartilhadoVariavel());
 

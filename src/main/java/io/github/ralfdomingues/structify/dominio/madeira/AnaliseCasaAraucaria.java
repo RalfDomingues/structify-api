@@ -99,7 +99,8 @@ public final class AnaliseCasaAraucaria {
 			larguraPilar, larguraPilar, PESO_ESPECIFICO);
 		var inventario = InventarioEstruturaMadeira.calcular(eixos, parede.altura(), parametros);
 		var resultadoPiso = piso == null ? null : calculadoraPiso.calcular(parede.comprimento(),
-			piso.profundidade(), piso.espessura(), piso.tipoUso(), piso.sobrecargaPersonalizada(), eixos);
+			piso.profundidade(), piso.espessura(), piso.tipoUso(), piso.sobrecargaPersonalizada(), eixos,
+			piso.apoiosIntermediarios());
 		var solicitacoes = pisoCompartilhado
 			? calculadora.calcular(inventario, pesos,
 				cargasCompartilhadasPorPainel(eixos, parede.comprimento(), cargaPermanenteCompartilhada),
@@ -116,7 +117,8 @@ public final class AnaliseCasaAraucaria {
 				+ (incluirEsteiosIntermediarios ? "A faixa de vãos de 3 a 7 m e alvo de 4,5 m é somente referência de distribuição, não vão seguro para madeira."
 					: "Sem esteios intermediários, o vão completo permanece entre os dois apoios extremos e não representa vão seguro para madeira."),
 			"Não verifica capacidade resistente, flecha, estabilidade, ligações, contraventamento, umidade ou fundações. "
-				+ (pisoCompartilhado ? "A parede recebe a parcela de um quarto da carga do piso compartilhado, distribuída proporcionalmente ao comprimento dos seus painéis."
+				+ (pisoCompartilhado ? "A parede recebe a parcela de carga atribuída aos seus frechais na malha compartilhada, distribuída proporcionalmente ao comprimento dos painéis. "
+					+ "A orientação unidirecional dos barrotes e as áreas tributárias são hipóteses geométricas preliminares; reações em esteios físicos compartilhados ainda não são agregadas."
 					: resultadoPiso == null ? "Piso superior ausente desta análise."
 					: "O outro apoio dos barrotes superiores não integra os pilares desta parede."));
 	}
@@ -132,5 +134,13 @@ public final class AnaliseCasaAraucaria {
 	}
 
 	public record EntradaPiso(BigDecimal profundidade, BigDecimal espessura,
-		String tipoUso, BigDecimal sobrecargaPersonalizada) { }
+		String tipoUso, BigDecimal sobrecargaPersonalizada, List<BigDecimal> apoiosIntermediarios) {
+		public EntradaPiso {
+			apoiosIntermediarios = apoiosIntermediarios == null ? List.of() : List.copyOf(apoiosIntermediarios);
+		}
+		public EntradaPiso(BigDecimal profundidade, BigDecimal espessura, String tipoUso,
+			BigDecimal sobrecargaPersonalizada) {
+			this(profundidade, espessura, tipoUso, sobrecargaPersonalizada, List.of());
+		}
+	}
 }
