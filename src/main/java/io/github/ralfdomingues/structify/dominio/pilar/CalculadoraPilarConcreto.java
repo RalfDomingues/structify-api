@@ -43,30 +43,40 @@ public class CalculadoraPilarConcreto {
 		if (vigas == null || vigas.isEmpty())
 			throw new AnaliseGeometricaInvalidaException("O pilar exige ao menos uma viga conectada");
 		ResultadoViga vigaReferencia = vigas.getFirst();
-		validar(entrada, vigaReferencia);
-		BigDecimal menorDimensao = entrada.menorDimensao() == null ? DIMENSAO_USUAL : entrada.menorDimensao();
-		BigDecimal gammaN = calcularGammaN(menorDimensao);
-		BigDecimal gammaCorrecao = CORRECAO_POSICAO.get(entrada.posicao());
-		BigDecimal sigma = SIGMA_ID.get(vigaReferencia.fck().stripTrailingZeros().toPlainString()).multiply(KGF_CM2_PARA_KN_M2);
-
-		List<ParcelaSolicitacaoPilar> parcelas = new ArrayList<>();
-		BigDecimal solicitacaoViga = BigDecimal.ZERO;
-		for (int indiceViga = 0; indiceViga < vigas.size(); indiceViga++) {
-			ResultadoViga viga = vigas.get(indiceViga);
+		List<AcaoCaracteristicaPilar> acoes = new ArrayList<>();
+		for (ResultadoViga viga : vigas) {
 			if (viga.fck().compareTo(vigaReferencia.fck()) != 0)
 				throw new AnaliseGeometricaInvalidaException("As vigas conectadas ao mesmo pilar devem usar a mesma classe de concreto");
 			for (ParcelaCargaViga parcela : viga.parcelasCarga()) {
 				BigDecimal reacaoCaracteristica = parcela.valor().multiply(viga.vao())
 					.divide(new BigDecimal("2"), 8, RoundingMode.HALF_UP);
-				BigDecimal gamma = "PESO_PROPRIO_VIGA".equals(parcela.codigo())
-					? GAMMA_CONCRETO_MOLDADO_LOCAL : GAMMA_ACAO_GERAL;
-				BigDecimal valorCalculo = reacaoCaracteristica.multiply(gamma);
-				solicitacaoViga = solicitacaoViga.add(valorCalculo);
-				String sufixoCodigo = vigas.size() == 1 ? "" : "_VIGA_" + (indiceViga + 1);
-				String sufixoDescricao = vigas.size() == 1 ? "" : " - viga conectada " + (indiceViga + 1);
-				parcelas.add(new ParcelaSolicitacaoPilar(parcela.codigo() + sufixoCodigo,
-					parcela.descricao() + sufixoDescricao, reacaoCaracteristica, gamma, valorCalculo, "kN"));
+				String sufixoCodigo = vigas.size() == 1 ? "" : "_VIGA_" + (vigas.indexOf(viga) + 1);
+				String sufixoDescricao = vigas.size() == 1 ? "" : " - viga conectada " + (vigas.indexOf(viga) + 1);
+				acoes.add(new AcaoCaracteristicaPilar(parcela.codigo() + sufixoCodigo,
+					parcela.descricao() + sufixoDescricao, reacaoCaracteristica, parcela.natureza()));
 			}
+		}
+		return calcular(entrada, vigaReferencia.fck(), acoes);
+	}
+
+	public ResultadoPilar calcular(EntradaPilar entrada, BigDecimal fck, List<AcaoCaracteristicaPilar> acoes) {
+		if (acoes == null || acoes.isEmpty())
+			throw new AnaliseGeometricaInvalidaException("O pilar exige ao menos uma ação conectada");
+		validar(entrada, fck);
+		BigDecimal menorDimensao = entrada.menorDimensao() == null ? DIMENSAO_USUAL : entrada.menorDimensao();
+		BigDecimal gammaN = calcularGammaN(menorDimensao);
+		BigDecimal gammaCorrecao = CORRECAO_POSICAO.get(entrada.posicao());
+		BigDecimal sigma = SIGMA_ID.get(fck.stripTrailingZeros().toPlainString()).multiply(KGF_CM2_PARA_KN_M2);
+
+		List<ParcelaSolicitacaoPilar> parcelas = new ArrayList<>();
+		BigDecimal solicitacaoViga = BigDecimal.ZERO;
+		for (AcaoCaracteristicaPilar acao : acoes) {
+			BigDecimal gamma = acao.codigo().startsWith("PESO_PROPRIO_VIGA")
+				? GAMMA_CONCRETO_MOLDADO_LOCAL : GAMMA_ACAO_GERAL;
+			BigDecimal valorCalculo = acao.valorCaracteristico().multiply(gamma);
+			solicitacaoViga = solicitacaoViga.add(valorCalculo);
+			parcelas.add(new ParcelaSolicitacaoPilar(acao.codigo(), acao.descricao(),
+				acao.valorCaracteristico(), gamma, valorCalculo, "kN"));
 		}
 
 		BigDecimal areaAdotada = AREA_MINIMA;
@@ -89,20 +99,22 @@ public class CalculadoraPilarConcreto {
 			pesoProprio, GAMMA_CONCRETO_MOLDADO_LOCAL, pesoProprio.multiply(GAMMA_CONCRETO_MOLDADO_LOCAL), "kN"));
 
 		var comparacaoCarga = calculadoraResistencia.calcular(solicitacaoTotal, areaAdotada,
-			vigaReferencia.fck());
+				fck);
 		return new ResultadoPilar("PILAR-GEO-001", entrada.alturaLivre(), entrada.posicao(), menorDimensao,
 			maiorDimensao, areaTeorica, areaAdotada, gammaCorrecao, gammaN, solicitacaoViga,
 			pesoProprio, solicitacaoTotal, List.copyOf(parcelas), comparacaoCarga, "NAO_VERIFICADO",
-			"Reações de cada viga conectada por parcela = q_k x L / 2; N_d = γ_n x [soma(γ_f x R_k) + 1,35 x peso próprio do pilar]; "
+			"Cada ação característica incidente é majorada pelo coeficiente existente; nas vigas biapoiadas, R_k = q_k x L / 2. "
+				+ "N_d = γ_n x [soma das ações de cálculo + 1,35 x peso próprio do pilar]; "
 				+ "A_c = (N_d / σ_id) x γ_corr; seção arredondada para centímetros inteiros e área mínima de 360 cm².",
 			"Melo (2013), p. 33-36 e apêndice A; ABNT NBR 8681:2003, versão corrigida 2004, 5.1.3 e tabelas 1 e 4; "
 				+ "ABNT NBR 6118:2023, 13.2.3; ABNT NBR 6120:2019, Tabela 1",
-			"Pré-dimensionamento de um pilar que recebe reações das vigas biapoiadas conectadas, em um pavimento. "
+			"Pré-dimensionamento de um pilar de um pavimento que recebe reações das vigas biapoiadas conectadas e, quando informadas, "
+				+ "reações tributárias da laje já calculadas pelo modelo. "
 				+ "A fórmula de Melo usa tensão ideal histórica para CA-50 e 2% de armadura. Não verifica esbeltez, excentricidades, "
 				+ "efeitos de segunda ordem, flexo-compressão, armaduras, estabilidade ou detalhamento.");
 	}
 
-	private void validar(EntradaPilar entrada, ResultadoViga viga) {
+	private void validar(EntradaPilar entrada, BigDecimal fck) {
 		if (entrada.alturaLivre() == null || entrada.alturaLivre().compareTo(BigDecimal.ZERO) <= 0)
 			throw new AnaliseGeometricaInvalidaException("A altura livre do pilar deve ser maior que zero");
 		if (!CORRECAO_POSICAO.containsKey(entrada.posicao()))
@@ -110,7 +122,7 @@ public class CalculadoraPilarConcreto {
 		BigDecimal dimensao = entrada.menorDimensao() == null ? DIMENSAO_USUAL : entrada.menorDimensao();
 		if (dimensao.compareTo(DIMENSAO_EXCEPCIONAL_MINIMA) < 0)
 			throw new AnaliseGeometricaInvalidaException("A menor dimensão do pilar não pode ser inferior a 14 cm");
-		if (!SIGMA_ID.containsKey(viga.fck().stripTrailingZeros().toPlainString()))
+		if (fck == null || !SIGMA_ID.containsKey(fck.stripTrailingZeros().toPlainString()))
 			throw new AnaliseGeometricaInvalidaException("PILAR-GEO-001 aceita classes de concreto C20 a C50, em intervalos de 5 MPa");
 	}
 

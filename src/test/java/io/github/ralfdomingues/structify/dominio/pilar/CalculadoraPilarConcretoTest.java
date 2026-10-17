@@ -107,6 +107,21 @@ class CalculadoraPilarConcretoTest {
 			.hasMessage("As vigas conectadas ao mesmo pilar devem usar a mesma classe de concreto");
 	}
 
+	@Test
+	void deveComporAcoesDeVigaELajeSemPerderOrigemNemDuplicarPesoDoPilar() {
+		ResultadoPilar resultado = calculadora.calcular(new EntradaPilar(new BigDecimal("2.8"), "INTERMEDIARIO", null),
+			new BigDecimal("25"), List.of(
+				new AcaoCaracteristicaPilar("PESO_PROPRIO_VIGA", "Peso da viga", new BigDecimal("2"), "PERMANENTE"),
+				new AcaoCaracteristicaPilar("LAJE_SOBRECARGA", "Sobrecarga da laje", new BigDecimal("10"), "VARIAVEL")));
+
+		assertThat(resultado.parcelasSolicitacao()).extracting(ParcelaSolicitacaoPilar::codigo)
+			.containsExactly("PESO_PROPRIO_VIGA", "LAJE_SOBRECARGA", "PESO_PROPRIO_PILAR");
+		assertThat(resultado.parcelasSolicitacao().get(0).coeficientePonderacao()).isEqualByComparingTo("1.35");
+		assertThat(resultado.parcelasSolicitacao().get(1).coeficientePonderacao()).isEqualByComparingTo("1.50");
+		assertThat(resultado.solicitacaoVigaDeCalculo()).isEqualByComparingTo("17.70");
+		assertThat(resultado.solicitacaoTotalDeCalculo()).isEqualByComparingTo("21.111450000");
+	}
+
 	private ResultadoViga criarViga(String fck) {
 		return new CalculadoraVigaBiapoiada().calcular(
 			new EntradaViga(new BigDecimal("0.12"), new BigDecimal(fck), null, null, null),

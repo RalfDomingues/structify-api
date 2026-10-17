@@ -76,19 +76,30 @@ class MatrizCombinacoesEstruturaisHttpTest {
 	}
 
 	@Test
-	void deveRejeitarLajeSemVigaOuPilar() throws Exception {
+	void deveDimensionarVigaAutomaticamenteQuandoLajeNaoInformaLargura() throws Exception {
 		mockMvc.perform(requisicao(corpo(true, false, false)))
-			.andExpect(status().isBadRequest())
-			.andExpect(jsonPath("$.mensagem").value(
-				"Para considerar a laje, informe a largura da viga"));
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoViga.largura",
+				org.hamcrest.Matchers.greaterThanOrEqualTo(0.12)))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoViga.resistenciaFlexao.secaoAtende")
+				.value(true))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoViga.memoriaCalculo",
+				org.hamcrest.Matchers.containsString("selecionada automaticamente")))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoViga.parcelasCarga[*].codigo",
+				hasItems("LAJE_PERMANENTE_ADICIONAL", "LAJE_SOBRECARGA")));
 	}
 
 	@Test
-	void deveRejeitarLajeEPilarSemViga() throws Exception {
+	void deveDimensionarVigaAutomaticamenteQuandoLajeEPilarNaoInformamLargura() throws Exception {
 		mockMvc.perform(requisicao(corpo(true, false, true)))
-			.andExpect(status().isBadRequest())
-			.andExpect(jsonPath("$.mensagem").value(
-				"Para considerar a laje, informe a largura da viga"));
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoViga.largura",
+				org.hamcrest.Matchers.greaterThanOrEqualTo(0.12)))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoViga.resistenciaFlexao.secaoAtende")
+				.value(true))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares", hasSize(3)))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.pilares[0].resultadoPilar.codigoRegra")
+				.value("PILAR-GEO-001"));
 	}
 
 	@Test
@@ -147,11 +158,17 @@ class MatrizCombinacoesEstruturaisHttpTest {
 	}
 
 	@Test
-	void deveRejeitarObjetoDeVigaVazioComOrientacaoEspecifica() throws Exception {
+	void deveUsarLarguraAutomaticaEConcretoPadraoQuandoObjetoDeVigaVazio() throws Exception {
 		mockMvc.perform(requisicao(
 			"{\"comprimento\":8,\"altura\":2.8,\"espessura\":0.09,\"codigoMaterial\":\"BLOCO_CERAMICO\",\"viga\":{}}"))
-			.andExpect(status().isBadRequest())
-			.andExpect(jsonPath("$.mensagem").value("Complete os dados da viga: largura"));
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoViga.largura",
+				org.hamcrest.Matchers.greaterThanOrEqualTo(0.12)))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoViga.resistenciaFlexao.secaoAtende")
+				.value(true))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoViga.fck").value(25))
+			.andExpect(jsonPath("$.distribuicaoEstrutural.paineis[0].resultadoViga.memoriaCalculo",
+				org.hamcrest.Matchers.containsString("selecionada automaticamente")));
 	}
 
 	@Test
