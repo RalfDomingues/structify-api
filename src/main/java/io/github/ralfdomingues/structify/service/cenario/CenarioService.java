@@ -17,10 +17,17 @@ import org.springframework.web.server.ResponseStatusException;
 public class CenarioService {
 	private final CenarioRepository cenarios;
 	private final UsuarioRepository usuarios;
-	public CenarioService(CenarioRepository cenarios, UsuarioRepository usuarios) { this.cenarios = cenarios; this.usuarios = usuarios; }
+
+	public CenarioService(CenarioRepository cenarios, UsuarioRepository usuarios) {
+		this.cenarios = cenarios;
+		this.usuarios = usuarios;
+	}
 
 	@Transactional(readOnly = true)
-	public List<Cenario> listar(UUID usuarioId) { validarUsuario(usuarioId); return cenarios.findByUsuario_IdAndArquivadoFalseOrderByNomeAsc(usuarioId); }
+	public List<Cenario> listar(UUID usuarioId) {
+		validarUsuario(usuarioId);
+		return cenarios.findByUsuario_IdAndArquivadoFalseOrderByNomeAsc(usuarioId);
+	}
 
 	@Transactional
 	public Cenario criar(UUID usuarioId, String nome) {
@@ -40,29 +47,39 @@ public class CenarioService {
 	}
 
 	@Transactional
-	public void arquivar(UUID usuarioId, UUID cenarioId) { obter(usuarioId, cenarioId).arquivar(); }
+	public void arquivar(UUID usuarioId, UUID cenarioId) {
+		obter(usuarioId, cenarioId).arquivar();
+	}
 
 	private Usuario validarUsuario(UUID id) {
-		return usuarios.findByIdAndArquivadoFalse(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Perfil não encontrado"));
+		return usuarios.findByIdAndArquivadoFalse(id)
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Perfil não encontrado"));
 	}
+
 	private Cenario obter(UUID usuarioId, UUID cenarioId) {
 		validarUsuario(usuarioId);
 		return cenarios.findByIdAndUsuario_IdAndArquivadoFalse(cenarioId, usuarioId)
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Projeto não encontrado"));
 	}
+
 	private Cenario salvar(Cenario cenario) {
-		try { return cenarios.saveAndFlush(cenario); }
-		catch (DataIntegrityViolationException exception) {
+		try {
+			return cenarios.saveAndFlush(cenario);
+		} catch (DataIntegrityViolationException exception) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "Já existe um projeto com esse nome neste perfil", exception);
 		}
 	}
+
 	private void validarNomeDisponivel(UUID usuarioId, String nome) {
-		if (cenarios.existsByUsuario_IdAndNomeIgnoreCaseAndArquivadoFalse(usuarioId, nome))
+		if (cenarios.existsByUsuario_IdAndNomeIgnoreCaseAndArquivadoFalse(usuarioId, nome)) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "Já existe um projeto com esse nome neste perfil");
+		}
 	}
+
 	private String normalizar(String nome) {
-		if (nome == null || nome.trim().isEmpty() || nome.trim().length() > 100)
+		if (nome == null || nome.trim().isEmpty() || nome.trim().length() > 100) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O nome do projeto deve ter entre 1 e 100 caracteres");
+		}
 		return nome.trim();
 	}
 }
