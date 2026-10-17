@@ -29,12 +29,6 @@ public final class MapeadorAnaliseGeometricaRequest {
 
 		EntradaViga viga = null;
 		if (request.viga() != null) {
-			if (!request.viga().possuiDadosPrincipaisCompletos()) {
-				String mensagem = request.viga().possuiDadosLaje()
-					? "Para considerar a laje, informe a largura da viga"
-					: "Complete os dados da viga: largura";
-				throw new AnaliseGeometricaInvalidaException(mensagem);
-			}
 			viga = new EntradaViga(
 				request.viga().largura(), request.viga().fck() == null ? BigDecimal.valueOf(25) : request.viga().fck(),
 				request.viga().cargaLajePorArea(), request.viga().areaInfluenciaLaje(),

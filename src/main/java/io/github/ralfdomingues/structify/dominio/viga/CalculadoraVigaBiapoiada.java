@@ -18,11 +18,78 @@ public class CalculadoraVigaBiapoiada {
 	private static final BigDecimal DEZ = new BigDecimal("10");
 	private static final BigDecimal MODULO_ALTURA = new BigDecimal("0.05");
 	private static final BigDecimal PESO_ESPECIFICO_CONCRETO_ARMADO = new BigDecimal("25");
+	private static final BigDecimal LARGURA_MINIMA_VIGA = new BigDecimal("0.12");
+	private static final BigDecimal LARGURA_MAXIMA_BUSCA_AUTOMATICA = new BigDecimal("2.00");
 	private static final Map<String, BigDecimal> SOBRECARGAS = Map.of(
 		"RESIDENCIAL_GERAL", new BigDecimal("1.5"), "SERVICO_LAVANDERIA", new BigDecimal("2.0"),
 		"VARANDA", new BigDecimal("2.5"), "COBERTURA_MANUTENCAO", new BigDecimal("1.0"));
 
 	public ResultadoViga calcular(EntradaViga entrada, BigDecimal acaoLinearParede, BigDecimal vao) {
+		if (entrada.largura() != null) return calcularComLargura(entrada, acaoLinearParede, vao);
+
+		int larguraMinimaCm = LARGURA_MINIMA_VIGA.movePointRight(2).intValueExact();
+		int larguraMaximaCm = LARGURA_MAXIMA_BUSCA_AUTOMATICA.movePointRight(2).intValueExact();
+		ResultadoViga resultadoMinimo = calcularComLargura(comLargura(entrada,
+			BigDecimal.valueOf(larguraMinimaCm, 2)), acaoLinearParede, vao);
+		if (secaoAtende(resultadoMinimo)) return comMemoriaLarguraAutomatica(resultadoMinimo);
+
+		int larguraInsuficienteCm = larguraMinimaCm;
+		int larguraSuficienteCm = -1;
+		ResultadoViga maiorSecaoTentada = resultadoMinimo;
+		for (int larguraCm = larguraMinimaCm * 2; larguraCm <= larguraMaximaCm;
+			larguraCm = Math.min(larguraMaximaCm, larguraCm * 2)) {
+			maiorSecaoTentada = calcularComLargura(comLargura(entrada, BigDecimal.valueOf(larguraCm, 2)),
+				acaoLinearParede, vao);
+			if (secaoAtende(maiorSecaoTentada)) {
+				larguraSuficienteCm = larguraCm;
+				break;
+			}
+			larguraInsuficienteCm = larguraCm;
+			if (larguraCm == larguraMaximaCm) break;
+		}
+		if (larguraSuficienteCm < 0) return comMemoriaLarguraAutomatica(maiorSecaoTentada);
+
+		while (larguraSuficienteCm - larguraInsuficienteCm > 1) {
+			int larguraTesteCm = (larguraSuficienteCm + larguraInsuficienteCm) / 2;
+			ResultadoViga resultadoTeste = calcularComLargura(comLargura(entrada,
+				BigDecimal.valueOf(larguraTesteCm, 2)), acaoLinearParede, vao);
+			if (secaoAtende(resultadoTeste)) larguraSuficienteCm = larguraTesteCm;
+			else larguraInsuficienteCm = larguraTesteCm;
+		}
+		ResultadoViga resultadoFinal = calcularComLargura(comLargura(entrada,
+			BigDecimal.valueOf(larguraSuficienteCm, 2)), acaoLinearParede, vao);
+		return comMemoriaLarguraAutomatica(resultadoFinal);
+	}
+
+	private boolean secaoAtende(ResultadoViga resultado) {
+		return resultado.resistenciaFlexao() != null && resultado.resistenciaFlexao().secaoAtende();
+	}
+
+	private EntradaViga comLargura(EntradaViga entrada, BigDecimal largura) {
+		return new EntradaViga(largura, entrada.fck(), entrada.cargaLajePorArea(), entrada.areaInfluenciaLaje(),
+			entrada.vaoLaje(), entrada.espessuraLaje(), entrada.tipoUsoLaje(), entrada.sobrecargaPersonalizadaLaje(),
+			entrada.cargaAdicionalLinear(), entrada.naturezaCargaAdicional());
+	}
+
+	private ResultadoViga comMemoriaLarguraAutomatica(ResultadoViga resultado) {
+		boolean secaoAtende = resultado.resistenciaFlexao() != null && resultado.resistenciaFlexao().secaoAtende();
+		String memoria = resultado.memoriaCalculo() + (secaoAtende
+			? ". A largura foi selecionada automaticamente como a menor seção, a partir de 12 cm com resolução de 1 cm, "
+				+ "cuja resistência preliminar à flexão atende ao momento solicitante."
+			: ". A busca automática não encontrou, até 2,00 m, uma seção cuja resistência preliminar à flexão atenda "
+				+ "ao momento solicitante; é exibida a maior seção avaliada para comparação.");
+		String limitacoes = resultado.limitacoes() + " A busca automática avalia larguras até 2,00 m; se a seção máxima não atende, "
+			+ "o resultado mantém a comparação desfavorável. A largura é pré-dimensionada somente pela flexão simples do perfil existente; "
+			+ "não verifica cisalhamento, ligações, flecha, fissuração ou estabilidade global.";
+		return new ResultadoViga(resultado.codigoRegraGeometrica(), resultado.codigoRegraCarga(), resultado.vao(),
+			resultado.largura(), resultado.alturaEstimadaSemArredondamento(), resultado.alturaAdotada(), resultado.fck(),
+			resultado.parcelasCarga(), resultado.cargaCaracteristicaTotal(), resultado.momentoFletorCaracteristicoMaximo(),
+			resultado.cortanteCaracteristicoMaximo(), resultado.reacaoApoioA(), resultado.reacaoApoioB(),
+			resultado.avisoCargaLaje(), resultado.estadoVerificacaoEstrutural(), memoria, resultado.fonte(), limitacoes,
+			resultado.resistenciaFlexao(), resultado.limiteCargaLaje());
+	}
+
+	private ResultadoViga calcularComLargura(EntradaViga entrada, BigDecimal acaoLinearParede, BigDecimal vao) {
 		validarLaje(entrada);
 
 		BigDecimal alturaSemArredondamento = vao.divide(DEZ, 8, RoundingMode.HALF_UP);
