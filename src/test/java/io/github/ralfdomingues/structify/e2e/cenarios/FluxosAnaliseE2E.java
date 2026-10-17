@@ -33,6 +33,20 @@ class FluxosAnaliseE2E extends SuporteApiE2E {
 	}
 
 	@Test
+	void aceitaVigaSemLarguraInformadaEPredimensionaAutomaticamentePorHttp() {
+		Map<String, Object> entrada = Map.of("comprimento", 4, "altura", 3, "espessura", 0.15,
+			"codigoMaterial", "BLOCO_CERAMICO", "aberturas", List.of(), "viga", Map.of("fck", 25));
+
+		ResponseEntity<JsonNode> resposta = api.criar(RotasApi.ANALISES, entrada);
+
+		assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.OK);
+		JsonNode viga = resposta.getBody().path("distribuicaoEstrutural").path("paineis").get(0).path("resultadoViga");
+		assertThat(viga.path("codigoRegraGeometrica").asText()).isEqualTo("VIGA-GEO-001");
+		assertThat(viga.path("largura").asDouble()).isEqualTo(0.12);
+		assertThat(viga.path("memoriaCalculo").asText()).contains("selecionada automaticamente");
+	}
+
+	@Test
 	void preservaHipotesesERessalvasDosLimitesDeVedacaoEContravergaNoContratoHttp() {
 		JsonNode alvenaria = analisar(Map.of("comprimento", 8, "altura", 2.8, "espessura", 0.09,
 			"codigoMaterial", "BLOCO_CERAMICO", "aberturas", List.of()));

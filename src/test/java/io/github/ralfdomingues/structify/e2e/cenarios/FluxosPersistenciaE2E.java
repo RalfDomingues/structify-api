@@ -52,7 +52,8 @@ class FluxosPersistenciaE2E extends SuporteApiE2E {
 		assertThat(api.consultar(RotasApi.projetos(usuarioId)).getBody().toString()).contains("PROJETO RENOMEADO");
 		ResponseEntity<JsonNode> exclusao = api.excluir(rota);
 		assertThat(exclusao.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
-		assertThat(exclusao.getHeaders().getAccessControlAllowOrigin()).isEqualTo(RotasApi.ORIGEM_FRONTEND);
+		assertThat(exclusao.getHeaders().getAccessControlAllowOrigin())
+			.as("headers da resposta de exclusão: %s", exclusao.getHeaders()).isEqualTo(RotasApi.ORIGEM_FRONTEND);
 		assertThat(api.consultar(RotasApi.projetos(usuarioId)).getBody().toString()).doesNotContain(projetoId.toString());
 	}
 
@@ -293,7 +294,8 @@ class FluxosPersistenciaE2E extends SuporteApiE2E {
 	void autorizaPreflightDosMetodosDeEdicao(HttpMethod metodo) {
 		ResponseEntity<JsonNode> resposta = api.preflight(RotasApi.projeto(UUID.randomUUID(), UUID.randomUUID()), metodo);
 		assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.OK);
-		assertThat(resposta.getHeaders().getAccessControlAllowOrigin()).isEqualTo(RotasApi.ORIGEM_FRONTEND);
+		assertThat(resposta.getHeaders().getAccessControlAllowOrigin())
+			.as("headers da resposta preflight: %s", resposta.getHeaders()).isEqualTo(RotasApi.ORIGEM_FRONTEND);
 		assertThat(resposta.getHeaders().getAccessControlAllowMethods()).contains(metodo);
 	}
 

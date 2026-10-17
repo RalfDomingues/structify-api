@@ -7,6 +7,7 @@ public final class RotasApi {
 	public static final String PERFIS = "/api/perfis-locais";
 	public static final String ANALISES = "/api/analises-geometricas";
 	public static final String SOLICITACOES_VIGAS_COMPARTILHADAS = "/api/vigas-compartilhadas/solicitacoes";
+	public static final String PILARES_COMPARTILHADOS = "/api/pilares-compartilhados/predimensionamento";
 
 	private RotasApi() {}
 
