@@ -11,21 +11,13 @@ import java.util.List;
 
 /** Vedacao da Casa de Araucaria: estrutura e piso possuem inventarios separados. */
 public class ComposicaoMadeiraTradicional {
-	private static final BigDecimal MODULO_TABUA = new BigDecimal("0.30");
-	private static final BigDecimal ESPESSURA_REFERENCIA_PAREDE = new BigDecimal("0.10");
-	private static final BigDecimal ESPESSURA_REFERENCIA_TABUA = new BigDecimal("0.025");
-	private static final BigDecimal ESPESSURA_REFERENCIA_MATA_JUNTA = new BigDecimal("0.012");
 	private static final String FONTE = "Szucs e Batista (2007), Casa de Araucaria, p. 800; "
 		+ "Batista (2007), sec. 3.5.2-3.5.5. Secao de referencia da mata-junta de 6 x 1,2 cm "
 		+ "adotada provisoriamente da variante de Zani (2013) para parede de 10 cm; "
 		+ "as demais bitolas sao escaladas por hipotese didatica, pendente de confirmacao para Curitiba.";
 
 	public static InventarioVedacaoMadeira.Parametros parametros(Parede parede) {
-		// Família geométrica didática: 10 cm de parede correspondem à tábua de 2,5 cm documentada.
-		BigDecimal escala = parede.espessura().divide(ESPESSURA_REFERENCIA_PAREDE);
-		return new InventarioVedacaoMadeira.Parametros(MODULO_TABUA,
-			ESPESSURA_REFERENCIA_TABUA.multiply(escala), new BigDecimal("0.06"),
-			ESPESSURA_REFERENCIA_MATA_JUNTA.multiply(escala));
+		return PerfilVedacaoMadeira.parametros(parede);
 	}
 
 	public EstimativaMaterial estimar(Parede parede, List<Abertura> aberturas, Material material) {
@@ -36,7 +28,7 @@ public class ComposicaoMadeiraTradicional {
 	public EstimativaMaterial estimar(Parede parede, Material material,
 		InventarioVedacaoMadeira.Resultado inventario, String complementoMemoria) {
 		BigDecimal tabuasEquivalentes = inventario.areaTabuas()
-			.divide(MODULO_TABUA.multiply(parede.altura()), 8, RoundingMode.HALF_UP)
+			.divide(PerfilVedacaoMadeira.moduloTabua().multiply(parede.altura()), 8, RoundingMode.HALF_UP)
 			.setScale(0, RoundingMode.CEILING);
 		BigDecimal mataJuntasEquivalentes = BigDecimal.valueOf(inventario.quantidadeMataJuntas());
 		var perfil = parametros(parede);

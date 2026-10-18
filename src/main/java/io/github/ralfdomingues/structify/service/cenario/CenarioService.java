@@ -3,10 +3,11 @@ package io.github.ralfdomingues.structify.service.cenario;
 import io.github.ralfdomingues.structify.dominio.cenario.Cenario;
 import io.github.ralfdomingues.structify.dominio.usuario.Usuario;
 import io.github.ralfdomingues.structify.service.usuario.UsuarioRepository;
+import io.github.ralfdomingues.structify.service.usuario.NormalizadorNomeLocal;
+import io.github.ralfdomingues.structify.service.comum.TradutorConflitoUnicidadeLocal;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,11 +17,11 @@ import org.springframework.web.server.ResponseStatusException;
 @ConditionalOnProperty(name = "structify.perfis-locais.enabled", havingValue = "true")
 public class CenarioService {
 	private final CenarioRepository cenarios;
-	private final UsuarioRepository usuarios;
+	private final LocalizadorAcessoCenario localizador;
 
 	public CenarioService(CenarioRepository cenarios, UsuarioRepository usuarios) {
 		this.cenarios = cenarios;
-		this.usuarios = usuarios;
+		this.localizador = new LocalizadorAcessoCenario(cenarios, usuarios);
 	}
 
 	@Transactional(readOnly = true)
@@ -52,22 +53,17 @@ public class CenarioService {
 	}
 
 	private Usuario validarUsuario(UUID id) {
-		return usuarios.findByIdAndArquivadoFalse(id)
-			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Perfil não encontrado"));
+		return localizador.usuarioAtivo(id);
 	}
 
 	private Cenario obter(UUID usuarioId, UUID cenarioId) {
-		validarUsuario(usuarioId);
-		return cenarios.findByIdAndUsuario_IdAndArquivadoFalse(cenarioId, usuarioId)
-			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Projeto não encontrado"));
+		localizador.usuarioAtivo(usuarioId);
+		return localizador.cenarioAtivo(usuarioId, cenarioId);
 	}
 
 	private Cenario salvar(Cenario cenario) {
-		try {
-			return cenarios.saveAndFlush(cenario);
-		} catch (DataIntegrityViolationException exception) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "Já existe um projeto com esse nome neste perfil", exception);
-		}
+		return TradutorConflitoUnicidadeLocal.executar(() -> cenarios.saveAndFlush(cenario),
+			"Já existe um projeto com esse nome neste perfil");
 	}
 
 	private void validarNomeDisponivel(UUID usuarioId, String nome) {
@@ -77,9 +73,7 @@ public class CenarioService {
 	}
 
 	private String normalizar(String nome) {
-		if (nome == null || nome.trim().isEmpty() || nome.trim().length() > 100) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O nome do projeto deve ter entre 1 e 100 caracteres");
-		}
-		return nome.trim();
+		return NormalizadorNomeLocal.normalizar(nome, 100,
+			"O nome do projeto deve ter entre 1 e 100 caracteres");
 	}
 }

@@ -3,7 +3,6 @@ package io.github.ralfdomingues.structify.dominio.estimativa.madeira;
 import io.github.ralfdomingues.structify.dominio.estimativa.*;
 
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.Abertura;
-import io.github.ralfdomingues.structify.dominio.analisegeometrica.AnaliseGeometricaInvalidaException;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.Parede;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -52,39 +51,11 @@ public final class GeometriaMadeira {
 	}
 
 	public static List<Vao> posicionarAberturas(List<Abertura> aberturas) {
-		List<Vao> vaos = new ArrayList<>();
-		BigDecimal inicioLegado = BigDecimal.ZERO;
-		for (Abertura abertura : aberturas) {
-			for (int indice = 0; indice < abertura.quantidade(); indice++) {
-				BigDecimal inicio = abertura.possuiPosicaoInformada() ? abertura.inicioHorizontal() : inicioLegado;
-				BigDecimal fim = inicio.add(abertura.largura());
-				BigDecimal base = abertura.possuiPosicaoInformada() ? abertura.base() : BigDecimal.ZERO;
-				vaos.add(new Vao(inicio, fim, base, base.add(abertura.altura())));
-				if (!abertura.possuiPosicaoInformada()) inicioLegado = fim;
-			}
-		}
-		return List.copyOf(vaos);
+		return PosicionadorAberturasMadeira.posicionar(aberturas);
 	}
 
 	public static void validarVaosResolvidos(Parede parede, List<Abertura> aberturas) {
-		List<Vao> vaos = posicionarAberturas(aberturas);
-		for (Vao vao : vaos) {
-			if (vao.inicio().signum() < 0 || vao.fim().compareTo(parede.comprimento()) > 0
-				|| vao.base().signum() < 0 || vao.topo().compareTo(parede.altura()) > 0) {
-				throw new AnaliseGeometricaInvalidaException("Abertura de madeira fora dos limites da parede");
-			}
-		}
-		for (int indice = 0; indice < vaos.size(); indice++) {
-			for (int outro = indice + 1; outro < vaos.size(); outro++) {
-				Vao a = vaos.get(indice);
-				Vao b = vaos.get(outro);
-				if (a.inicio().compareTo(b.fim()) < 0 && a.fim().compareTo(b.inicio()) > 0
-					&& a.base().compareTo(b.topo()) < 0 && a.topo().compareTo(b.base()) > 0) {
-					throw new AnaliseGeometricaInvalidaException(
-						"Aberturas de madeira resolvidas não podem se sobrepor; posicione cada vão explicitamente");
-				}
-			}
-		}
+		ValidadorVaosMadeira.validar(parede, posicionarAberturas(aberturas));
 	}
 
 	public record Vao(BigDecimal inicio, BigDecimal fim, BigDecimal base, BigDecimal topo) { }

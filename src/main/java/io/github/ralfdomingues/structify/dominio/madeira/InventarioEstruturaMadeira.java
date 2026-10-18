@@ -10,6 +10,9 @@ import java.util.List;
  * Nao executa verificacao resistente e nao reutiliza elementos de concreto.
  */
 public final class InventarioEstruturaMadeira {
+	private static final MontadorPecasInventarioMadeira MONTADOR_PECAS = new MontadorPecasInventarioMadeira();
+	private static final AgregadorTotaisInventarioMadeira AGREGADOR_TOTAIS = new AgregadorTotaisInventarioMadeira();
+
 	private InventarioEstruturaMadeira() { }
 
 	public static Resultado calcular(BigDecimal comprimento, BigDecimal altura, int quantidadePaineis,
@@ -37,39 +40,12 @@ public final class InventarioEstruturaMadeira {
 				throw new IllegalArgumentException("Eixos dos paineis devem ser estritamente crescentes");
 			}
 		}
-		int quantidadePaineis = eixos.size() - 1;
-		List<Peca> pecas = new ArrayList<>();
-		for (int indice = 0; indice < quantidadePaineis; indice++) {
-			BigDecimal inicio = eixos.get(indice);
-			BigDecimal fim = eixos.get(indice + 1);
-			pecas.add(criarViga(TipoPeca.BALDRAME, indice + 1, inicio, fim, parametros));
-			pecas.add(criarViga(TipoPeca.FRECHAL, indice + 1, inicio, fim, parametros));
-		}
-		for (int indice = 0; indice <= quantidadePaineis; indice++) {
-			BigDecimal eixo = eixos.get(indice);
-			BigDecimal volume = altura.multiply(parametros.larguraPilar()).multiply(parametros.profundidadePilar());
-			pecas.add(new Peca(TipoPeca.PILAR, indice + 1, eixo, eixo, BigDecimal.ZERO, altura,
-				parametros.larguraPilar(), parametros.profundidadePilar(), volume,
-				volume.multiply(parametros.pesoEspecifico())));
-		}
-
-		BigDecimal volumeTotal = pecas.stream().map(Peca::volume)
-			.reduce(BigDecimal.ZERO, BigDecimal::add);
-		BigDecimal pesoTotal = pecas.stream().map(Peca::pesoProprio)
-			.reduce(BigDecimal.ZERO, BigDecimal::add);
-		return new Resultado(List.copyOf(pecas), volumeTotal, pesoTotal,
+		List<Peca> pecas = MONTADOR_PECAS.montar(eixos, altura, parametros);
+		var totais = AGREGADOR_TOTAIS.calcular(pecas);
+		return new Resultado(pecas, totais.volume(), totais.peso(),
 			"Geometria por eixos: um baldrame e um frechal por painel; pilares nos extremos e nas divisoes.",
 			"Szucs e Batista (2007); Batista (2007), secoes 3.5.2 a 3.5.5.",
 			"Inventario preliminar sem verificacao resistente, ligacoes, contraventamento, encontros ou perdas de compra.");
-	}
-
-	private static Peca criarViga(TipoPeca tipo, int indice, BigDecimal inicio, BigDecimal fim,
-		Parametros parametros) {
-		BigDecimal comprimento = fim.subtract(inicio);
-		BigDecimal volume = comprimento.multiply(parametros.larguraViga()).multiply(parametros.alturaViga());
-		return new Peca(tipo, indice, inicio, fim, comprimento, BigDecimal.ZERO,
-			parametros.larguraViga(), parametros.alturaViga(), volume,
-			volume.multiply(parametros.pesoEspecifico()));
 	}
 
 	private static void validarPositivo(BigDecimal valor, String nome) {
