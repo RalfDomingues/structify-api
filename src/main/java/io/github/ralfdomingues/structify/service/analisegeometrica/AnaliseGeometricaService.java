@@ -23,7 +23,7 @@ public class AnaliseGeometricaService {
 		Objects.requireNonNull(comando, "comando");
 		ResultadoAnaliseGeometrica resultado = analisar(comando.comprimento(), comando.altura(),
 			comando.espessura(), comando.codigoMaterial(), comando.aberturas(), comando.viga(), comando.pilar(),
-			comando.posicoesApoiosIntermediarios());
+			comando.casaAraucaria() == null ? comando.posicoesApoiosIntermediarios() : List.of());
 		if (comando.casaAraucaria() == null) {
 			return new ResultadoCasoUsoAnaliseGeometrica(resultado, null);
 		}
@@ -32,7 +32,8 @@ public class AnaliseGeometricaService {
 			comando.espessura(), comando.codigoMaterial(), comando.aberturas(),
 			comando.casaAraucaria().larguraPilar(), true, comando.casaAraucaria().piso(),
 			comando.casaAraucaria().cargaPisoCompartilhadoPermanente(),
-			comando.casaAraucaria().cargaPisoCompartilhadoVariavel());
+			comando.casaAraucaria().cargaPisoCompartilhadoVariavel(),
+			comando.posicoesApoiosIntermediarios());
 		resultado = reconciliarCasaAraucaria(resultado, comando.comprimento(), comando.altura(),
 			comando.espessura(), casa);
 		return new ResultadoCasoUsoAnaliseGeometrica(resultado, casa);
@@ -50,8 +51,19 @@ public class AnaliseGeometricaService {
 		BigDecimal comprimento, BigDecimal altura, BigDecimal espessura, String codigoMaterial,
 		List<Abertura> aberturas, BigDecimal larguraPilar, boolean incluirEsteiosIntermediarios,
 		AnaliseCasaAraucaria.EntradaPiso piso, BigDecimal cargaPermanente, BigDecimal cargaVariavel) {
+		return calcularCasaAraucaria(comprimento, altura, espessura, codigoMaterial,
+			aberturas, larguraPilar, incluirEsteiosIntermediarios, piso, cargaPermanente, cargaVariavel,
+			List.of());
+	}
+
+	public ResultadoCasaAraucaria calcularCasaAraucaria(
+		BigDecimal comprimento, BigDecimal altura, BigDecimal espessura, String codigoMaterial,
+		List<Abertura> aberturas, BigDecimal larguraPilar, boolean incluirEsteiosIntermediarios,
+		AnaliseCasaAraucaria.EntradaPiso piso, BigDecimal cargaPermanente, BigDecimal cargaVariavel,
+		List<BigDecimal> apoiosIntermediarios) {
 		return analisadorCasaAraucaria.analisar(comprimento, altura, espessura, codigoMaterial,
-			aberturas, larguraPilar, incluirEsteiosIntermediarios, piso, cargaPermanente, cargaVariavel);
+			aberturas, larguraPilar, incluirEsteiosIntermediarios, piso, cargaPermanente, cargaVariavel,
+			apoiosIntermediarios);
 	}
 
 	public ResultadoAnaliseGeometrica reconciliarCasaAraucaria(ResultadoAnaliseGeometrica base,

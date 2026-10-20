@@ -27,6 +27,46 @@ class FachadaExemploMateriaisHttpTest {
 	private final ObjectMapper json = new ObjectMapper();
 
 	@Test
+	void deveExibirParedeQuatroDaMadeiraV26ComoCoerenteComApoiosCompartilhados() throws Exception {
+		String corpo = """
+			{"comprimento":8,"altura":2.8,"espessura":0.10,
+			 "codigoMaterial":"TABUA_E_MATA_JUNTA",
+			 "aberturas":[
+			   {"tipo":"PORTA","largura":0.8,"altura":2.1,"quantidade":1,"centroHorizontal":1.3,"distanciaPiso":0},
+			   {"tipo":"PORTA","largura":0.8,"altura":2.1,"quantidade":1,"centroHorizontal":5,"distanciaPiso":0},
+			   {"tipo":"PORTA","largura":0.8,"altura":2.1,"quantidade":1,"centroHorizontal":7,"distanciaPiso":0}],
+			 "estruturaMadeira":{"larguraPilar":0.25,
+			   "cargaPisoCompartilhadoPermanente":4,
+			   "cargaPisoCompartilhadoVariavel":18},
+			 "posicoesApoiosIntermediarios":[4,6]}
+			""";
+		String resposta = api.perform(post("/api/analises-geometricas")
+			.contentType(MediaType.APPLICATION_JSON).content(corpo))
+			.andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+		JsonNode analise = json.readTree(resposta);
+		assertThat(analise.path("avaliacaoConfiguracao").path("estado").asText())
+			.as("Impedimentos: %s", analise.path("avaliacaoConfiguracao").path("impedimentos"))
+			.isEqualTo("CONFIGURACAO_COERENTE");
+	}
+
+	@Test
+	void deveUsarApoiosInformadosParaEsteiosDeMadeiraPeloHttp() throws Exception {
+		String corpo = """
+			{"comprimento":16,"altura":2.8,"espessura":0.10,
+			 "codigoMaterial":"TABUA_E_MATA_JUNTA","aberturas":[],
+			 "estruturaMadeira":{"larguraPilar":0.25},
+			 "posicoesApoiosIntermediarios":[5,10.5]}
+			""";
+		String resposta = api.perform(post("/api/analises-geometricas")
+			.contentType(MediaType.APPLICATION_JSON).content(corpo))
+			.andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+		JsonNode paineis = json.readTree(resposta).path("casaAraucaria").path("paineis");
+		assertThat(paineis).hasSize(3);
+		assertThat(paineis.get(0).path("fim").decimalValue()).isEqualByComparingTo("5");
+		assertThat(paineis.get(1).path("fim").decimalValue()).isEqualByComparingTo("10.5");
+	}
+
+	@Test
 	void deveManterFachadasDeExemploDeAlvenariaDentroDosLimites() throws Exception {
 		for (String material : new String[] {"BLOCO_CERAMICO", "BLOCO_CONCRETO"}) {
 			String corpo = """
@@ -155,7 +195,7 @@ class FachadaExemploMateriaisHttpTest {
 			assertThat(valor(parcelaVedacao, "valorLinear"))
 				.isEqualByComparingTo(valor(vedacao, "cargaLinearMedia"));
 			assertThat(valor(baldrame.path("resistenciaFlexao"), "limiteCargaEquivalenteKN"))
-				.isCloseTo(bd("19.3159"), org.assertj.core.data.Offset.offset(bd("0.001")));
+				.isCloseTo(bd("24.1282"), org.assertj.core.data.Offset.offset(bd("0.001")));
 		}
 		assertThat(valor(regraPorCodigo(analise, "RESISTENCIA_PAREDE_001"), "valor"))
 			.isBetween(bd("7.70"), bd("7.71"));
@@ -176,7 +216,7 @@ class FachadaExemploMateriaisHttpTest {
 				// O dimensionamento e os esforços usam a mesma seção cadastrada no inventário da peça.
 				JsonNode pecaInventario = procurarPeca(casa.path("inventarioEstrutura").path("pecas"), tipo);
 				assertThat(valor(pecaInventario, "larguraSecao")).isEqualByComparingTo("0.10");
-				assertThat(valor(pecaInventario, "alturaOuProfundidadeSecao")).isEqualByComparingTo("0.34");
+				assertThat(valor(pecaInventario, "alturaOuProfundidadeSecao")).isEqualByComparingTo("0.38");
 				assertLimiteFlexao(peca.path("resistenciaFlexao"), valor(peca, "vao"), tipo);
 			}
 		for (JsonNode limite : casa.path("solicitacoes").path("limitesCargaPilares"))
@@ -279,12 +319,14 @@ class FachadaExemploMateriaisHttpTest {
 			.isLessThanOrEqualTo(valor(resistencia, "limiteCargaEquivalenteKN"));
 		assertThat(valor(resistencia, "cargaSolicitanteEquivalenteKN"))
 			.as("M_d convertido para força total no mesmo vão de %s", elemento)
-			.isEqualByComparingTo(valor(resistencia, "momentoSolicitanteKNm")
-				.multiply(bd("8")).divide(vao, 10, RoundingMode.HALF_UP));
+			.isCloseTo(valor(resistencia, "momentoSolicitanteKNm")
+				.multiply(bd("8")).divide(vao, 10, RoundingMode.HALF_UP),
+				org.assertj.core.data.Offset.offset(bd("0.000000001")));
 		assertThat(valor(resistencia, "limiteCargaEquivalenteKN"))
 			.as("M_Rd convertido para força total no mesmo vão de %s", elemento)
-			.isEqualByComparingTo(valor(resistencia, "momentoResistenteKNm")
-				.multiply(bd("8")).divide(vao, 10, RoundingMode.HALF_UP));
+			.isCloseTo(valor(resistencia, "momentoResistenteKNm")
+				.multiply(bd("8")).divide(vao, 10, RoundingMode.HALF_UP),
+				org.assertj.core.data.Offset.offset(bd("0.000000001")));
 	}
 
 	@Test

@@ -9,7 +9,7 @@ import java.util.List;
 public final class AnaliseCasaAraucaria {
 	private static final BigDecimal PESO_ESPECIFICO = new BigDecimal("5.3955");
 	private static final BigDecimal LARGURA_VIGA = new BigDecimal("0.10");
-	private static final BigDecimal ALTURA_VIGA = new BigDecimal("0.34");
+	private static final BigDecimal ALTURA_VIGA = new BigDecimal("0.38");
 	private final DistribuidorPaineisCasaAraucaria distribuidorPaineis = new DistribuidorPaineisCasaAraucaria();
 	private final ValidadorEntradaCasaAraucaria validadorEntrada = new ValidadorEntradaCasaAraucaria();
 	private final CalculadorSolicitacoesCasaAraucaria calculadorSolicitacoes = new CalculadorSolicitacoesCasaAraucaria();
@@ -35,9 +35,18 @@ public final class AnaliseCasaAraucaria {
 	public ResultadoCasaAraucaria calcular(Parede parede, List<Abertura> aberturas,
 		BigDecimal larguraPilar, boolean incluirEsteiosIntermediarios, EntradaPiso piso,
 		BigDecimal cargaPermanenteCompartilhada, BigDecimal cargaVariavelCompartilhada) {
+		return calcular(parede, aberturas, larguraPilar, incluirEsteiosIntermediarios, piso,
+			cargaPermanenteCompartilhada, cargaVariavelCompartilhada, List.of());
+	}
+
+	public ResultadoCasaAraucaria calcular(Parede parede, List<Abertura> aberturas,
+		BigDecimal larguraPilar, boolean incluirEsteiosIntermediarios, EntradaPiso piso,
+		BigDecimal cargaPermanenteCompartilhada, BigDecimal cargaVariavelCompartilhada,
+		List<BigDecimal> apoiosIntermediarios) {
 		boolean pisoCompartilhado = validadorEntrada.validar(larguraPilar, piso != null,
 			cargaPermanenteCompartilhada, cargaVariavelCompartilhada);
-		List<BigDecimal> eixos = distribuidorPaineis.eixos(parede.comprimento(), incluirEsteiosIntermediarios);
+		List<BigDecimal> eixos = distribuidorPaineis.eixos(parede.comprimento(),
+			incluirEsteiosIntermediarios, apoiosIntermediarios);
 		var montagemPaineis = montadorPaineis.montar(parede, aberturas, larguraPilar, eixos);
 		List<ResultadoCasaAraucaria.Painel> paineis = montagemPaineis.paineis();
 		List<BigDecimal> pesos = montagemPaineis.pesos();
