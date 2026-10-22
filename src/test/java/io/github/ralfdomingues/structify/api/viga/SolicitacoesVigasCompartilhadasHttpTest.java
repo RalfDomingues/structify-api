@@ -19,10 +19,8 @@ class SolicitacoesVigasCompartilhadasHttpTest {
 		new SolicitacoesVigasCompartilhadasController(new SolicitacoesVigasCompartilhadasService())).build();
 	private final ObjectMapper json = new ObjectMapper();
 
-	@Test
-	void devolveArmaduraQueAtendeAoTramoCriticoGeradoPeloSnapshotV27() throws Exception {
-		// Perfil da parede 4 gerado pelo frontend a partir do snapshot V27 (Gk=4; Qk=1,5 kN/m²).
-		String corpo = """
+	// Perfil conferido trecho a trecho pelo teste de reconstrução do snapshot V27 na interface.
+	private static final String REQUISICAO_V27 = """
 			{"tramos":[{"identificador":"viga-topo-2:vao-1","comprimento":6,
 			 "largura":0.19,"altura":0.6,"fck":25,"trechos":[
 			  {"inicio":0,"fim":1.7666869042689757,"permanenteInicio":2.85,
@@ -41,8 +39,11 @@ class SolicitacoesVigasCompartilhadasHttpTest {
 			   "variavelInicio":5.3000607128069275,"variavelFim":0}
 			 ]}]}
 			""";
+
+	@Test
+	void devolveArmaduraQueAtendeAoTramoCriticoGeradoPeloSnapshotV27() throws Exception {
 		String resposta = api.perform(post("/api/vigas-compartilhadas/solicitacoes")
-			.contentType(MediaType.APPLICATION_JSON).content(corpo))
+			.contentType(MediaType.APPLICATION_JSON).content(REQUISICAO_V27))
 			.andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
 		JsonNode resistencia = json.readTree(resposta).path("tramos").get(0).path("resistenciaFlexao");
 
@@ -58,5 +59,19 @@ class SolicitacoesVigasCompartilhadasHttpTest {
 		assertThat(resistencia.path("quantidadeBarras").asInt()).isEqualTo(6);
 		assertThat(resistencia.path("diametroBarrasMm").decimalValue()).isEqualByComparingTo("12.5");
 		assertThat(resistencia.path("camadas").asInt()).isLessThanOrEqualTo(2);
+	}
+
+	@Test
+	void reprovaMesmaSolicitacaoDaV27QuandoASecaoFicaEstreita() throws Exception {
+		String corpo = REQUISICAO_V27.replace("\"largura\":0.19", "\"largura\":0.12");
+		String resposta = api.perform(post("/api/vigas-compartilhadas/solicitacoes")
+			.contentType(MediaType.APPLICATION_JSON).content(corpo))
+			.andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+		JsonNode resistencia = json.readTree(resposta).path("tramos").get(0).path("resistenciaFlexao");
+
+		assertThat(resistencia.path("estado").asText()).isEqualTo("CALCULADO_COMPARAVEL");
+		assertThat(resistencia.path("secaoAtende").asBoolean()).isFalse();
+		assertThat(resistencia.path("momentoResistenteKNm").decimalValue())
+			.isLessThan(resistencia.path("momentoSolicitanteKNm").decimalValue());
 	}
 }
