@@ -12,6 +12,7 @@ final class ArranjadorArmaduraFlexao {
 	private static final BigDecimal AGREGADO_MAX_MM = new BigDecimal("19");
 	private static final BigDecimal ESPACAMENTO_MIN_MM = new BigDecimal("22.8");
 	private static final int ESCALA = 8;
+	private static final int MAX_CAMADAS_PRELIMINARES = 2;
 	private static final List<BigDecimal> DIAMETROS_MM = List.of(new BigDecimal("8"), new BigDecimal("10"),
 		new BigDecimal("12.5"), new BigDecimal("16"), new BigDecimal("20"), new BigDecimal("25"), new BigDecimal("32"));
 
@@ -30,7 +31,8 @@ final class ArranjadorArmaduraFlexao {
 			BigDecimal passoCamada = phi.add(espacamentoVertical);
 			int maxCamadas = altura.subtract(COBRIMENTO_MM.multiply(BigDecimal.valueOf(2)))
 				.divide(passoCamada, 0, RoundingMode.FLOOR).intValue();
-			for (int quantidade = 2; quantidade <= barrasPorCamada * Math.max(1, maxCamadas); quantidade++) {
+			for (int quantidade = 2; quantidade <= barrasPorCamada
+				* Math.min(MAX_CAMADAS_PRELIMINARES, Math.max(1, maxCamadas)); quantidade++) {
 				BigDecimal area = areaBarra.multiply(BigDecimal.valueOf(quantidade));
 				if (area.compareTo(areaMinima) < 0) continue;
 				int camadas = (quantidade + barrasPorCamada - 1) / barrasPorCamada;

@@ -17,6 +17,7 @@ final class MontadorResultadoFlexaoConcreto {
 			vao == null ? null : equivalenteTotalKN(candidato.momentoResistente(), vao),
 			"ABNT NBR 6118:2023 + Emenda 1:2026, 17.2.1–17.2.2, 17.3.5.2.1, Tabela 17.3 e Tabela 7.2; ABNT NBR 8681:2003, versão corrigida 2004, Tabelas 1 e 4.",
 			"Armadura inferior proposta pelo sistema: CA-50; cobrimento 30 mm (CAA II); estribo 6,3 mm; agregado 19 mm. "
+				+ "Busca preliminar limitada a duas camadas inferiores; casos que exigem mais camadas pedem revisão da seção. "
 				+ "Espacamentos minimos entre barras: horizontal max(20 mm, diametro, 1,2 x agregado); vertical max(20 mm, diametro, 0,5 x agregado). "
 				+ "Combinação normal adotada: peso próprio estrutural 1,35; outras ações permanentes 1,50; variáveis 1,50. "
 				+ "Verifica seção retangular em flexão simples; nao representa armadura instalada e nao verifica cortante, ancoragem, fissuração, flecha, estabilidade ou segurança global.");

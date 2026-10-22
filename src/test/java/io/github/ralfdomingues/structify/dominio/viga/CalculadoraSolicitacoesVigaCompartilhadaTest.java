@@ -52,6 +52,55 @@ class CalculadoraSolicitacoesVigaCompartilhadaTest {
 	}
 
 	@Test
+	void deveMaximizarACombinacaoDeCalculoNaMesmaPosicaoDoTramo() {
+		// O peso próprio é 3,5 kN/m; as outras ações permanentes e variáveis se compensam.
+		// qd = 1,35 × 3,5 + 1,50 × 20 = 34,725 kN/m em todo o vão.
+		var resultado = calcular("4", List.of(trecho("0", "4", "23.5", "3.5", "0", "20")));
+
+		assertThat(resultado.resistenciaFlexao().momentoSolicitanteKNm())
+			.isCloseTo(new BigDecimal("69.45"), org.assertj.core.api.Assertions.within(new BigDecimal("0.000001")));
+	}
+
+	@Test
+	void deveCompararVigaCurtaELongaSobMesmaSecaoECarga() {
+		var curto = calcular("2", List.of(trecho("0", "2", "10", "10", "2", "2")));
+		var longo = calcular("4", List.of(trecho("0", "4", "10", "10", "2", "2")));
+
+		assertThat(longo.resistenciaFlexao().momentoSolicitanteKNm())
+			.isEqualByComparingTo(curto.resistenciaFlexao().momentoSolicitanteKNm().multiply(new BigDecimal("4")));
+		assertThat(longo.resistenciaFlexao().momentoResistenteKNm())
+			.isEqualByComparingTo(curto.resistenciaFlexao().momentoResistenteKNm());
+	}
+
+	@Test
+	void deveRecalcularLimiteQuandoSecaoDaVigaMuda() {
+		var trechos = List.of(trecho("0", "4", "10", "10", "2", "2"));
+		var secoes = calculadora.calcular(List.of(
+			new CalculadoraSolicitacoesVigaCompartilhada.EntradaTramo("estreita", new BigDecimal("4"),
+				new BigDecimal("0.20"), new BigDecimal("0.30"), new BigDecimal("25"), trechos),
+			new CalculadoraSolicitacoesVigaCompartilhada.EntradaTramo("larga", new BigDecimal("4"),
+				new BigDecimal("0.35"), new BigDecimal("0.50"), new BigDecimal("25"), trechos)));
+
+		assertThat(secoes.get(1).resistenciaFlexao().momentoResistenteKNm())
+			.isGreaterThan(secoes.get(0).resistenciaFlexao().momentoResistenteKNm());
+		assertThat(secoes.get(0).resistenciaFlexao().momentoSolicitanteKNm())
+			.isNotEqualByComparingTo(secoes.get(1).resistenciaFlexao().momentoSolicitanteKNm());
+	}
+
+	@Test
+	void deveDistinguirPerfilInsuficienteDeClasseDeConcretoNaoCalculavel() {
+		var sobrecarregado = calcular("4", List.of(trecho("0", "4", "100", "100", "80", "80")));
+		var classeNaoSuportada = calculadora.calcular(List.of(new CalculadoraSolicitacoesVigaCompartilhada.EntradaTramo(
+			"viga", new BigDecimal("4"), new BigDecimal("0.35"), new BigDecimal("0.40"),
+			new BigDecimal("27"), List.of(trecho("0", "4", "10", "10", "0", "0"))))).getFirst();
+
+		assertThat(sobrecarregado.resistenciaFlexao().estado()).isEqualTo("CALCULADO_COMPARAVEL");
+		assertThat(sobrecarregado.resistenciaFlexao().secaoAtende()).isFalse();
+		assertThat(classeNaoSuportada.resistenciaFlexao().estado()).isEqualTo("DADOS_INSUFICIENTES");
+		assertThat(classeNaoSuportada.resistenciaFlexao().momentoResistenteKNm()).isNull();
+	}
+
+	@Test
 	void deveRejeitarPerfilComLacunaOuCargaNegativa() {
 		assertThatThrownBy(() -> calcular("4", List.of(
 			trecho("0", "1", "1", "1", "0", "0"),
@@ -114,13 +163,15 @@ class CalculadoraSolicitacoesVigaCompartilhadaTest {
 	private CalculadoraSolicitacoesVigaCompartilhada.ResultadoTramo calcular(
 		String comprimento, List<CalculadoraSolicitacoesVigaCompartilhada.TrechoCarga> trechos) {
 		return calculadora.calcular(List.of(new CalculadoraSolicitacoesVigaCompartilhada.EntradaTramo(
-			"viga-teste", new BigDecimal(comprimento), trechos))).getFirst();
+			"viga-teste", new BigDecimal(comprimento), new BigDecimal("0.35"), new BigDecimal("0.40"),
+			new BigDecimal("25"), trechos))).getFirst();
 	}
 
 	private void calcularEntrada(String identificador, String comprimento,
 		List<CalculadoraSolicitacoesVigaCompartilhada.TrechoCarga> trechos) {
 		calculadora.calcular(List.of(new CalculadoraSolicitacoesVigaCompartilhada.EntradaTramo(identificador,
-			comprimento == null ? null : new BigDecimal(comprimento), trechos)));
+			comprimento == null ? null : new BigDecimal(comprimento), new BigDecimal("0.35"), new BigDecimal("0.40"),
+			new BigDecimal("25"), trechos)));
 	}
 
 	private CalculadoraSolicitacoesVigaCompartilhada.TrechoCarga trecho(String inicio, String fim,

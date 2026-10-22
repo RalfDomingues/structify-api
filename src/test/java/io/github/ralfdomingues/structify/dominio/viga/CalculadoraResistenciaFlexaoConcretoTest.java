@@ -48,14 +48,40 @@ class CalculadoraResistenciaFlexaoConcretoTest {
 		var atende = calculadora.calcular(new BigDecimal("0.12"), new BigDecimal("0.40"), new BigDecimal("25"),
 			new BigDecimal("1"), BigDecimal.ZERO, BigDecimal.ZERO, new BigDecimal("4"));
 		var falha = calculadora.calcular(new BigDecimal("0.12"), new BigDecimal("0.40"), new BigDecimal("25"),
-			new BigDecimal("20"), BigDecimal.ZERO, BigDecimal.ZERO, new BigDecimal("4"));
+			new BigDecimal("300"), BigDecimal.ZERO, BigDecimal.ZERO, new BigDecimal("4"));
 
 		assertThat(atende.cargaSolicitanteEquivalenteKN()).isEqualByComparingTo("2.70000000");
 		assertThat(atende.limiteCargaEquivalenteKN()).isCloseTo(new BigDecimal("30.39544278"),
 			org.assertj.core.data.Offset.offset(new BigDecimal("0.00000003")));
 		assertThat(atende.secaoAtende()).isTrue();
 		assertThat(falha.secaoAtende()).isFalse();
-		assertThat(falha.limiteCargaEquivalenteKN()).isEqualByComparingTo(atende.limiteCargaEquivalenteKN());
+		assertThat(falha.limiteCargaEquivalenteKN()).isGreaterThan(atende.limiteCargaEquivalenteKN());
+	}
+
+	@Test
+	void deveEscolherArmaduraParaMomentoSolicitanteSemAumentarSecaoArtificialmente() {
+		var leve = calculadora.calcularParaMomentoDeCalculo(new BigDecimal("0.19"),
+			new BigDecimal("0.40"), new BigDecimal("25"), new BigDecimal("10"), new BigDecimal("6"));
+		var solicitado = calculadora.calcularParaMomentoDeCalculo(new BigDecimal("0.19"),
+			new BigDecimal("0.40"), new BigDecimal("25"), new BigDecimal("79.14"), new BigDecimal("6"));
+		var inviavel = calculadora.calcularParaMomentoDeCalculo(new BigDecimal("0.19"),
+			new BigDecimal("0.40"), new BigDecimal("25"), new BigDecimal("300"), new BigDecimal("6"));
+		var vaoSeisMetrosEstreito = calculadora.calcularParaMomentoDeCalculo(new BigDecimal("0.12"),
+			new BigDecimal("0.60"), new BigDecimal("25"), new BigDecimal("136.54"), new BigDecimal("6"));
+		var vaoSeisMetros = calculadora.calcularParaMomentoDeCalculo(new BigDecimal("0.19"),
+			new BigDecimal("0.60"), new BigDecimal("25"), new BigDecimal("136.54"), new BigDecimal("6"));
+
+		assertThat(leve.secaoAtende()).isTrue();
+		assertThat(solicitado.secaoAtende()).isTrue();
+		assertThat(solicitado.momentoResistenteKNm()).isGreaterThanOrEqualTo(new BigDecimal("79.14"));
+		assertThat(solicitado.areaAcoMm2()).isGreaterThan(leve.areaAcoMm2());
+		assertThat(inviavel.secaoAtende()).isFalse();
+		assertThat(inviavel.momentoResistenteKNm()).isGreaterThanOrEqualTo(solicitado.momentoResistenteKNm());
+		assertThat(vaoSeisMetrosEstreito.secaoAtende()).isFalse();
+		assertThat(vaoSeisMetrosEstreito.camadas()).isLessThanOrEqualTo(2);
+		assertThat(vaoSeisMetros.secaoAtende()).isTrue();
+		assertThat(vaoSeisMetros.momentoResistenteKNm()).isGreaterThanOrEqualTo(new BigDecimal("136.54"));
+		assertThat(vaoSeisMetros.camadas()).isLessThanOrEqualTo(2);
 	}
 
 	@Test

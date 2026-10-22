@@ -20,10 +20,14 @@ public record SolicitacoesVigasCompartilhadasRequest(
 	public record TramoRequest(
 		@NotBlank String identificador,
 		@NotNull @Positive BigDecimal comprimento,
+		@NotNull @Positive BigDecimal largura,
+		@NotNull @Positive BigDecimal altura,
+		@NotNull @DecimalMin("20.0") BigDecimal fck,
 		@NotEmpty List<@NotNull @Valid TrechoRequest> trechos
 	) {
 		public CalculadoraSolicitacoesVigaCompartilhada.EntradaTramo paraDominio() {
 			return new CalculadoraSolicitacoesVigaCompartilhada.EntradaTramo(identificador, comprimento,
+				largura, altura, fck,
 				trechos.stream().map(TrechoRequest::paraDominio).toList());
 		}
 	}
