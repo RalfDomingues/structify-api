@@ -2,6 +2,9 @@ package io.github.ralfdomingues.structify.dominio.estimativa.alvenaria;
 
 import io.github.ralfdomingues.structify.dominio.material.Material;
 import java.math.BigDecimal;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
 
 /**
  * Composicoes controladas do Caderno Tecnico SINAPI do Grupo Alvenaria de
@@ -72,6 +75,15 @@ public enum ComposicaoAlvenariaSinapi {
 		boolean comVaos, BigDecimal espessuraInformada) {
 		return SeletorComposicaoAlvenariaSinapi.selecionar(material, areaLiquida,
 			comVaos, espessuraInformada);
+	}
+
+	public static List<BigDecimal> espessurasReferencia(Material material) {
+		return Arrays.stream(values())
+			.filter(composicao -> composicao.materialComposicao() == material)
+			.map(ComposicaoAlvenariaSinapi::espessuraReferencia)
+			.distinct()
+			.sorted(Comparator.naturalOrder())
+			.toList();
 	}
 
 	Material materialComposicao() { return material; }

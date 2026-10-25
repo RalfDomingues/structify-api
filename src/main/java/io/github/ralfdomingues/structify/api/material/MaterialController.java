@@ -1,6 +1,8 @@
 package io.github.ralfdomingues.structify.api.material;
 
 import io.github.ralfdomingues.structify.dominio.material.Material;
+import io.github.ralfdomingues.structify.dominio.material.SistemaConstrutivo;
+import io.github.ralfdomingues.structify.dominio.estimativa.alvenaria.ComposicaoAlvenariaSinapi;
 import io.github.ralfdomingues.structify.service.material.MaterialService;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -32,7 +34,9 @@ public class MaterialController {
 			material.sistemaConstrutivo().name(),
 			material.unidadeEstimativa(),
 			material.percentualPerda(),
-			material.espessuraNominalMetros()
+			material.espessuraNominalMetros(),
+			material.sistemaConstrutivo() == SistemaConstrutivo.ALVENARIA
+				? ComposicaoAlvenariaSinapi.espessurasReferencia(material) : List.of()
 		);
 	}
 }

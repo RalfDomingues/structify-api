@@ -13,14 +13,14 @@ final class MontadorEstimativaAlvenariaSinapi {
 		new CalculadorQuantitativosAlvenariaSinapi();
 
 	EstimativaMaterial montar(BigDecimal areaLiquida, BigDecimal areaElementosLocais,
-		BigDecimal areaAlvenaria, BigDecimal espessura, Material material,
+		BigDecimal areaAlvenaria, BigDecimal espessura, BigDecimal espessuraInformada, Material material,
 		ComposicaoAlvenariaSinapi composicao) {
 		var quantitativos = calculadorQuantitativos.calcular(areaAlvenaria, composicao);
 		BigDecimal blocosCalculados = quantitativos.blocosCalculados();
 		BigDecimal blocosInteiros = quantitativos.blocosInteiros();
 		BigDecimal argamassa = quantitativos.argamassaMetrosCubicos();
 		BigDecimal argamassaLitros = quantitativos.argamassaLitros();
-		String espessuraCm = espessura.multiply(new BigDecimal("100")).stripTrailingZeros().toPlainString().replace('.', ',');
+		String espessuraCm = espessuraInformada.multiply(new BigDecimal("100")).stripTrailingZeros().toPlainString().replace('.', ',');
 		String referenciaCm = composicao.espessuraReferencia().multiply(new BigDecimal("100"))
 			.stripTrailingZeros().toPlainString().replace('.', ',');
 		String codigo = composicao.codigoSinapi().startsWith("01.PARE.")
@@ -30,6 +30,10 @@ final class MontadorEstimativaAlvenariaSinapi {
 			+ ", p. " + composicao.paginaImpressa();
 		String criterioEspessura = "Espessura informada " + espessuraCm + " cm; referência de quantitativo "
 			+ referenciaCm + " cm (bloco " + composicao.dimensoesBloco() + ").";
+		String avisoEspessura = espessuraInformada.compareTo(composicao.espessuraReferencia()) == 0 ? ""
+			: "A espessura informada de " + espessuraCm + " cm foge das espessuras construtivas documentadas; "
+				+ "a análise adota " + referenciaCm + " cm, a referência SINAPI mais próxima, para geometria, "
+				+ "quantitativos e modelo.";
 
 		return new EstimativaMaterial(material.codigo(), material.nome(), blocosInteiros, "un", BigDecimal.ZERO,
 			"Composição escolhida por espessura publicada mais próxima, área de blocos e presença de vãos. "
@@ -53,6 +57,6 @@ final class MontadorEstimativaAlvenariaSinapi {
 				"INFORMACAO_DESCONHECIDA", null,
 				"A documentação consultada não confirmou separadamente perda incorporada no coeficiente de argamassa",
 				"Nenhum percentual adicional é aplicado pelo Structify; a presença de perda no coeficiente publicado permanece não confirmada")),
-			true, "", "");
+			true, "", avisoEspessura, composicao.espessuraReferencia());
 	}
 }

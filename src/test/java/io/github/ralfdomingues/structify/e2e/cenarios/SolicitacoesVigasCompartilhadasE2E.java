@@ -16,6 +16,7 @@ class SolicitacoesVigasCompartilhadasE2E extends SuporteApiE2E {
 	void calculaEDevolveSolicitacoesPorHttp() {
 		Map<String, Object> entrada = Map.of("tramos", List.of(Map.of(
 			"identificador", "viga-1:vao-1", "comprimento", 4,
+			"largura", 0.19, "altura", 0.40, "fck", 25,
 			"trechos", List.of(Map.of("inicio", 0, "fim", 4,
 				"permanenteInicio", 0, "permanenteFim", 10,
 				"variavelInicio", 0, "variavelFim", 0)))));
@@ -37,6 +38,7 @@ class SolicitacoesVigasCompartilhadasE2E extends SuporteApiE2E {
 	void rejeitaPerfilIncompletoPorHttp() {
 		Map<String, Object> entrada = Map.of("tramos", List.of(Map.of(
 			"identificador", "viga-1:vao-1", "comprimento", 4,
+			"largura", 0.19, "altura", 0.40, "fck", 25,
 			"trechos", List.of(Map.of("inicio", 0, "fim", 3,
 				"permanenteInicio", 1, "permanenteFim", 1,
 				"variavelInicio", 0, "variavelFim", 0)))));

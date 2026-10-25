@@ -2,7 +2,9 @@ package io.github.ralfdomingues.structify.service.usuario;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -46,5 +48,18 @@ class UsuarioServiceTest {
 		when(repository.findByIdAndArquivadoFalse(id)).thenReturn(Optional.of(usuario));
 		when(repository.saveAndFlush(usuario)).thenReturn(usuario);
 		assertEquals("Bia", service.renomear(id, " Bia ").getNome());
+	}
+
+	@Test
+	void arquivaPerfilSemExcluirRegistro() {
+		UUID id = UUID.randomUUID();
+		Usuario usuario = new Usuario("Ana");
+		when(repository.findByIdAndArquivadoFalse(id)).thenReturn(Optional.of(usuario));
+
+		service.arquivar(id);
+
+		assertTrue(usuario.isArquivado());
+		verify(repository).findByIdAndArquivadoFalse(id);
+		verify(repository, never()).delete(any(Usuario.class));
 	}
 }

@@ -1,10 +1,13 @@
 package io.github.ralfdomingues.structify.dominio.estimativa.madeira;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.Abertura;
+import io.github.ralfdomingues.structify.dominio.analisegeometrica.AnaliseGeometricaInvalidaException;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.Parede;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.TipoAbertura;
+import io.github.ralfdomingues.structify.dominio.estimativa.CalculadoraEstimativaMaterial;
 import io.github.ralfdomingues.structify.dominio.estimativa.EstimativaComponente;
 import io.github.ralfdomingues.structify.dominio.estimativa.EstimativaMaterial;
 import io.github.ralfdomingues.structify.dominio.material.Material;
@@ -76,6 +79,17 @@ class ComposicaoMadeiraTradicionalTest {
 		assertThat(estimativa.quantidade()).isEqualByComparingTo("0");
 		assertThat(componente(estimativa, "Mata-juntas nas duas faces").quantidade())
 			.isEqualByComparingTo("0");
+	}
+
+	@Test
+	void fachadaDeEstimativaRecusaAberturaForaDaParede() {
+		Parede parede = new Parede(new BigDecimal("4.00"), new BigDecimal("3.00"), new BigDecimal("0.10"));
+		Abertura foraDaParede = new Abertura(TipoAbertura.JANELA, new BigDecimal("1.00"),
+			new BigDecimal("1.00"), 1, new BigDecimal("4.50"), new BigDecimal("1.00"));
+
+		assertThatThrownBy(() -> new CalculadoraEstimativaMaterial().estimarMadeira(parede,
+			List.of(foraDaParede), Material.TABUA_E_MATA_JUNTA))
+			.isInstanceOf(AnaliseGeometricaInvalidaException.class);
 	}
 
 	private EstimativaComponente componente(EstimativaMaterial estimativa, String nome) {

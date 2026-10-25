@@ -28,6 +28,22 @@ class CalculadoraResistenciaCompressaoMadeiraTest {
 	}
 
 	@Test
+	void deveClassificarCompressaoAbaixoNaIgualdadeEAcimaDoLimiteDaSecao() {
+		// fc0,d = 16 × 0,70 × 0,70 / 1,4 = 5,6 MPa; 0,10 × 0,10 m² × 5,6 MPa = 56 kN.
+		var abaixo = calculadora.calcular(new BigDecimal("55.999999"), new BigDecimal("0.10"),
+			new BigDecimal("0.10"));
+		var igualdade = calculadora.calcular(new BigDecimal("56"), new BigDecimal("0.10"),
+			new BigDecimal("0.10"));
+		var acima = calculadora.calcular(new BigDecimal("56.000001"), new BigDecimal("0.10"),
+			new BigDecimal("0.10"));
+
+		assertThat(abaixo.limiteResistenteKN()).isEqualByComparingTo("56.0000000000");
+		assertThat(abaixo.capacidadeSuficiente()).isTrue();
+		assertThat(igualdade.capacidadeSuficiente()).isTrue();
+		assertThat(acima.capacidadeSuficiente()).isFalse();
+	}
+
+	@Test
 	void deveManterOLimiteIndependenteDaCargaAplicada() {
 		var baixa = calculadora.calcular(new BigDecimal("10"), new BigDecimal("0.10"), new BigDecimal("0.10"));
 		var alta = calculadora.calcular(new BigDecimal("60"), new BigDecimal("0.10"), new BigDecimal("0.10"));

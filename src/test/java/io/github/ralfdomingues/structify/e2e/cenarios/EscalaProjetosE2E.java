@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import io.github.ralfdomingues.structify.e2e.constantes.RotasApi;
 import io.github.ralfdomingues.structify.e2e.factory.DadosTesteApi;
 import io.github.ralfdomingues.structify.e2e.suporte.SuporteApiE2E;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -19,26 +20,34 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 class EscalaProjetosE2E extends SuporteApiE2E {
-	@ParameterizedTest(name = "analisa parede {0} de {1} x {2} m")
+	@ParameterizedTest(name = "analisa parede {0} de {1} x {2} m com espessura canônica {4} m")
 	@MethodSource("escalasDeParedes")
 	void analisaAlvenariaEMadeiraEmEscalasPequenasEGrandes(String material, double comprimento, double altura,
-		double espessura) {
+		double espessura, double espessuraCanonica) {
 		Map<String, Object> entrada = Map.of("comprimento", comprimento, "altura", altura,
 			"espessura", espessura, "codigoMaterial", material, "aberturas", List.of());
 
 		ResponseEntity<JsonNode> resposta = api.criar(RotasApi.ANALISES, entrada);
 
 		assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.OK);
-		assertThat(resposta.getBody().path("areaBruta").asDouble())
-			.isEqualTo(comprimento * altura);
+		JsonNode analise = resposta.getBody();
+		double areaEsperada = comprimento * altura;
+		assertThat(analise.path("areaBruta").decimalValue())
+			.isEqualByComparingTo(BigDecimal.valueOf(areaEsperada));
+		assertThat(analise.path("areaLiquida").decimalValue())
+			.isEqualByComparingTo(BigDecimal.valueOf(areaEsperada));
+		BigDecimal volumeEsperado = BigDecimal.valueOf(comprimento)
+			.multiply(BigDecimal.valueOf(altura)).multiply(BigDecimal.valueOf(espessuraCanonica));
+		assertThat(analise.path("volume").decimalValue()).isEqualByComparingTo(volumeEsperado);
+		assertThat(analise.path("volume").asDouble()).isFinite();
 	}
 
 	static List<Arguments> escalasDeParedes() {
 		return List.of(
-			Arguments.of("BLOCO_CERAMICO", 0.6, 2.4, 0.09),
-			Arguments.of("TABUA_E_MATA_JUNTA", 0.6, 2.4, 0.10),
-			Arguments.of("BLOCO_CERAMICO", 500.0, 6.0, 0.15),
-			Arguments.of("TABUA_E_MATA_JUNTA", 500.0, 6.0, 0.10));
+			Arguments.of("BLOCO_CERAMICO", 0.6, 2.4, 0.09, 0.09),
+			Arguments.of("TABUA_E_MATA_JUNTA", 0.6, 2.4, 0.10, 0.10),
+			Arguments.of("BLOCO_CERAMICO", 500.0, 6.0, 0.15, 0.14),
+			Arguments.of("TABUA_E_MATA_JUNTA", 500.0, 6.0, 0.10, 0.10));
 	}
 
 	@Test

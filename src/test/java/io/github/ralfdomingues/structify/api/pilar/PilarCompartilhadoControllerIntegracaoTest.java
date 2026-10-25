@@ -31,7 +31,32 @@ class PilarCompartilhadoControllerIntegracaoTest {
 			.andExpect(jsonPath("$.parcelasSolicitacao", org.hamcrest.Matchers.hasSize(3)))
 			.andExpect(jsonPath("$.parcelasSolicitacao[0].coeficientePonderacao").value(1.35))
 			.andExpect(jsonPath("$.parcelasSolicitacao[1].coeficientePonderacao").value(1.5))
+			.andExpect(jsonPath("$.parcelasSolicitacao[2].naturezaConsiderada").value("PERMANENTE"))
+			.andExpect(jsonPath("$.parcelasSolicitacao[2].naturezaAssumida").value(false))
 			.andExpect(jsonPath("$.solicitacaoTotalDeCalculo").value(21.11145))
+			.andExpect(jsonPath("$.estadoVerificacaoEstrutural").value("NAO_VERIFICADO"));
+	}
+
+	@Test
+	void assumeNaturezaPermanenteAusenteOuNaoInformadaEExplicitaAssuncaoNoHttp() throws Exception {
+		mockMvc.perform(post("/api/pilares-compartilhados/predimensionamento")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"alturaLivre":2.8,"fck":25,"posicao":"CANTO","acoes":[
+					 {"codigo":"PESO_PROPRIO_VIGA","descricao":"Peso da viga","valorCaracteristico":2},
+					 {"codigo":"LAJE","descricao":"Carga sem natureza informada","valorCaracteristico":3,"natureza":"NAO_INFORMADA"},
+					 {"codigo":"PESO_PROPRIO_VIGA_VARIAVEL","descricao":"Ação variável explícita","valorCaracteristico":4,"natureza":"VARIAVEL"}]}
+					"""))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.parcelasSolicitacao[0].naturezaConsiderada").value("PERMANENTE"))
+			.andExpect(jsonPath("$.parcelasSolicitacao[0].naturezaAssumida").value(true))
+			.andExpect(jsonPath("$.parcelasSolicitacao[0].coeficientePonderacao").value(1.35))
+			.andExpect(jsonPath("$.parcelasSolicitacao[1].naturezaConsiderada").value("PERMANENTE"))
+			.andExpect(jsonPath("$.parcelasSolicitacao[1].naturezaAssumida").value(true))
+			.andExpect(jsonPath("$.parcelasSolicitacao[1].coeficientePonderacao").value(1.5))
+			.andExpect(jsonPath("$.parcelasSolicitacao[2].naturezaConsiderada").value("VARIAVEL"))
+			.andExpect(jsonPath("$.parcelasSolicitacao[2].naturezaAssumida").value(false))
+			.andExpect(jsonPath("$.parcelasSolicitacao[2].coeficientePonderacao").value(1.5))
 			.andExpect(jsonPath("$.estadoVerificacaoEstrutural").value("NAO_VERIFICADO"));
 	}
 

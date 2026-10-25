@@ -283,8 +283,8 @@ class FachadaExemploMateriaisHttpTest {
 				assertThat(limiteQuinze.path("memoriaCalculo").asText())
 					.contains("Espessura informada 0.15 m", "tábuas verticais de 3.75 cm");
 			} else {
-				assertThat(valor(limiteQuinze, "valor")).isGreaterThan(valor(limiteDez, "valor"));
-				assertThat(limiteQuinze.path("memoriaCalculo").asText()).contains("Espessura da parede 0.15 m");
+				assertThat(limiteDez.path("memoriaCalculo").asText()).contains("Espessura da parede 0.09 m");
+				assertThat(limiteQuinze.path("memoriaCalculo").asText()).contains("Espessura da parede 0.14 m");
 			}
 		}
 	}

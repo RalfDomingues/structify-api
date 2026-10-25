@@ -16,9 +16,15 @@ final class SeletorComposicaoAlvenariaSinapi {
 			.filter(composicao -> composicao.materialComposicao() == material)
 			.filter(composicao -> composicao.areaMenorQueSeis() == areaMenorQueSeis)
 			.filter(composicao -> composicao.possuiVaos() == comVaos)
-			.min(Comparator.comparing((ComposicaoAlvenariaSinapi composicao) ->
-				composicao.espessuraReferencia().subtract(espessuraInformada).abs())
-				.thenComparing(ComposicaoAlvenariaSinapi::espessuraReferencia, Comparator.reverseOrder()))
+			.min(criterioMaisProximaSubindoNoEmpate(espessuraInformada))
 			.orElseThrow(() -> new IllegalArgumentException("Não existe composição SINAPI controlada para o material informado"));
+	}
+
+	private static Comparator<ComposicaoAlvenariaSinapi> criterioMaisProximaSubindoNoEmpate(
+		BigDecimal espessuraInformada) {
+		// Em distâncias iguais, adota a maior referência SINAPI, conforme decisão do produto.
+		return Comparator.comparing((ComposicaoAlvenariaSinapi composicao) ->
+			composicao.espessuraReferencia().subtract(espessuraInformada).abs())
+			.thenComparing(ComposicaoAlvenariaSinapi::espessuraReferencia, Comparator.reverseOrder());
 	}
 }

@@ -30,11 +30,19 @@ final class ExecutadorAnaliseGeometricaParede {
 	ResultadoAnaliseGeometrica analisar(BigDecimal comprimento, BigDecimal altura, BigDecimal espessura,
 		String codigoMaterial, List<Abertura> aberturas, EntradaViga entradaViga,
 		EntradaPilar entradaPilar, List<BigDecimal> posicoesApoiosIntermediarios) {
-		Parede parede = new Parede(comprimento, altura, espessura);
-		Material material = validadorEntrada.validar(parede, altura, codigoMaterial, aberturas, entradaViga, entradaPilar);
+		Parede paredeInformada = new Parede(comprimento, altura, espessura);
+		Material material = validadorEntrada.validar(paredeInformada, altura, codigoMaterial, aberturas, entradaViga, entradaPilar);
+		var geometriaInformada = calculadorGeometria.calcular(paredeInformada, aberturas);
+		var estimativaInicial = calculadorEstimativa.calcular(paredeInformada, aberturas,
+			material, geometriaInformada.areaLiquida(), espessura, espessura);
+		BigDecimal espessuraAdotada = estimativaInicial.estimativa().espessuraReferenciaMetros() == null
+			? espessura : estimativaInicial.estimativa().espessuraReferenciaMetros();
+		Parede parede = new Parede(comprimento, altura, espessuraAdotada);
+		validadorEntrada.validar(parede, altura, codigoMaterial, aberturas, entradaViga, entradaPilar);
 		var geometria = calculadorGeometria.calcular(parede, aberturas);
-		var resultadoEstimativa = calculadorEstimativa.calcular(parede, aberturas,
-			material, geometria.areaLiquida(), espessura);
+		var resultadoEstimativa = espessuraAdotada.compareTo(espessura) == 0 ? estimativaInicial
+			: calculadorEstimativa.calcular(parede, aberturas, material, geometria.areaLiquida(),
+				espessuraAdotada, espessura);
 		EstimativaMaterial estimativaMaterial = resultadoEstimativa.estimativa();
 		var resultadoRegras = avaliadorRegras.avaliar(parede, material, aberturas,
 			resultadoEstimativa.elementos(), entradaViga);

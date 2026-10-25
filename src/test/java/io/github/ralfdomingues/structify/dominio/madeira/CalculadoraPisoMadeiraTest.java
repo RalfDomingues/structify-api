@@ -26,21 +26,19 @@ class CalculadoraPisoMadeiraTest {
 	@Test
 	void deveConservarCargaEntreTodosOsApoiosComMultiplosTrechos() {
 		var resultado = calcular(List.of(new BigDecimal("1"), new BigDecimal("3")));
-		BigDecimal cargaAplicada = resultado.barrotes().stream()
-			.flatMap(barrote -> barrote.trechos().stream())
-			.map(trecho -> trecho.solicitacao().cargaTotal())
-			.reduce(BigDecimal.ZERO, BigDecimal::add);
 		BigDecimal reacoes = resultado.reacoesPorApoio().stream()
 			.reduce(BigDecimal.ZERO, BigDecimal::add);
-		BigDecimal reacaoApoioFinal = resultado.barrotes().stream()
-			.map(CalculadoraPisoMadeira.Barrote::reacaoApoioExterno)
+		BigDecimal reacoesPermanentes = resultado.reacoesPermanentesPorApoio().stream()
 			.reduce(BigDecimal.ZERO, BigDecimal::add);
-		BigDecimal reacaoApoiosIntermediariosEFrechal = resultado.reacoesPorApoio().stream()
-			.reduce(BigDecimal.ZERO, BigDecimal::add).subtract(reacaoApoioFinal);
+		BigDecimal reacoesVariaveis = resultado.reacoesVariaveisPorApoio().stream()
+			.reduce(BigDecimal.ZERO, BigDecimal::add);
 
-		assertThat(reacoes).isEqualByComparingTo(cargaAplicada);
-		assertThat(reacaoApoiosIntermediariosEFrechal.add(reacaoApoioFinal))
-			.isEqualByComparingTo(cargaAplicada);
+		// Assoalho: 8 m² × 0,025 m × 5,3955 kN/m³ = 1,0791 kN.
+		// Barrotes: 4 × 4 m × 0,08 m × 0,20 m × 5,3955 kN/m³ = 1,381248 kN.
+		// Uso: 8 m² × 1,5 kN/m² = 12 kN. Reações de cada vão biapoiado somam a carga do vão.
+		assertThat(reacoesPermanentes).isEqualByComparingTo("2.460348");
+		assertThat(reacoesVariaveis).isEqualByComparingTo("12.0");
+		assertThat(reacoes).isEqualByComparingTo("14.460348");
 		assertThat(resultado.pesoBarrotesTotal()).isEqualByComparingTo(
 			resultado.volumeBarrotes().multiply(new BigDecimal("5.3955")));
 	}
@@ -53,6 +51,61 @@ class CalculadoraPisoMadeiraTest {
 		assertThatThrownBy(() -> calcular(List.of(new BigDecimal("4"))))
 			.isInstanceOf(IllegalArgumentException.class)
 			.hasMessageContaining("crescentes e internos");
+		assertThatThrownBy(() -> calcular(List.of(BigDecimal.ZERO)))
+			.isInstanceOf(IllegalArgumentException.class)
+			.hasMessageContaining("crescentes e internos");
+		assertThatThrownBy(() -> calcular(java.util.Arrays.asList((BigDecimal) null)))
+			.isInstanceOf(IllegalArgumentException.class)
+			.hasMessageContaining("crescentes e internos");
+	}
+
+	@Test
+	void selecionaSobrecargasResidenciaisConformeTabelaEPermiteUsoSemCategoria() {
+		assertThat(calcularComUso("RESIDENCIAL_GERAL", null).sobrecargaUsoPorArea())
+			.isEqualByComparingTo("1.5");
+		assertThat(calcularComUso("SERVICO_LAVANDERIA", null).sobrecargaUsoPorArea())
+			.isEqualByComparingTo("2.0");
+		assertThat(calcularComUso("VARANDA", null).sobrecargaUsoPorArea())
+			.isEqualByComparingTo("2.5");
+		assertThat(calcularComUso("RESIDENCIAL_GERAL", new BigDecimal("99"))
+			.sobrecargaUsoPorArea()).isEqualByComparingTo("1.5");
+		assertThat(calcularComUso(null, null).sobrecargaUsoPorArea()).isEqualByComparingTo("0");
+	}
+
+	@Test
+	void validaTipoPersonalizadoDimensoesESobrecarga() {
+		assertThat(calcularComUso("PERSONALIZADO", new BigDecimal("0.75"))
+			.sobrecargaUsoPorArea()).isEqualByComparingTo("0.75");
+		assertThat(calcularComUso("PERSONALIZADO", BigDecimal.ZERO).sobrecargaUsoPorArea())
+			.isEqualByComparingTo("0");
+		assertThatThrownBy(() -> calcularComUso("USO_DESCONHECIDO", null))
+			.isInstanceOf(IllegalArgumentException.class)
+			.hasMessage("Informe um tipo de uso válido e sua sobrecarga não negativa");
+		assertThatThrownBy(() -> calcularComUso("PERSONALIZADO", null))
+			.isInstanceOf(IllegalArgumentException.class)
+			.hasMessage("Informe um tipo de uso válido e sua sobrecarga não negativa");
+		assertThatThrownBy(() -> calcularComUso("PERSONALIZADO", new BigDecimal("-0.01")))
+			.isInstanceOf(IllegalArgumentException.class)
+			.hasMessage("Informe um tipo de uso válido e sua sobrecarga não negativa");
+
+		assertThatThrownBy(() -> calculadora.calcular(null, new BigDecimal("4"), new BigDecimal("0.025"),
+			"RESIDENCIAL_GERAL", null, List.of(BigDecimal.ZERO, new BigDecimal("2"))))
+			.isInstanceOf(IllegalArgumentException.class)
+			.hasMessage("Comprimento, profundidade e espessura do piso devem ser positivos");
+		assertThatThrownBy(() -> calculadora.calcular(new BigDecimal("2"), BigDecimal.ZERO, new BigDecimal("0.025"),
+			"RESIDENCIAL_GERAL", null, List.of(BigDecimal.ZERO, new BigDecimal("2"))))
+			.isInstanceOf(IllegalArgumentException.class)
+			.hasMessage("Comprimento, profundidade e espessura do piso devem ser positivos");
+		assertThatThrownBy(() -> calculadora.calcular(new BigDecimal("2"), new BigDecimal("4"), null,
+			"RESIDENCIAL_GERAL", null, List.of(BigDecimal.ZERO, new BigDecimal("2"))))
+			.isInstanceOf(IllegalArgumentException.class)
+			.hasMessage("Comprimento, profundidade e espessura do piso devem ser positivos");
+		rejeitaDimensoes(bd("0"), bd("4"), bd("0.025"));
+		rejeitaDimensoes(bd("-0.01"), bd("4"), bd("0.025"));
+		rejeitaDimensoes(bd("2"), bd("0"), bd("0.025"));
+		rejeitaDimensoes(bd("2"), bd("-0.01"), bd("0.025"));
+		rejeitaDimensoes(bd("2"), bd("4"), bd("0"));
+		rejeitaDimensoes(bd("2"), bd("4"), bd("-0.001"));
 	}
 
 	private CalculadoraPisoMadeira.Resultado calcular(List<BigDecimal> apoios) {
@@ -60,4 +113,18 @@ class CalculadoraPisoMadeiraTest {
 			new BigDecimal("0.025"), "RESIDENCIAL_GERAL", null,
 			List.of(BigDecimal.ZERO, new BigDecimal("2")), apoios);
 	}
+
+	private CalculadoraPisoMadeira.Resultado calcularComUso(String tipo, BigDecimal sobrecarga) {
+		return calculadora.calcular(new BigDecimal("2"), new BigDecimal("4"), new BigDecimal("0.025"),
+			tipo, sobrecarga, List.of(BigDecimal.ZERO, new BigDecimal("2")));
+	}
+
+	private void rejeitaDimensoes(BigDecimal comprimento, BigDecimal profundidade, BigDecimal espessura) {
+		assertThatThrownBy(() -> calculadora.calcular(comprimento, profundidade, espessura,
+			"RESIDENCIAL_GERAL", null, List.of(BigDecimal.ZERO, new BigDecimal("2"))))
+			.isInstanceOf(IllegalArgumentException.class)
+			.hasMessage("Comprimento, profundidade e espessura do piso devem ser positivos");
+	}
+
+	private BigDecimal bd(String valor) { return new BigDecimal(valor); }
 }

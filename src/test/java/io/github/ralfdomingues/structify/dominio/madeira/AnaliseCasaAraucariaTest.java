@@ -169,7 +169,13 @@ class AnaliseCasaAraucariaTest {
 			assertThat(painel.vedacao().quantidadeTabuas()).isPositive();
 			assertThat(painel.vedacao().quantidadeMataJuntas()).isPositive();
 		});
+		// Cada painel reserva 0,19 m no esteio externo e 0,095 m no esteio interno.
+		// Áreas: (4 - 0,19 - 0,095) × 3 = 11,145 m²; o segundo perde mais 1,2 m² do vão.
+		assertThat(resultado.paineis().get(0).vedacao().areaTabuas()).isEqualByComparingTo("11.145");
+		assertThat(resultado.paineis().get(1).vedacao().areaTabuas()).isEqualByComparingTo("9.945");
+		assertThat(resultado.paineis()).extracting(painel -> painel.vedacao().quantidadeTabuas())
+			.containsExactly(13, 12);
 		assertThat(resultado.paineis().stream().mapToInt(p -> p.vedacao().quantidadeTabuas()).sum())
-			.isEqualTo(resultado.paineis().stream().map(p -> p.vedacao().quantidadeTabuas()).reduce(0, Integer::sum));
+			.isEqualTo(25);
 	}
 }

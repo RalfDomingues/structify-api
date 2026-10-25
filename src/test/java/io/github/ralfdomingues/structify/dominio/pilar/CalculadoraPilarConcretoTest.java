@@ -50,8 +50,11 @@ class CalculadoraPilarConcretoTest {
 			new EntradaPilar(new BigDecimal("2.80"), "EXTREMIDADE", new BigDecimal("0.14")), viga);
 
 		assertThat(resultado.coeficienteAdicionalGammaN()).isEqualByComparingTo("1.25");
-		assertThat(resultado.areaAdotada()).isGreaterThanOrEqualTo(new BigDecimal("0.0360"));
 		assertThat(resultado.menorDimensao()).isEqualByComparingTo("0.14");
+		// A seção mínima de 0,0360 m² exige 0,0360 / 0,14 = 0,257142... m;
+		// arredondando a dimensão construtiva para cima em centímetros: 0,26 m.
+		assertThat(resultado.maiorDimensao()).isEqualByComparingTo("0.26000000");
+		assertThat(resultado.areaAdotada()).isEqualByComparingTo("0.0364");
 	}
 
 	@Test
@@ -72,6 +75,21 @@ class CalculadoraPilarConcretoTest {
 			new EntradaPilar(new BigDecimal("2.8"), "CANTO", null), List.of()))
 			.isInstanceOf(AnaliseGeometricaInvalidaException.class)
 			.hasMessage("O pilar exige ao menos uma viga conectada");
+	}
+
+	@Test
+	void deveRespeitarNaturezaExplicitaEAvaliarNaturezaAusenteComoPermanente() {
+		ResultadoPilar resultado = calculadora.calcular(new EntradaPilar(new BigDecimal("2.8"), "INTERMEDIARIO", null),
+			new BigDecimal("25"), List.of(
+				new AcaoCaracteristicaPilar("PESO_PROPRIO_VIGA", "Ação variável", new BigDecimal("2"), "VARIAVEL"),
+				new AcaoCaracteristicaPilar("PESO_PROPRIO_VIGA", "Natureza ausente", new BigDecimal("2"), "NAO_INFORMADA")));
+
+		assertThat(resultado.parcelasSolicitacao().get(0).coeficientePonderacao()).isEqualByComparingTo("1.50");
+		assertThat(resultado.parcelasSolicitacao().get(0).naturezaConsiderada()).isEqualTo("VARIAVEL");
+		assertThat(resultado.parcelasSolicitacao().get(0).naturezaAssumida()).isFalse();
+		assertThat(resultado.parcelasSolicitacao().get(1).coeficientePonderacao()).isEqualByComparingTo("1.35");
+		assertThat(resultado.parcelasSolicitacao().get(1).naturezaConsiderada()).isEqualTo("PERMANENTE");
+		assertThat(resultado.parcelasSolicitacao().get(1).naturezaAssumida()).isTrue();
 	}
 
 	@Test
@@ -118,6 +136,8 @@ class CalculadoraPilarConcretoTest {
 			.containsExactly("PESO_PROPRIO_VIGA", "LAJE_SOBRECARGA", "PESO_PROPRIO_PILAR");
 		assertThat(resultado.parcelasSolicitacao().get(0).coeficientePonderacao()).isEqualByComparingTo("1.35");
 		assertThat(resultado.parcelasSolicitacao().get(1).coeficientePonderacao()).isEqualByComparingTo("1.50");
+		assertThat(resultado.parcelasSolicitacao().get(2).naturezaConsiderada()).isEqualTo("PERMANENTE");
+		assertThat(resultado.parcelasSolicitacao().get(2).naturezaAssumida()).isFalse();
 		assertThat(resultado.solicitacaoVigaDeCalculo()).isEqualByComparingTo("17.70");
 		assertThat(resultado.solicitacaoTotalDeCalculo()).isEqualByComparingTo("21.111450000");
 	}

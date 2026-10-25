@@ -45,7 +45,7 @@ class ConsolidacaoMateriaisIntegradaTest {
 	@CsvSource({
 		"0.09, 0.01, 1.3, 105037",
 		"0.15, 0.015, 1.5, 105036",
-		"0.20, 0.021, 1.9, 105035"
+		"0.20, 0.015, 1.5, 105036"
 	})
 	void deveUsarComposicaoControladaDaVergaParaCadaEspessura(String espessura, String peca,
 		String argamassa, String codigo) {
@@ -70,10 +70,12 @@ class ConsolidacaoMateriaisIntegradaTest {
 		assertThat(concreto.parcelas()).anyMatch(parcela -> parcela.origem().startsWith("Pilar"));
 		assertThat(concreto.parcelas()).anyMatch(parcela -> parcela.origem().startsWith("Laje"));
 		assertThat(concreto.unidade()).isEqualTo("L");
-		assertThat(concreto.parcelas().getFirst().memoriaCalculo()).contains("m³", "1000 L/m³");
+		assertThat(concreto.parcelas()).allSatisfy(parcela ->
+			assertThat(parcela.memoriaCalculo()).contains("m³", "1,103 m³/m³", "1000 L/m³"));
 		assertThat(concreto.quantidade()).isEqualByComparingTo(concreto.parcelas().stream()
 			.map(parcela -> parcela.quantidade()).reduce(BigDecimal.ZERO, BigDecimal::add));
-		assertThat(concreto.parcelas().getFirst().politicaPerdas()).contains("10,3%", "sem acréscimo");
+		assertThat(concreto.parcelas()).allSatisfy(parcela ->
+			assertThat(parcela.politicaPerdas()).contains("10,3%", "sem acréscimo"));
 		assertThat(resultado.consolidacaoMateriais().volumesSemComposicao()).isEmpty();
 	}
 

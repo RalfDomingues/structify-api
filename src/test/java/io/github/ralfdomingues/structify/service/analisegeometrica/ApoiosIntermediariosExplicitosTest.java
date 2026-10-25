@@ -7,8 +7,11 @@ import io.github.ralfdomingues.structify.dominio.analisegeometrica.Abertura;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.AnaliseGeometricaInvalidaException;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.TipoAbertura;
 import io.github.ralfdomingues.structify.dominio.pilar.EntradaPilar;
+import io.github.ralfdomingues.structify.dominio.viga.ParcelaCargaViga;
 import io.github.ralfdomingues.structify.dominio.viga.EntradaViga;
+import io.github.ralfdomingues.structify.dominio.viga.ResultadoViga;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -27,8 +30,38 @@ class ApoiosIntermediariosExplicitosTest {
 			.extracting(painel -> painel.comprimento().doubleValue())
 			.containsExactly(2.0, 2.0, 2.0, 2.0);
 		assertThat(resultado.distribuicaoEstrutural().pilares()).hasSize(5);
-		assertThat(resultado.distribuicaoEstrutural().paineis())
-			.allSatisfy(painel -> assertThat(painel.resultadoViga()).isNotNull());
+		var paineis = resultado.distribuicaoEstrutural().paineis();
+		BigDecimal cargaPermanenteLajeTotal = BigDecimal.ZERO;
+		BigDecimal cargaVariavelLajeTotal = BigDecimal.ZERO;
+		for (var painel : paineis) {
+			var vigaPainel = painel.resultadoViga();
+			assertThat(vigaPainel).isNotNull();
+			BigDecimal areaTributariaEsperada = b("3.75");
+			BigDecimal fatorAreaPorVao = areaTributariaEsperada.divide(painel.comprimento(), 8,
+				RoundingMode.HALF_UP);
+			assertThat(parcela(vigaPainel, "LAJE_PESO_PROPRIO"))
+				.isEqualByComparingTo(b("3.75").multiply(fatorAreaPorVao));
+			assertThat(parcela(vigaPainel, "LAJE_PERMANENTE_ADICIONAL"))
+				.isEqualByComparingTo(b("1.25").multiply(fatorAreaPorVao));
+			assertThat(parcela(vigaPainel, "LAJE_SOBRECARGA"))
+				.isEqualByComparingTo(b("1.5").multiply(fatorAreaPorVao));
+			cargaPermanenteLajeTotal = cargaPermanenteLajeTotal.add(
+				parcela(vigaPainel, "LAJE_PESO_PROPRIO")
+					.add(parcela(vigaPainel, "LAJE_PERMANENTE_ADICIONAL"))
+					.multiply(painel.comprimento()));
+			cargaVariavelLajeTotal = cargaVariavelLajeTotal.add(
+				parcela(vigaPainel, "LAJE_SOBRECARGA").multiply(painel.comprimento()));
+			assertThat(vigaPainel.reacaoApoioA().add(vigaPainel.reacaoApoioB()))
+				.isEqualByComparingTo(vigaPainel.cargaCaracteristicaTotal().multiply(vigaPainel.vao()));
+		}
+		assertThat(cargaPermanenteLajeTotal).isEqualByComparingTo("75.00000000");
+		assertThat(cargaVariavelLajeTotal).isEqualByComparingTo("22.50000000");
+	}
+
+	private BigDecimal parcela(ResultadoViga resultado, String codigo) {
+		return resultado.parcelasCarga().stream().filter(parcela -> parcela.codigo().equals(codigo))
+			.map(ParcelaCargaViga::valor)
+			.findFirst().orElseThrow(() -> new AssertionError("Parcela ausente: " + codigo));
 	}
 
 	@Test

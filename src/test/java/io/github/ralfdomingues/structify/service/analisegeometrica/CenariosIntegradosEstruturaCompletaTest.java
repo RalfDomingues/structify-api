@@ -94,7 +94,8 @@ class CenariosIntegradosEstruturaCompletaTest {
 	void deveConservarReacoesAoAgrupaLasNosPilares() {
 		ResultadoAnaliseGeometrica resultado = service.analisar(
 			bd("80.00"), bd("3.00"), bd("0.09"), "BLOCO_CERAMICO", List.of(),
-			new EntradaViga(bd("0.12"), bd("25"), null, null, null),
+			new EntradaViga(bd("0.12"), bd("25"), null, null, null, null, null, null,
+				bd("0.60"), "VARIAVEL"),
 			new EntradaPilar(bd("3.00"), "EXTREMIDADE", bd("0.19")));
 
 		BigDecimal somaReacoesVigas = resultado.distribuicaoEstrutural().paineis().stream()
@@ -109,6 +110,33 @@ class CenariosIntegradosEstruturaCompletaTest {
 			.reduce(BigDecimal.ZERO, BigDecimal::add);
 
 		assertThat(somaRecebidaPilares).isCloseTo(somaReacoesVigas, offset(bd("0.000001")));
+
+		for (var pilar : resultado.distribuicaoEstrutural().pilares()) {
+			var paineisConectados = pilar.paineisConectados().stream()
+				.map(indice -> resultado.distribuicaoEstrutural().paineis().get(indice - 1)).toList();
+			var parcelasRecebidas = pilar.resultadoPilar().parcelasSolicitacao().stream()
+				.filter(parcela -> !parcela.codigo().equals("PESO_PROPRIO_PILAR")).toList();
+			assertThat(parcelasRecebidas).hasSize(paineisConectados.stream()
+				.mapToInt(painel -> painel.resultadoViga().parcelasCarga().size()).sum());
+
+			for (int indicePainel = 0; indicePainel < paineisConectados.size(); indicePainel++) {
+				var painel = paineisConectados.get(indicePainel);
+				String sufixo = paineisConectados.size() == 1 ? "" : "_VIGA_" + (indicePainel + 1);
+				for (var parcelaViga : painel.resultadoViga().parcelasCarga()) {
+					var parcelaPilar = parcelasRecebidas.stream()
+						.filter(parcela -> parcela.codigo().equals(parcelaViga.codigo() + sufixo))
+						.findFirst().orElseThrow(() -> new AssertionError("Parcela esperada "
+							+ parcelaViga.codigo() + sufixo + "; recebidas: "
+							+ parcelasRecebidas.stream().map(parcela -> parcela.codigo()).toList()));
+					BigDecimal reacaoEsperada = parcelaViga.valor().multiply(painel.resultadoViga().vao())
+						.divide(bd("2"), 8, java.math.RoundingMode.HALF_UP);
+					assertThat(parcelaPilar.valorCaracteristico()).isEqualByComparingTo(reacaoEsperada);
+					String naturezaEsperada = parcelaViga.natureza() == null || parcelaViga.natureza().isBlank()
+						|| "NAO_INFORMADA".equals(parcelaViga.natureza()) ? "PERMANENTE" : parcelaViga.natureza();
+					assertThat(parcelaPilar.naturezaConsiderada()).isEqualTo(naturezaEsperada);
+				}
+			}
+		}
 	}
 
 	@Test

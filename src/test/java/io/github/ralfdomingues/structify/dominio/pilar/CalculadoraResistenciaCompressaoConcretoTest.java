@@ -30,6 +30,29 @@ class CalculadoraResistenciaCompressaoConcretoTest {
 	}
 
 	@Test
+	void classificaSolicitacaoAbaixoNaIgualdadeEAcimaDaCapacidadeIndependente() {
+		BigDecimal area = new BigDecimal("0.0361");
+		BigDecimal areaAco = area.multiply(new BigDecimal("0.02"));
+		BigDecimal fcd = new BigDecimal("25").divide(new BigDecimal("1.4"), 10,
+			java.math.RoundingMode.HALF_UP);
+		BigDecimal fyd = new BigDecimal("500").divide(new BigDecimal("1.15"), 10,
+			java.math.RoundingMode.HALF_UP);
+		BigDecimal capacidadeIndependente = new BigDecimal("0.85").multiply(fcd)
+			.multiply(area.subtract(areaAco)).add(fyd.multiply(areaAco)).multiply(new BigDecimal("1000"));
+		BigDecimal delta = new BigDecimal("0.000001");
+		var abaixo = calculadora.calcular(capacidadeIndependente.subtract(delta), area, new BigDecimal("25"));
+		var igualdade = calculadora.calcular(capacidadeIndependente, area, new BigDecimal("25"));
+		var acima = calculadora.calcular(capacidadeIndependente.add(delta), area, new BigDecimal("25"));
+
+		assertThat(abaixo.limiteResistenteKN()).isEqualByComparingTo(capacidadeIndependente);
+		assertThat(abaixo.capacidadeSuficiente()).isTrue();
+		assertThat(igualdade.cargaSolicitanteKN()).isEqualByComparingTo(igualdade.limiteResistenteKN());
+		assertThat(igualdade.capacidadeSuficiente()).isTrue();
+		assertThat(acima.cargaSolicitanteKN()).isGreaterThan(acima.limiteResistenteKN());
+		assertThat(acima.capacidadeSuficiente()).isFalse();
+	}
+
+	@Test
 	void deveRecusarClasseForaDoPerfilControlado() {
 		var resultado = calculadora.calcular(new BigDecimal("40"), new BigDecimal("0.0361"), new BigDecimal("32"));
 		assertThat(resultado.estado()).isEqualTo("DADOS_INSUFICIENTES");

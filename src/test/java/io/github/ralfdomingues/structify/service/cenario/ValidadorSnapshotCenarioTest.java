@@ -104,6 +104,70 @@ class ValidadorSnapshotCenarioTest {
 			assertThrows(ResponseStatusException.class, () -> validador.validar(snapshot)).getStatusCode());
 	}
 
+	@Test
+	void rejeitaSentidoQueEstouraInteiroMesmoQuandoTruncamentoSeriaUm() {
+		ObjectNode snapshot = baseParedesLivres();
+		((ObjectNode) snapshot.path("paredesAdicionais").get(0)).put("sentido", 4_294_967_297L);
+
+		assertEquals(HttpStatus.BAD_REQUEST,
+			assertThrows(ResponseStatusException.class, () -> validador.validar(snapshot)).getStatusCode());
+	}
+
+	@Test
+	void aceitaIdsLongosDistintosSemColisaoPorTruncamento() {
+		ObjectNode snapshot = baseParedesLivres();
+		ArrayNode paredes = (ArrayNode) snapshot.path("paredesAdicionais");
+		ObjectNode segundaParede = ((ObjectNode) paredes.get(0)).deepCopy();
+		segundaParede.put("id", 4_294_967_297L);
+		paredes.add(segundaParede);
+
+		assertDoesNotThrow(() -> validador.validar(snapshot));
+	}
+
+	@Test
+	void aceitaLimitesGeometricosEQuantidadeMaximaDeParedesLivres() {
+		ObjectNode snapshot = baseParedesLivres();
+		ArrayNode paredes = (ArrayNode) snapshot.path("paredesAdicionais");
+		ObjectNode parede = (ObjectNode) paredes.get(0);
+		parede.put("fimX", 1.5);
+		parede.put("fimZ", 0.000001);
+		parede.put("altura", 0.000001);
+		parede.put("espessura", 0.05);
+		for (int id = 2; id <= 100; id++) {
+			ObjectNode adicional = parede.deepCopy();
+			adicional.put("id", id);
+			paredes.add(adicional);
+		}
+
+		assertDoesNotThrow(() -> validador.validar(snapshot));
+	}
+
+	@Test
+	void rejeitaGeometriasAbaixoDosLimitesETetoDeParedesExcedido() {
+		assertParedeLivreInvalida(parede -> parede.put("fimX", 1.499999));
+		assertParedeLivreInvalida(parede -> parede.put("altura", 0));
+		assertParedeLivreInvalida(parede -> parede.put("espessura", 0.049999));
+		assertParedeLivreInvalida(parede -> parede.put("fimZ", 0.0000011));
+
+		ObjectNode snapshot = baseParedesLivres();
+		ArrayNode paredes = (ArrayNode) snapshot.path("paredesAdicionais");
+		ObjectNode modelo = (ObjectNode) paredes.get(0);
+		for (int id = 2; id <= 101; id++) {
+			ObjectNode adicional = modelo.deepCopy();
+			adicional.put("id", id);
+			paredes.add(adicional);
+		}
+		assertEquals(HttpStatus.BAD_REQUEST,
+			assertThrows(ResponseStatusException.class, () -> validador.validar(snapshot)).getStatusCode());
+	}
+
+	private void assertParedeLivreInvalida(Consumer<ObjectNode> alterar) {
+		ObjectNode snapshot = baseParedesLivres();
+		alterar.accept((ObjectNode) snapshot.path("paredesAdicionais").get(0));
+		assertEquals(HttpStatus.BAD_REQUEST,
+			assertThrows(ResponseStatusException.class, () -> validador.validar(snapshot)).getStatusCode());
+	}
+
 	private ObjectNode baseParedesLivres() {
 		ObjectNode snapshot = base();
 		snapshot.put("schemaVersion", 3);

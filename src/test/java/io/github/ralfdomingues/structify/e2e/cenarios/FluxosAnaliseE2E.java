@@ -19,7 +19,8 @@ class FluxosAnaliseE2E extends SuporteApiE2E {
 		assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.OK);
 		assertThat(resposta.getBody().path("areaBruta").asDouble()).isEqualTo(12);
 		assertThat(resposta.getBody().path("areaLiquida").asDouble()).isEqualTo(12);
-		assertThat(resposta.getBody().path("volume").asDouble()).isEqualTo(1.8);
+		// Oráculo: 12 m² × 0,14 m (espessura canônica para a entrada de 0,15 m) = 1,68 m³.
+		assertThat(resposta.getBody().path("volume").asDouble()).isEqualTo(1.68);
 	}
 
 	@Test

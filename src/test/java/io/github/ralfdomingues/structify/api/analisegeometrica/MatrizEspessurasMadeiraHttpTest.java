@@ -22,8 +22,8 @@ class MatrizEspessurasMadeiraHttpTest {
 	private final ObjectMapper json = new ObjectMapper();
 
 	@ParameterizedTest(name = "parede {0} m, tábua {1} m")
-	@CsvSource({"0.10, 0.025, 0.19, 7.705", "0.15, 0.0375, 0.22, 26.004",
-		"0.20, 0.050, 0.25, 61.641"})
+	@CsvSource({"0.10, 0.025, 0.19, 7.7041", "0.15, 0.0375, 0.22, 26.0012",
+		"0.20, 0.050, 0.25, 61.6326"})
 	void estruturaCompletaPermaneceCoerenteAoEngrossarAsTabuas(String espessura,
 		String tabua, String larguraEsteio, String limiteEsperado) throws Exception {
 		String corpo = """
@@ -50,8 +50,7 @@ class MatrizEspessurasMadeiraHttpTest {
 			.contains("tábuas verticais de " + new BigDecimal(tabua).multiply(new BigDecimal("100"))
 				.stripTrailingZeros().toPlainString() + " cm");
 		assertThat(limite.path("estadoVerificacaoEstrutural").asText()).isEqualTo("NAO_VERIFICADO");
-		assertThat(limite.path("valor").decimalValue()).isCloseTo(new BigDecimal(limiteEsperado),
-			org.assertj.core.data.Offset.offset(new BigDecimal("0.02")));
+		assertThat(limite.path("valor").decimalValue()).isEqualByComparingTo(limiteEsperado);
 		assertThat(limite.path("valor").decimalValue())
 			.isGreaterThan(carga.path("valor").decimalValue());
 		JsonNode casa = analise.path("casaAraucaria");

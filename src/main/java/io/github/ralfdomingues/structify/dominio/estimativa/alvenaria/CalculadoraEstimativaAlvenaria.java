@@ -15,9 +15,14 @@ public final class CalculadoraEstimativaAlvenaria {
 
 	public EstimativaMaterial estimar(BigDecimal areaLiquida, BigDecimal areaElementosLocais,
 		BigDecimal espessura, boolean comVaos, Material material) {
+		return estimar(areaLiquida, areaElementosLocais, espessura, comVaos, material, espessura);
+	}
+
+	public EstimativaMaterial estimar(BigDecimal areaLiquida, BigDecimal areaElementosLocais,
+		BigDecimal espessura, boolean comVaos, Material material, BigDecimal espessuraInformada) {
 		BigDecimal areaAlvenaria = areaLiquida.subtract(areaElementosLocais).max(BigDecimal.ZERO);
 		ComposicaoAlvenariaSinapi composicao = ComposicaoAlvenariaSinapi.selecionar(material, areaAlvenaria, comVaos, espessura);
-		return montador.montar(areaLiquida, areaElementosLocais, areaAlvenaria, espessura,
+		return montador.montar(areaLiquida, areaElementosLocais, areaAlvenaria, espessura, espessuraInformada,
 			material, composicao);
 	}
 }

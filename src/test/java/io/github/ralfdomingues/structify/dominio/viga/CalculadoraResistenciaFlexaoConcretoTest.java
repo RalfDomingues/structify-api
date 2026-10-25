@@ -26,6 +26,26 @@ class CalculadoraResistenciaFlexaoConcretoTest {
 	}
 
 	@Test
+	void selecionaArmaduraNaIgualdadeDaResistenciaETransicionaAcimaDoLimite() {
+		// O momento resistente de 2 barras de 8 mm foi calculado independentemente no caso acima.
+		var abaixo = calculadora.calcularParaMomentoDeCalculo(new BigDecimal("0.12"),
+			new BigDecimal("0.40"), new BigDecimal("25"), new BigDecimal("15.19772138"), null);
+		var igualdade = calculadora.calcularParaMomentoDeCalculo(new BigDecimal("0.12"),
+			new BigDecimal("0.40"), new BigDecimal("25"), new BigDecimal("15.19772139"), null);
+		var acima = calculadora.calcularParaMomentoDeCalculo(new BigDecimal("0.12"),
+			new BigDecimal("0.40"), new BigDecimal("25"), new BigDecimal("15.19772140"), null);
+
+		assertThat(abaixo.secaoAtende()).isTrue();
+		assertThat(abaixo.areaAcoMm2()).isPositive();
+		assertThat(igualdade.secaoAtende()).isTrue();
+		assertThat(igualdade.areaAcoMm2()).isEqualByComparingTo(abaixo.areaAcoMm2());
+		assertThat(igualdade.momentoResistenteKNm()).isEqualByComparingTo("15.19772139");
+		assertThat(acima.secaoAtende()).isTrue();
+		assertThat(acima.areaAcoMm2()).isGreaterThan(igualdade.areaAcoMm2());
+		assertThat(acima.momentoResistenteKNm()).isGreaterThanOrEqualTo(acima.momentoSolicitanteKNm());
+	}
+
+	@Test
 	void naoFabricaResistenciaParaClasseNaoTabuladaNoPerfil() {
 		var r = calculadora.calcular(new BigDecimal("0.12"), new BigDecimal("0.40"), new BigDecimal("55"),
 			BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
@@ -92,5 +112,31 @@ class CalculadoraResistenciaFlexaoConcretoTest {
 			new BigDecimal("-1"), BigDecimal.ZERO, BigDecimal.ZERO)).isInstanceOf(IllegalArgumentException.class);
 		assertThatThrownBy(() -> calculadora.calcular(new BigDecimal("0.12"), new BigDecimal("0.40"), new BigDecimal("25"),
 			BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO)).isInstanceOf(IllegalArgumentException.class);
+	}
+
+	@Test
+	void deveRejeitarCamposObrigatoriosNulosESemExigirVaoOpcional() {
+		assertThatThrownBy(() -> calculadora.calcular(null, new BigDecimal("0.40"), new BigDecimal("25"),
+			BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO))
+			.isInstanceOf(IllegalArgumentException.class).hasMessage("Geometria e fck devem ser positivos");
+		assertThatThrownBy(() -> calculadora.calcular(new BigDecimal("0.12"), null, new BigDecimal("25"),
+			BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO))
+			.isInstanceOf(IllegalArgumentException.class).hasMessage("Geometria e fck devem ser positivos");
+		assertThatThrownBy(() -> calculadora.calcular(new BigDecimal("0.12"), new BigDecimal("0.40"), null,
+			BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO))
+			.isInstanceOf(IllegalArgumentException.class).hasMessage("Geometria e fck devem ser positivos");
+		assertThatThrownBy(() -> calculadora.calcular(new BigDecimal("0.12"), new BigDecimal("0.40"),
+			new BigDecimal("25"), null, BigDecimal.ZERO, BigDecimal.ZERO))
+			.isInstanceOf(IllegalArgumentException.class).hasMessage("Momentos caracteristicos devem ser nao negativos");
+		assertThatThrownBy(() -> calculadora.calcular(new BigDecimal("0.12"), new BigDecimal("0.40"),
+			new BigDecimal("25"), BigDecimal.ZERO, null, BigDecimal.ZERO))
+			.isInstanceOf(IllegalArgumentException.class).hasMessage("Momentos caracteristicos devem ser nao negativos");
+		assertThatThrownBy(() -> calculadora.calcular(new BigDecimal("0.12"), new BigDecimal("0.40"),
+			new BigDecimal("25"), BigDecimal.ZERO, BigDecimal.ZERO, null))
+			.isInstanceOf(IllegalArgumentException.class).hasMessage("Momentos caracteristicos devem ser nao negativos");
+
+		var semVaoOpcional = calculadora.calcular(new BigDecimal("0.12"), new BigDecimal("0.40"),
+			new BigDecimal("25"), BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
+		assertThat(semVaoOpcional.estado()).isEqualTo("CALCULADO_COMPARAVEL");
 	}
 }

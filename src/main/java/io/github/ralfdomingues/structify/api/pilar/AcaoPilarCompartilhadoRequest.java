@@ -10,6 +10,6 @@ public record AcaoPilarCompartilhadoRequest(
 	@NotBlank String codigo,
 	@NotBlank String descricao,
 	@NotNull @PositiveOrZero BigDecimal valorCaracteristico,
-	@NotBlank @Pattern(regexp = "PERMANENTE|VARIAVEL|NAO_INFORMADA") String natureza
+	@Pattern(regexp = "PERMANENTE|VARIAVEL|NAO_INFORMADA") String natureza
 ) {
 }

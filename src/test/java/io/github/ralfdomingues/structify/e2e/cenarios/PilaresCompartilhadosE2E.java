@@ -68,6 +68,33 @@ class PilaresCompartilhadosE2E extends SuporteApiE2E {
 		assertThat(individual.getStatusCode()).isEqualTo(HttpStatus.OK);
 		assertThat(combinado.getStatusCode()).isEqualTo(HttpStatus.OK);
 		JsonNode resultado = combinado.getBody();
+		assertThat(parcela(resultado, "PAREDE_1").path("valorCaracteristico").asDouble())
+			.isEqualTo(reacaoParedeA);
+		assertThat(parcela(resultado, "PAREDE_2").path("valorCaracteristico").asDouble())
+			.isEqualTo(reacaoParedeB);
+		assertThat(parcela(resultado, "LAJE_PERMANENTE").path("valorCaracteristico").asDouble())
+			.isEqualTo(5.0);
+		assertThat(parcela(resultado, "LAJE_SOBRECARGA").path("valorCaracteristico").asDouble())
+			.isEqualTo(2.0);
+		assertThat(parcela(resultado, "PAREDE_1").path("valorDeCalculo").asDouble())
+			.isCloseTo(reacaoParedeA * 1.5, org.assertj.core.data.Offset.offset(0.000001));
+		assertThat(parcela(resultado, "PAREDE_2").path("valorDeCalculo").asDouble())
+			.isCloseTo(reacaoParedeB * 1.5, org.assertj.core.data.Offset.offset(0.000001));
+		assertThat(parcela(resultado, "LAJE_PERMANENTE").path("valorDeCalculo").asDouble())
+			.isEqualTo(7.5);
+		assertThat(parcela(resultado, "LAJE_SOBRECARGA").path("valorDeCalculo").asDouble())
+			.isEqualTo(3.0);
+		double solicitacaoEsperada = (reacaoParedeA + reacaoParedeB + 5 + 2) * 1.5;
+		assertThat(resultado.path("solicitacaoVigaDeCalculo").asDouble())
+			.isCloseTo(solicitacaoEsperada, org.assertj.core.data.Offset.offset(0.000001));
+		JsonNode pesoPilar = parcela(resultado, "PESO_PROPRIO_PILAR");
+		assertThat(pesoPilar.path("valorCaracteristico").asDouble())
+			.isEqualTo(resultado.path("pesoProprioPilarCaracteristico").asDouble());
+		assertThat(pesoPilar.path("coeficientePonderacao").asDouble()).isEqualTo(1.35);
+		assertThat(resultado.path("coeficienteAdicionalGammaN").asDouble()).isEqualTo(1.0);
+		assertThat(resultado.path("solicitacaoTotalDeCalculo").asDouble()).isCloseTo(
+			solicitacaoEsperada + pesoPilar.path("valorDeCalculo").asDouble(),
+			org.assertj.core.data.Offset.offset(0.000001));
 		assertThat(resultado.path("solicitacaoTotalDeCalculo").asDouble())
 			.isGreaterThan(individual.getBody().path("solicitacaoTotalDeCalculo").asDouble());
 		assertThat(resultado.path("parcelasSolicitacao").toString())
@@ -98,6 +125,12 @@ class PilaresCompartilhadosE2E extends SuporteApiE2E {
 		assertThat(viga.path("reacaoApoioB").asDouble()).isPositive();
 		assertThat(viga.path("memoriaCalculo").asText()).isNotBlank();
 		return viga.path("reacaoApoioB").asDouble();
+	}
+
+	private JsonNode parcela(JsonNode resultado, String codigo) {
+		for (JsonNode parcela : resultado.path("parcelasSolicitacao"))
+			if (codigo.equals(parcela.path("codigo").asText())) return parcela;
+		throw new AssertionError("Parcela de solicitação ausente: " + codigo);
 	}
 
 	private Map<String, Object> entradaPilar(List<Map<String, Object>> acoes) {

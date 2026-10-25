@@ -18,16 +18,16 @@ final class ValidadorSnapshotParedesLivres {
 			|| snapshot.path("paredesAdicionais").size() > 100)
 			throw invalido("paredesAdicionais");
 		validarConfiguracaoParede(snapshot, "");
-		Set<Integer> ids = new HashSet<>();
+		Set<Long> ids = new HashSet<>();
 		for (int indice = 0; indice < snapshot.path("paredesAdicionais").size(); indice++) {
 			JsonNode parede = snapshot.path("paredesAdicionais").get(indice);
 			String caminho = "paredesAdicionais[" + indice + "]";
 			if (!parede.isObject() || (parede.size() != 10 && parede.size() != 12)
 				|| !parede.path("id").isIntegralNumber()
-				|| parede.path("id").intValue() <= 0 || !ids.add(parede.path("id").intValue())
+				|| parede.path("id").longValue() <= 0 || !ids.add(parede.path("id").longValue())
 				|| !Set.of("X", "Z").contains(parede.path("eixo").asText())
 				|| !parede.path("sentido").isIntegralNumber()
-				|| Math.abs(parede.path("sentido").intValue()) != 1)
+				|| Math.abs(parede.path("sentido").longValue()) != 1)
 				throw invalido(caminho);
 			if (parede.size() == 12) validarConfiguracaoParede(parede, caminho + ".");
 			for (String coordenada : Set.of("inicioX", "inicioZ", "fimX", "fimZ", "baseY", "altura", "espessura")) {

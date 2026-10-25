@@ -13,7 +13,8 @@ final class MontadorAcoesCaracteristicasPilar {
 	Resultado montar(List<ResultadoViga> vigas) {
 		ResultadoViga referencia = vigas.getFirst();
 		List<AcaoCaracteristicaPilar> acoes = new ArrayList<>();
-		for (ResultadoViga viga : vigas) {
+		for (int indiceViga = 0; indiceViga < vigas.size(); indiceViga++) {
+			ResultadoViga viga = vigas.get(indiceViga);
 			if (viga.fck().compareTo(referencia.fck()) != 0) {
 				throw new AnaliseGeometricaInvalidaException(
 					"As vigas conectadas ao mesmo pilar devem usar a mesma classe de concreto");
@@ -21,8 +22,8 @@ final class MontadorAcoesCaracteristicasPilar {
 			for (ParcelaCargaViga parcela : viga.parcelasCarga()) {
 				BigDecimal reacaoCaracteristica = parcela.valor().multiply(viga.vao())
 					.divide(new BigDecimal("2"), 8, RoundingMode.HALF_UP);
-				String sufixoCodigo = vigas.size() == 1 ? "" : "_VIGA_" + (vigas.indexOf(viga) + 1);
-				String sufixoDescricao = vigas.size() == 1 ? "" : " - viga conectada " + (vigas.indexOf(viga) + 1);
+				String sufixoCodigo = vigas.size() == 1 ? "" : "_VIGA_" + (indiceViga + 1);
+				String sufixoDescricao = vigas.size() == 1 ? "" : " - viga conectada " + (indiceViga + 1);
 				acoes.add(new AcaoCaracteristicaPilar(parcela.codigo() + sufixoCodigo,
 					parcela.descricao() + sufixoDescricao, reacaoCaracteristica, parcela.natureza()));
 			}

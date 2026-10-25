@@ -49,6 +49,12 @@ class CalculadoraSolicitacoesVigaCompartilhadaTest {
 			org.assertj.core.api.Assertions.within(new BigDecimal("0.000000000001")));
 		assertThat(resultado.reacaoB()).isCloseTo(new BigDecimal("18.333333333333333333"),
 			org.assertj.core.api.Assertions.within(new BigDecimal("0.000000000001")));
+		// O cortante zera em x = 13/6 m, já no trecho uniforme. Integrando o
+		// triângulo e o retângulo em torno dessa seção, Mmax = 605/36 kN·m.
+		assertThat(resultado.momentoMaximo()).isCloseTo(new BigDecimal("16.805555555556"),
+			org.assertj.core.api.Assertions.within(new BigDecimal("0.000000000001")));
+		assertThat(resultado.cortanteMaximo()).isCloseTo(new BigDecimal("18.333333333333333333"),
+			org.assertj.core.api.Assertions.within(new BigDecimal("0.000000000001")));
 	}
 
 	@Test
@@ -158,6 +164,37 @@ class CalculadoraSolicitacoesVigaCompartilhadaTest {
 			.isInstanceOf(AnaliseGeometricaInvalidaException.class).hasMessageContaining("não podem ser negativas");
 		assertThatThrownBy(() -> calcular("4", List.of(trecho("0", "4", "0", "-1", "0", "0"))))
 			.isInstanceOf(AnaliseGeometricaInvalidaException.class).hasMessageContaining("não podem ser negativas");
+	}
+
+	@Test
+	void deveRejeitarSecaoOuClasseDeConcretoNulaOuNaoPositiva() {
+		var perfil = List.of(trecho("0", "4", "1", "1", "0", "0"));
+		var esperado = "Informe seção e classe do concreto positivos para cada tramo";
+		var entradasInvalidas = List.of(
+			new CalculadoraSolicitacoesVigaCompartilhada.EntradaTramo("viga", new BigDecimal("4"), null,
+				new BigDecimal("0.40"), new BigDecimal("25"), perfil),
+			new CalculadoraSolicitacoesVigaCompartilhada.EntradaTramo("viga", new BigDecimal("4"), BigDecimal.ZERO,
+				new BigDecimal("0.40"), new BigDecimal("25"), perfil),
+			new CalculadoraSolicitacoesVigaCompartilhada.EntradaTramo("viga", new BigDecimal("4"), new BigDecimal("-0.01"),
+				new BigDecimal("0.40"), new BigDecimal("25"), perfil),
+			new CalculadoraSolicitacoesVigaCompartilhada.EntradaTramo("viga", new BigDecimal("4"), new BigDecimal("0.35"),
+				null, new BigDecimal("25"), perfil),
+			new CalculadoraSolicitacoesVigaCompartilhada.EntradaTramo("viga", new BigDecimal("4"), new BigDecimal("0.35"),
+				BigDecimal.ZERO, new BigDecimal("25"), perfil),
+			new CalculadoraSolicitacoesVigaCompartilhada.EntradaTramo("viga", new BigDecimal("4"), new BigDecimal("0.35"),
+				new BigDecimal("-0.01"), new BigDecimal("25"), perfil),
+			new CalculadoraSolicitacoesVigaCompartilhada.EntradaTramo("viga", new BigDecimal("4"), new BigDecimal("0.35"),
+				new BigDecimal("0.40"), null, perfil),
+			new CalculadoraSolicitacoesVigaCompartilhada.EntradaTramo("viga", new BigDecimal("4"), new BigDecimal("0.35"),
+				new BigDecimal("0.40"), BigDecimal.ZERO, perfil),
+			new CalculadoraSolicitacoesVigaCompartilhada.EntradaTramo("viga", new BigDecimal("4"), new BigDecimal("0.35"),
+				new BigDecimal("0.40"), new BigDecimal("-1"), perfil));
+
+		for (var entrada : entradasInvalidas) {
+			assertThatThrownBy(() -> calculadora.calcular(List.of(entrada)))
+				.isInstanceOf(AnaliseGeometricaInvalidaException.class)
+				.hasMessage(esperado);
+		}
 	}
 
 	private CalculadoraSolicitacoesVigaCompartilhada.ResultadoTramo calcular(

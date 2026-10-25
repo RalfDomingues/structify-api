@@ -53,7 +53,7 @@ public class CalculadoraPilarConcreto {
 			gammaN, gammaCorrecao, sigma);
 		parcelas.add(new ParcelaSolicitacaoPilar("PESO_PROPRIO_PILAR", "Peso próprio do trecho do pilar",
 			secao.pesoProprio(), GAMMA_CONCRETO_MOLDADO_LOCAL,
-			secao.pesoProprio().multiply(GAMMA_CONCRETO_MOLDADO_LOCAL), "kN"));
+			secao.pesoProprio().multiply(GAMMA_CONCRETO_MOLDADO_LOCAL), "kN", "PERMANENTE", false));
 
 		var comparacaoCarga = calculadoraResistencia.calcular(secao.solicitacaoTotal(), secao.areaAdotada(),
 				fck);

@@ -15,6 +15,7 @@ public final class InventarioVedacaoMadeira {
 	private InventarioVedacaoMadeira() { }
 
 	public static Resultado calcular(Parede parede, List<Abertura> aberturas, Parametros parametros) {
+		validarEntradas(parede, aberturas);
 		List<GeometriaMadeira.TrechoMataJunta> trechos =
 			GeometriaMadeira.trechosMataJuntas(parede, aberturas, parametros.moduloTabua());
 		BigDecimal areaTabuas = parede.calcularAreaLiquida(aberturas);
@@ -24,6 +25,7 @@ public final class InventarioVedacaoMadeira {
 	/** Recorta o inventario global sem reiniciar a modulacao nas juntas dos paineis. */
 	public static Resultado calcularTrecho(Parede parede, List<Abertura> aberturas,
 		Parametros parametros, BigDecimal inicio, BigDecimal fim) {
+		validarEntradas(parede, aberturas);
 		if (inicio == null || fim == null || inicio.signum() < 0 || fim.compareTo(inicio) <= 0
 			|| fim.compareTo(parede.comprimento()) > 0) {
 			throw new IllegalArgumentException("Trecho deve estar contido na parede e ter comprimento positivo");
@@ -40,6 +42,11 @@ public final class InventarioVedacaoMadeira {
 			.filter(trecho -> trecho.x().compareTo(inicio) >= 0 && trecho.x().compareTo(fim) < 0)
 			.toList();
 		return MONTADOR_RESULTADO.montar(areaTabuas, trechos, parametros);
+	}
+
+	private static void validarEntradas(Parede parede, List<Abertura> aberturas) {
+		parede.validarEncaixeAberturas(aberturas);
+		GeometriaMadeira.validarVaosResolvidos(parede, aberturas);
 	}
 
 	public record Parametros(BigDecimal moduloTabua, BigDecimal espessuraTabua,
