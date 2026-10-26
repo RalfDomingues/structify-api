@@ -13,8 +13,16 @@ public record EstimativaMaterial(
 	List<EstimativaComponente> componentes,
 	boolean aplicavel,
 	String motivoNaoAplicabilidade,
-	String aviso
+	String aviso,
+	BigDecimal espessuraReferenciaMetros
 ) {
+	public EstimativaMaterial(String codigoMaterial, String nomeMaterial, BigDecimal quantidade,
+		String unidade, BigDecimal percentualPerda, String memoriaCalculo,
+		List<EstimativaComponente> componentes, boolean aplicavel,
+		String motivoNaoAplicabilidade, String aviso) {
+		this(codigoMaterial, nomeMaterial, quantidade, unidade, percentualPerda, memoriaCalculo,
+			componentes, aplicavel, motivoNaoAplicabilidade, aviso, null);
+	}
 	public EstimativaMaterial(
 		String codigoMaterial,
 		String nomeMaterial,

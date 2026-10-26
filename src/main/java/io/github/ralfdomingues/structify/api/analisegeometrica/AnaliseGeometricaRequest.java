@@ -29,7 +29,8 @@ public record AnaliseGeometricaRequest(
 
 	@jakarta.validation.Valid
 	PilarRequest pilar,
-	@jakarta.validation.Valid EstruturaMadeiraRequest estruturaMadeira
+	@jakarta.validation.Valid EstruturaMadeiraRequest estruturaMadeira,
+	List<@NotNull @Positive BigDecimal> posicoesApoiosIntermediarios
 ) {
 
 	public List<AberturaRequest> aberturasNormalizadas() {

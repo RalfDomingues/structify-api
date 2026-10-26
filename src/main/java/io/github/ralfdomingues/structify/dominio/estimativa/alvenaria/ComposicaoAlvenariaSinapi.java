@@ -4,6 +4,7 @@ import io.github.ralfdomingues.structify.dominio.material.Material;
 import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.List;
 
 /**
  * Composicoes controladas do Caderno Tecnico SINAPI do Grupo Alvenaria de
@@ -72,16 +73,24 @@ public enum ComposicaoAlvenariaSinapi {
 
 	public static ComposicaoAlvenariaSinapi selecionar(Material material, BigDecimal areaLiquida,
 		boolean comVaos, BigDecimal espessuraInformada) {
-		boolean areaMenorQueSeis = areaLiquida.compareTo(LIMITE_AREA) < 0;
-		return Arrays.stream(values())
-			.filter(composicao -> composicao.material == material)
-			.filter(composicao -> composicao.areaMenorQueSeis == areaMenorQueSeis)
-			.filter(composicao -> composicao.comVaos == comVaos)
-			.min(Comparator.comparing((ComposicaoAlvenariaSinapi composicao) ->
-				composicao.espessuraReferencia.subtract(espessuraInformada).abs())
-				.thenComparing(ComposicaoAlvenariaSinapi::espessuraReferencia, Comparator.reverseOrder()))
-			.orElseThrow(() -> new IllegalArgumentException("Não existe composição SINAPI controlada para o material informado"));
+		return SeletorComposicaoAlvenariaSinapi.selecionar(material, areaLiquida,
+			comVaos, espessuraInformada);
 	}
+
+	public static List<BigDecimal> espessurasReferencia(Material material) {
+		return Arrays.stream(values())
+			.filter(composicao -> composicao.materialComposicao() == material)
+			.map(ComposicaoAlvenariaSinapi::espessuraReferencia)
+			.distinct()
+			.sorted(Comparator.naturalOrder())
+			.toList();
+	}
+
+	Material materialComposicao() { return material; }
+	boolean areaMenorQueSeis() { return areaMenorQueSeis; }
+	boolean possuiVaos() { return comVaos; }
+
+	static BigDecimal limiteArea() { return LIMITE_AREA; }
 
 	public String codigoSinapi() {
 		return codigoSinapi;

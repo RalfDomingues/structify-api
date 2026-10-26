@@ -6,9 +6,10 @@ import com.fasterxml.jackson.databind.JsonNode;
 import io.github.ralfdomingues.structify.e2e.constantes.RotasApi;
 import io.github.ralfdomingues.structify.e2e.factory.DadosTesteApi;
 import io.github.ralfdomingues.structify.e2e.suporte.SuporteApiE2E;
-import java.util.UUID;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -51,7 +52,8 @@ class FluxosPersistenciaE2E extends SuporteApiE2E {
 		assertThat(api.consultar(RotasApi.projetos(usuarioId)).getBody().toString()).contains("PROJETO RENOMEADO");
 		ResponseEntity<JsonNode> exclusao = api.excluir(rota);
 		assertThat(exclusao.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
-		assertThat(exclusao.getHeaders().getAccessControlAllowOrigin()).isEqualTo(RotasApi.ORIGEM_FRONTEND);
+		assertThat(exclusao.getHeaders().getAccessControlAllowOrigin())
+			.as("headers da resposta de exclusão: %s", exclusao.getHeaders()).isEqualTo(RotasApi.ORIGEM_FRONTEND);
 		assertThat(api.consultar(RotasApi.projetos(usuarioId)).getBody().toString()).doesNotContain(projetoId.toString());
 	}
 
@@ -139,6 +141,42 @@ class FluxosPersistenciaE2E extends SuporteApiE2E {
 		assertThat(carregado.path("valores").path("pilar").path("incluir").asBoolean()).isTrue();
 		assertThat(carregado.path("aberturas").size()).isEqualTo(1);
 		assertThat(carregado.path("aberturas").get(0).path("largura").asDouble()).isEqualTo(1.2);
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void evoluiParedeAntigaParaCasaSemInvalidarAVersaoOriginal() {
+		UUID usuarioId = criarPerfil();
+		UUID projetoId = criarProjeto(usuarioId, "Projeto evoluído para casa");
+		String rota = RotasApi.versoes(usuarioId, projetoId);
+		UUID versaoParede = idDaResposta(api.criar(rota, DadosTesteApi.snapshot(8)));
+		Map<String, Object> requisicao = DadosTesteApi.snapshot(8, versaoParede);
+		Map<String, Object> snapshotParede = (Map<String, Object>) requisicao.get("snapshot");
+		Object valores = snapshotParede.get("valores");
+		Object aberturas = snapshotParede.get("aberturas");
+		Map<String, Object> valoresLado = new HashMap<>((Map<String, Object>) valores);
+		valoresLado.put("comprimento", 6);
+		var paredes = List.of(
+			Map.of("id", "frente", "origemX", 0, "origemZ", 0, "orientacao", 0,
+				"valores", valores, "aberturas", aberturas),
+			Map.of("id", "direita", "origemX", 8, "origemZ", 0, "orientacao", 90,
+				"valores", valoresLado, "aberturas", List.of()),
+			Map.of("id", "fundos", "origemX", 8, "origemZ", 6, "orientacao", 180,
+				"valores", valores, "aberturas", List.of()),
+			Map.of("id", "esquerda", "origemX", 0, "origemZ", 6, "orientacao", 270,
+				"valores", valoresLado, "aberturas", List.of()));
+		requisicao.put("snapshot", Map.of("schemaVersion", 2, "paredeAtivaId", "frente", "paredes", paredes));
+
+		ResponseEntity<JsonNode> salva = api.criar(rota, requisicao);
+		assertThat(salva.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+		assertThat(salva.getBody().path("formatoVersao").asInt()).isEqualTo(2);
+		assertThat(salva.getBody().path("snapshot").path("paredes").size()).isEqualTo(4);
+		assertThat(api.consultar(RotasApi.versaoAtual(usuarioId, projetoId)).getBody().path("snapshot"))
+			.isEqualTo(salva.getBody().path("snapshot"));
+		var antiga = api.alterar(RotasApi.selecionarVersao(usuarioId, projetoId, versaoParede), Map.of());
+		assertThat(antiga.getBody().path("formatoVersao").asInt()).isEqualTo(1);
+		assertThat(antiga.getBody().path("snapshot").path("valores").path("comprimento").asDouble())
+			.isEqualTo(8);
 	}
 
 	@Test
@@ -256,7 +294,8 @@ class FluxosPersistenciaE2E extends SuporteApiE2E {
 	void autorizaPreflightDosMetodosDeEdicao(HttpMethod metodo) {
 		ResponseEntity<JsonNode> resposta = api.preflight(RotasApi.projeto(UUID.randomUUID(), UUID.randomUUID()), metodo);
 		assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.OK);
-		assertThat(resposta.getHeaders().getAccessControlAllowOrigin()).isEqualTo(RotasApi.ORIGEM_FRONTEND);
+		assertThat(resposta.getHeaders().getAccessControlAllowOrigin())
+			.as("headers da resposta preflight: %s", resposta.getHeaders()).isEqualTo(RotasApi.ORIGEM_FRONTEND);
 		assertThat(resposta.getHeaders().getAccessControlAllowMethods()).contains(metodo);
 	}
 

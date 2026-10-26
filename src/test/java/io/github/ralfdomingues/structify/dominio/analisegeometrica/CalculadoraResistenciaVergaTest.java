@@ -33,6 +33,26 @@ class CalculadoraResistenciaVergaTest {
 	}
 
 	@Test
+	void classificaCargaDaAlvenariaAbaixoNaIgualdadeEAcimaDoLimiteResistente() {
+		// Para o vão de 1 m, o peso próprio é 0,25 kN e a solicitação é
+		// 1,35 × 0,25 + 1,50 × carga característica da alvenaria.
+		// O limite resistente da seção de 0,10 × 0,10 m é 14,2446742968 kN.
+		var abaixo = calculadora.calcular(new BigDecimal("1"), new BigDecimal("0.10"),
+			new BigDecimal("0.10"), new BigDecimal("9.2714495212"));
+		var igualdade = calculadora.calcular(new BigDecimal("1"), new BigDecimal("0.10"),
+			new BigDecimal("0.10"), new BigDecimal("9.2714495312"));
+		var acima = calculadora.calcular(new BigDecimal("1"), new BigDecimal("0.10"),
+			new BigDecimal("0.10"), new BigDecimal("9.2714495412"));
+
+		assertThat(abaixo.cargaSolicitanteKN()).isLessThan(abaixo.limiteResistenteKN());
+		assertThat(abaixo.capacidadeSuficiente()).isTrue();
+		assertThat(igualdade.cargaSolicitanteKN()).isEqualByComparingTo(igualdade.limiteResistenteKN());
+		assertThat(igualdade.capacidadeSuficiente()).isTrue();
+		assertThat(acima.cargaSolicitanteKN()).isGreaterThan(acima.limiteResistenteKN());
+		assertThat(acima.capacidadeSuficiente()).isFalse();
+	}
+
+	@Test
 	void deveInformarDadosInsuficientesQuandoPerfilNaoCouberNaAltura() {
 		var resultado = calculadora.calcular(new BigDecimal("1"), new BigDecimal("0.10"),
 			new BigDecimal("0.02"), BigDecimal.ZERO);
@@ -54,6 +74,18 @@ class CalculadoraResistenciaVergaTest {
 			null, BigDecimal.ZERO)).isInstanceOf(IllegalArgumentException.class);
 		assertThatThrownBy(() -> calculadora.calcular(new BigDecimal("1"), new BigDecimal("0.10"),
 			new BigDecimal("0.10"), null)).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> calculadora.calcular(new BigDecimal("1"), BigDecimal.ZERO,
+			new BigDecimal("0.10"), BigDecimal.ZERO)).isInstanceOf(IllegalArgumentException.class)
+			.hasMessage("Largura deve ser positivo");
+		assertThatThrownBy(() -> calculadora.calcular(new BigDecimal("1"), new BigDecimal("-0.01"),
+			new BigDecimal("0.10"), BigDecimal.ZERO)).isInstanceOf(IllegalArgumentException.class)
+			.hasMessage("Largura deve ser positivo");
+		assertThatThrownBy(() -> calculadora.calcular(new BigDecimal("1"), new BigDecimal("0.10"),
+			BigDecimal.ZERO, BigDecimal.ZERO)).isInstanceOf(IllegalArgumentException.class)
+			.hasMessage("Altura deve ser positivo");
+		assertThatThrownBy(() -> calculadora.calcular(new BigDecimal("1"), new BigDecimal("0.10"),
+			new BigDecimal("-0.01"), BigDecimal.ZERO)).isInstanceOf(IllegalArgumentException.class)
+			.hasMessage("Altura deve ser positivo");
 	}
 
 	@Test

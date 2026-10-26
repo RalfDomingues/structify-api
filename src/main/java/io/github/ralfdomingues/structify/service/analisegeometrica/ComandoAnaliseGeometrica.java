@@ -16,14 +16,19 @@ public record ComandoAnaliseGeometrica(
 	List<Abertura> aberturas,
 	EntradaViga viga,
 	EntradaPilar pilar,
-	ConfiguracaoCasaAraucaria casaAraucaria
+	ConfiguracaoCasaAraucaria casaAraucaria,
+	List<BigDecimal> posicoesApoiosIntermediarios
 ) {
 	public ComandoAnaliseGeometrica {
 		aberturas = aberturas == null ? List.of() : List.copyOf(aberturas);
+		posicoesApoiosIntermediarios = posicoesApoiosIntermediarios == null
+			? List.of() : List.copyOf(posicoesApoiosIntermediarios);
 	}
 
 	public record ConfiguracaoCasaAraucaria(
 		BigDecimal larguraPilar,
-		AnaliseCasaAraucaria.EntradaPiso piso
+		AnaliseCasaAraucaria.EntradaPiso piso,
+		BigDecimal cargaPisoCompartilhadoPermanente,
+		BigDecimal cargaPisoCompartilhadoVariavel
 	) { }
 }

@@ -1,6 +1,7 @@
 package io.github.ralfdomingues.structify.dominio.analisegeometrica;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
@@ -236,5 +237,53 @@ class ParedeTest {
 		parede.validarEncaixeAberturas(aberturas);
 
 		assertThat(parede.calcularAreaAberturas(aberturas)).isEqualByComparingTo("2.9600");
+	}
+
+	@Test
+	void trataLarguraDeUmMetroECinquentaComoInclusivaSomenteComElementoLocal() {
+		Parede parede = new Parede(new BigDecimal("4.00"), new BigDecimal("3.00"), new BigDecimal("0.15"));
+		Abertura noLimite = portaPosicionada("1.50", "0.75");
+		Abertura acimaDoLimite = portaPosicionada("1.500001", "0.7500005");
+
+		assertThatCode(() -> parede.validarEncaixeAberturas(List.of(noLimite), true)).doesNotThrowAnyException();
+		assertThatThrownBy(() -> parede.validarEncaixeAberturas(List.of(noLimite), false))
+			.isInstanceOf(AnaliseGeometricaInvalidaException.class)
+			.hasMessageContaining("manter 5 cm das laterais");
+		assertThatThrownBy(() -> parede.validarEncaixeAberturas(List.of(acimaDoLimite), true))
+			.isInstanceOf(AnaliseGeometricaInvalidaException.class)
+			.hasMessageContaining("manter 5 cm das laterais");
+	}
+
+	@Test
+	void conflitoEntreAberturasUsaToleranciaZeroAteUmMetroECinquenta() {
+		Parede parede = new Parede(new BigDecimal("4.00"), new BigDecimal("3.00"), new BigDecimal("0.15"));
+		Abertura primeira = portaPosicionada("1.50", "1.00");
+		Abertura apenasTocando = portaPosicionada("1.50", "2.50");
+		Abertura sobreposta = portaPosicionada("1.50", "2.49");
+
+		assertThatCode(() -> parede.validarEncaixeAberturas(List.of(primeira, apenasTocando), true))
+			.doesNotThrowAnyException();
+		assertThatThrownBy(() -> parede.validarEncaixeAberturas(List.of(primeira, sobreposta), true))
+			.isInstanceOf(AnaliseGeometricaInvalidaException.class)
+			.hasMessage("As zonas técnicas das aberturas não podem se sobrepor");
+	}
+
+	@Test
+	void aberturasAcimaDeUmMetroECinquentaMantemAfastamentoDeCincoCentimetros() {
+		Parede parede = new Parede(new BigDecimal("4.00"), new BigDecimal("3.00"), new BigDecimal("0.15"));
+		Abertura primeira = portaPosicionada("1.500001", "1.00");
+		Abertura gapQuatroCentimetros = portaPosicionada("1.500001", "2.540001");
+		Abertura gapCincoCentimetros = portaPosicionada("1.500001", "2.550001");
+
+		assertThatThrownBy(() -> parede.validarEncaixeAberturas(List.of(primeira, gapQuatroCentimetros), true))
+			.isInstanceOf(AnaliseGeometricaInvalidaException.class)
+			.hasMessage("As aberturas posicionadas devem manter pelo menos 5 cm entre si");
+		assertThatCode(() -> parede.validarEncaixeAberturas(List.of(primeira, gapCincoCentimetros), true))
+			.doesNotThrowAnyException();
+	}
+
+	private Abertura portaPosicionada(String largura, String centro) {
+		return new Abertura(TipoAbertura.PORTA, new BigDecimal(largura), new BigDecimal("2.10"), 1,
+			new BigDecimal(centro), BigDecimal.ZERO);
 	}
 }

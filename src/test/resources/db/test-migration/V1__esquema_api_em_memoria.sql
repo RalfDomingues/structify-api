@@ -6,8 +6,11 @@ CREATE TABLE usuarios (
     arquivado boolean NOT NULL DEFAULT false,
     criado_em timestamp with time zone NOT NULL,
     atualizado_em timestamp with time zone NOT NULL,
+    nome_ativo varchar(80) GENERATED ALWAYS AS (CASE WHEN arquivado = false THEN lower(nome) ELSE NULL END),
     CONSTRAINT usuarios_nome_nao_vazio CHECK (length(trim(nome)) > 0)
 );
+
+CREATE UNIQUE INDEX usuarios_nome_ativo_unico ON usuarios (nome_ativo);
 
 CREATE TABLE cenarios (
     id uuid PRIMARY KEY,
@@ -18,9 +21,12 @@ CREATE TABLE cenarios (
     versao_atual_id uuid,
     criado_em timestamp with time zone NOT NULL,
     atualizado_em timestamp with time zone NOT NULL,
+    nome_ativo varchar(100) GENERATED ALWAYS AS (CASE WHEN arquivado = false THEN lower(nome) ELSE NULL END),
     CONSTRAINT cenarios_nome_nao_vazio CHECK (length(trim(nome)) > 0),
     CONSTRAINT cenarios_proxima_versao_positiva CHECK (proxima_versao > 0)
 );
+
+CREATE UNIQUE INDEX cenarios_usuario_nome_ativo_unico ON cenarios (usuario_id, nome_ativo);
 
 CREATE TABLE versoes_cenario (
     id uuid PRIMARY KEY,

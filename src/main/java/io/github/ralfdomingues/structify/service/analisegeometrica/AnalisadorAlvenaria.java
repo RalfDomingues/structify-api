@@ -17,13 +17,18 @@ final class AnalisadorAlvenaria {
 
 	Resultado analisar(Parede parede, List<Abertura> aberturas, Material material,
 		BigDecimal areaLiquida, BigDecimal espessura) {
+		return analisar(parede, aberturas, material, areaLiquida, espessura, espessura);
+	}
+
+	Resultado analisar(Parede parede, List<Abertura> aberturas, Material material,
+		BigDecimal areaLiquida, BigDecimal espessura, BigDecimal espessuraInformada) {
 		List<ElementoVao> elementos = calculadoraElementosVao.calcular(parede, aberturas);
 		BigDecimal areaElementosLocais = elementos.stream()
 			.filter(elemento -> elemento.aplicavel() && elemento.cabeNaParede())
 			.map(elemento -> elemento.comprimento().multiply(elemento.altura()))
 			.reduce(BigDecimal.ZERO, BigDecimal::add);
 		EstimativaMaterial estimativa = calculadoraEstimativaAlvenaria.estimar(
-			areaLiquida, areaElementosLocais, espessura, !aberturas.isEmpty(), material);
+			areaLiquida, areaElementosLocais, espessura, !aberturas.isEmpty(), material, espessuraInformada);
 		return new Resultado(elementos, estimativa);
 	}
 

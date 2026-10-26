@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.Abertura;
+import io.github.ralfdomingues.structify.dominio.analisegeometrica.AnaliseGeometricaInvalidaException;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.Parede;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.TipoAbertura;
 import java.math.BigDecimal;
@@ -62,6 +63,27 @@ class InventarioVedacaoMadeiraTest {
 		assertThatThrownBy(() -> GeometriaMadeira.validarVaosResolvidos(parede,
 			List.of(portaLegada, janelaPosicionada)))
 			.hasMessageContaining("não podem se sobrepor");
+	}
+
+	@Test
+	void inventariosGlobalEPorTrechoRecusamVaosForaDaParedeESobrepostos() {
+		Parede parede = new Parede(new BigDecimal("4.00"), new BigDecimal("3.00"), new BigDecimal("0.10"));
+		var parametros = new InventarioVedacaoMadeira.Parametros(new BigDecimal("0.30"),
+			new BigDecimal("0.025"), new BigDecimal("0.06"), new BigDecimal("0.012"));
+		Abertura foraDaParede = new Abertura(TipoAbertura.JANELA, new BigDecimal("1.00"),
+			new BigDecimal("1.00"), 1, new BigDecimal("4.50"), new BigDecimal("1.00"));
+		Abertura primeira = new Abertura(TipoAbertura.JANELA, new BigDecimal("1.00"),
+			new BigDecimal("1.00"), 1, new BigDecimal("2.00"), new BigDecimal("1.00"));
+		Abertura sobreposta = new Abertura(TipoAbertura.JANELA, new BigDecimal("1.00"),
+			new BigDecimal("1.00"), 1, new BigDecimal("2.20"), new BigDecimal("1.00"));
+
+		assertThatThrownBy(() -> InventarioVedacaoMadeira.calcular(parede, List.of(foraDaParede), parametros))
+			.isInstanceOf(AnaliseGeometricaInvalidaException.class)
+			.hasMessageContaining("abertura");
+		assertThatThrownBy(() -> InventarioVedacaoMadeira.calcularTrecho(parede,
+			List.of(primeira, sobreposta), parametros, BigDecimal.ZERO, new BigDecimal("2.00")))
+			.isInstanceOf(AnaliseGeometricaInvalidaException.class)
+			.hasMessageContaining("entre si");
 	}
 
 	@Test

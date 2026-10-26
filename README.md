@@ -54,7 +54,7 @@ A API abre em `http://localhost:8080`. O health check é `GET /api/health`.
 
 ## Limitações conhecidas
 
-- Uma parede por análise.
+- Cada requisição de análise geométrica calcula uma parede. A interface pode enviar várias requisições e consolidar os resultados para apresentar um conjunto; essa consolidação não representa análise global da estrutura.
 - As composições de alvenaria usam blocos controlados de 9 cm e exigem espessura informada de `0,09 m`.
 - Os quantitativos de alvenaria selecionam uma composição SINAPI por material, faixa de área líquida e existência de vãos.
 - O coeficiente SINAPI de blocos já incorpora perdas por entulho e transporte; o sistema não adiciona outro percentual.

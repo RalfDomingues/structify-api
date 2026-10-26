@@ -27,10 +27,10 @@ class MatrizEspessurasAlvenariaHttpTest {
 		"BLOCO_CERAMICO, 0.115, 2.52, 0.115",
 		"BLOCO_CERAMICO, 0.14, 3.08, 0.14",
 		"BLOCO_CERAMICO, 0.15, 3.08, 0.14",
-		"BLOCO_CERAMICO, 0.19, 3.92, 0.14",
-		"BLOCO_CONCRETO, 0.065, 2.80, 0.09",
+		"BLOCO_CERAMICO, 0.19, 3.08, 0.14",
+		"BLOCO_CONCRETO, 0.065, 3.08, 0.09",
 		"BLOCO_CONCRETO, 0.09, 3.08, 0.09",
-		"BLOCO_CONCRETO, 0.115, 3.64, 0.14",
+		"BLOCO_CONCRETO, 0.115, 3.92, 0.14",
 		"BLOCO_CONCRETO, 0.14, 3.92, 0.14",
 		"BLOCO_CONCRETO, 0.15, 3.92, 0.14",
 		"BLOCO_CONCRETO, 0.19, 5.04, 0.19"
@@ -60,11 +60,24 @@ class MatrizEspessurasAlvenariaHttpTest {
 			.contentType(MediaType.APPLICATION_JSON).content(corpo))
 			.andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8));
 
+		boolean referenciaExata = t.compareTo(new BigDecimal(referenciaSinapi)) == 0;
 		assertThat(analise.path("avaliacaoConfiguracao").path("estado").asText())
-			.as("%s %s: %s", material, espessura, analise.path("avaliacaoConfiguracao").path("impedimentos"))
-			.isEqualTo("CONFIGURACAO_COERENTE");
+			.as("%s %s: %s", material, espessura, analise.path("avaliacaoConfiguracao").path("ressalvas"))
+			.isEqualTo(referenciaExata ? "CONFIGURACAO_COERENTE" : "CONFIGURACAO_COM_RESSALVAS");
 		assertThat(analise.path("avaliacaoConfiguracao").path("impedimentos")).isEmpty();
+		BigDecimal espessuraAdotada = new BigDecimal(referenciaSinapi);
+		if (referenciaExata) {
+			assertThat(analise.path("estimativaMaterial").path("aviso").asText()).isEmpty();
+		} else {
+			String aviso = analise.path("estimativaMaterial").path("aviso").asText();
+			assertThat(aviso).contains(t.multiply(new BigDecimal("100")).stripTrailingZeros()
+				.toPlainString().replace('.', ','), espessuraAdotada.multiply(new BigDecimal("100"))
+					.stripTrailingZeros().toPlainString().replace('.', ','));
+			assertThat(analise.path("avaliacaoConfiguracao").path("ressalvas").toString()).contains(aviso);
+		}
 		assertThat(analise.path("areaLiquida").decimalValue()).isEqualByComparingTo("17.63");
+		assertThat(analise.path("volume").decimalValue()).isEqualByComparingTo(
+			new BigDecimal("17.63").multiply(espessuraAdotada));
 		assertThat(analise.path("elementosVao")).hasSize(5);
 		assertThat(analise.path("distribuicaoEstrutural").path("paineis")).hasSize(2);
 		assertThat(analise.path("distribuicaoEstrutural").path("pilares")).hasSize(3);
@@ -78,17 +91,15 @@ class MatrizEspessurasAlvenariaHttpTest {
 		assertThat(carga.path("valor").decimalValue()).isEqualByComparingTo(
 			pesoPorArea.multiply(new BigDecimal("17.63")).divide(new BigDecimal("8"), 8,
 				java.math.RoundingMode.HALF_UP));
-		assertThat(carga.path("confiabilidadeRegra").asText()).isEqualTo(
-			t.compareTo(new BigDecimal("0.15")) == 0
-				? "APLICÁVEL POR APROXIMAÇÃO" : "APLICÁVEL COM REFERÊNCIA EXATA");
+		assertThat(carga.path("confiabilidadeRegra").asText()).isEqualTo("APLICÁVEL COM REFERÊNCIA EXATA");
 		assertThat(resistencia.path("estadoVerificacaoEstrutural").asText()).isEqualTo("NAO_VERIFICADO");
 		assertThat(resistencia.path("valor").decimalValue()).isPositive();
-		BigDecimal esbeltez = new BigDecimal("2.8").divide(t, 12, java.math.RoundingMode.HALF_UP);
+		BigDecimal esbeltez = new BigDecimal("2.8").divide(espessuraAdotada, 12, java.math.RoundingMode.HALF_UP);
 		BigDecimal cargaPrisma = new BigDecimal(material.equals("BLOCO_CERAMICO") ? "21.70" : "67.30");
 		BigDecimal comprimentoBloco = new BigDecimal(material.equals("BLOCO_CERAMICO") ? "0.19" : "0.39");
 		BigDecimal fpk = cargaPrisma.divide(new BigDecimal("0.09").multiply(comprimentoBloco)
 			.multiply(new BigDecimal("1000")), 12, java.math.RoundingMode.HALF_UP);
-		BigDecimal resistenciaBruta = fpk.multiply(new BigDecimal("0.70")).multiply(t)
+		BigDecimal resistenciaBruta = fpk.multiply(new BigDecimal("0.70")).multiply(espessuraAdotada)
 			.multiply(new BigDecimal("1000"));
 		BigDecimal limiteEsperado = esbeltez.compareTo(new BigDecimal("30")) <= 0
 			? resistenciaBruta.multiply(BigDecimal.ONE.subtract(esbeltez.divide(new BigDecimal("40"),
@@ -97,7 +108,8 @@ class MatrizEspessurasAlvenariaHttpTest {
 			: resistenciaBruta;
 		assertThat(resistencia.path("valor").decimalValue()).isCloseTo(limiteEsperado,
 			org.assertj.core.data.Offset.offset(new BigDecimal("0.001")));
-		assertThat(resistencia.path("memoriaCalculo").asText()).contains("Espessura da parede " + t + " m");
+		assertThat(resistencia.path("memoriaCalculo").asText())
+			.contains("Espessura da parede " + espessuraAdotada + " m");
 		assertThat(resistencia.path("confiabilidadeRegra").asText()).isEqualTo(
 			esbeltez.compareTo(new BigDecimal("30")) <= 0
 				? "ESTIMATIVA PARAMETRICA" : "REFERENCIA BRUTA FORA DA FAIXA DE ESBELTEZ");

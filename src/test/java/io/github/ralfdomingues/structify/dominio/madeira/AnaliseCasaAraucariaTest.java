@@ -16,6 +16,114 @@ class AnaliseCasaAraucariaTest {
 		new BigDecimal("0.10"));
 
 	@Test
+	void deveReposicionarEsteiosNosEncontrosInformados() {
+		var longa = new Parede(new BigDecimal("16"), new BigDecimal("2.8"), new BigDecimal("0.10"));
+		var resultado = analise.calcular(longa, List.of(), new BigDecimal("0.25"), true,
+			null, null, null, List.of(new BigDecimal("5"), new BigDecimal("10.5")));
+		assertThat(resultado.paineis()).hasSize(3);
+		assertThat(resultado.inventarioEstrutura().pecasDoTipo(InventarioEstruturaMadeira.TipoPeca.PILAR))
+			.hasSize(4);
+		assertThat(resultado.paineis()).extracting(ResultadoCasaAraucaria.Painel::fim)
+			.containsExactly(new BigDecimal("5"), new BigDecimal("10.5"), new BigDecimal("16"));
+	}
+
+	@Test
+	void deveAtenderFrechaisDaParedeQuatroNoExemploV26() {
+		var paredeExemplo = new Parede(new BigDecimal("8"), new BigDecimal("2.8"), new BigDecimal("0.10"));
+		var portas = List.of(
+			new Abertura(TipoAbertura.PORTA, new BigDecimal("0.8"), new BigDecimal("2.1"), 1,
+				new BigDecimal("1.3"), BigDecimal.ZERO),
+			new Abertura(TipoAbertura.PORTA, new BigDecimal("0.8"), new BigDecimal("2.1"), 1,
+				new BigDecimal("5"), BigDecimal.ZERO),
+			new Abertura(TipoAbertura.PORTA, new BigDecimal("0.8"), new BigDecimal("2.1"), 1,
+				new BigDecimal("7"), BigDecimal.ZERO));
+		var referencia = analise.calcular(paredeExemplo, List.of(), new BigDecimal("0.25"), true,
+			new AnaliseCasaAraucaria.EntradaPiso(new BigDecimal("6"), new BigDecimal("0.025"),
+				"RESIDENCIAL_GERAL", null));
+		var piso = referencia.pisoSuperior();
+		BigDecimal areaTributaria = new BigDecimal("13.25");
+		BigDecimal permanente = piso.pesoAssoalhoPorArea().multiply(piso.area())
+			.add(piso.pesoBarrotesTotal()).multiply(areaTributaria).divide(piso.area());
+		BigDecimal variavel = piso.sobrecargaUsoPorArea().multiply(areaTributaria);
+		var resultado = analise.calcular(paredeExemplo, portas, new BigDecimal("0.25"), true,
+			null, permanente, variavel, List.of(new BigDecimal("4"), new BigDecimal("6")));
+		assertThat(resultado.solicitacoes().frechais()).hasSize(3).allSatisfy(frechal ->
+			assertThat(frechal.resistenciaFlexao().secaoAtende()).isTrue());
+	}
+
+	@Test
+	void deveTransferirParcelaDoPisoCompartilhadoAosFrechaisEEsteios() {
+		var semPiso = analise.calcular(parede, List.of(), new BigDecimal("0.19"));
+		var comParcela = analise.calcular(parede, List.of(), new BigDecimal("0.19"), true,
+			null, new BigDecimal("12"), new BigDecimal("18"));
+		assertThat(comParcela.pisoSuperior()).isNull();
+		assertThat(comParcela.solicitacoes().frechais()).allSatisfy(frechal ->
+			assertThat(frechal.parcelasCarga()).extracting(CalculadoraVigaMadeira.ParcelaCarga::codigo)
+				.contains("PISO_SUPERIOR_G", "PISO_SUPERIOR_Q"));
+		assertThat(comParcela.solicitacoes().frechais()).allSatisfy(frechal -> {
+			assertThat(frechal.parcelasCarga()).filteredOn(parcela -> parcela.codigo().equals("PISO_SUPERIOR_G"))
+				.singleElement().extracting(CalculadoraVigaMadeira.ParcelaCarga::valorLinear)
+				.isEqualTo(new BigDecimal("1.500000000000"));
+			assertThat(frechal.parcelasCarga()).filteredOn(parcela -> parcela.codigo().equals("PISO_SUPERIOR_Q"))
+				.singleElement().extracting(CalculadoraVigaMadeira.ParcelaCarga::valorLinear)
+				.isEqualTo(new BigDecimal("2.250000000000"));
+		});
+		BigDecimal cargaAnterior = semPiso.solicitacoes().cargasAxiaisPilares().stream()
+			.reduce(BigDecimal.ZERO, BigDecimal::add);
+		BigDecimal cargaNova = comParcela.solicitacoes().cargasAxiaisPilares().stream()
+			.reduce(BigDecimal.ZERO, BigDecimal::add);
+		assertThat(cargaNova.subtract(cargaAnterior)).isEqualByComparingTo("30");
+	}
+
+	@Test
+	void deveAumentarAutomaticamenteLarguraDosFrechaisReprovadosPeloPiso() {
+		var paredeExemplo = new Parede(new BigDecimal("8"), new BigDecimal("2.8"), new BigDecimal("0.10"));
+		var resultado = analise.calcular(paredeExemplo, List.of(), new BigDecimal("0.19"), true,
+			new AnaliseCasaAraucaria.EntradaPiso(new BigDecimal("6"), new BigDecimal("0.025"),
+				"RESIDENCIAL_GERAL", null));
+
+		assertThat(resultado.solicitacoes().frechais()).hasSize(2).allSatisfy(frechal -> {
+			assertThat(frechal.largura()).isGreaterThan(new BigDecimal("0.10"));
+			assertThat(frechal.largura()).isLessThanOrEqualTo(new BigDecimal("0.30"));
+			assertThat(frechal.resistenciaFlexao().secaoAtende()).isTrue();
+		});
+		assertThat(resultado.inventarioEstrutura().pecasDoTipo(InventarioEstruturaMadeira.TipoPeca.FRECHAL))
+			.extracting(InventarioEstruturaMadeira.Peca::larguraSecao)
+			.containsExactlyElementsOf(resultado.solicitacoes().frechais().stream()
+				.map(CalculadoraVigaMadeira.Resultado::largura).toList());
+		assertThat(resultado.hipotese()).contains("ajustada automaticamente");
+	}
+
+	@Test
+	void deveDimensionarCadaEsteioPelaCargaAxialQueRecebe() {
+		var resultado = analise.calcular(parede, List.of(), null, true,
+			null, new BigDecimal("300"), BigDecimal.ZERO);
+		var pilares = resultado.inventarioEstrutura().pecasDoTipo(InventarioEstruturaMadeira.TipoPeca.PILAR);
+
+		assertThat(pilares).hasSize(3);
+		assertThat(pilares.get(1).larguraSecao()).isGreaterThan(pilares.get(0).larguraSecao());
+		assertThat(pilares.get(0).larguraSecao()).isEqualByComparingTo(pilares.get(2).larguraSecao());
+		assertThat(pilares).allSatisfy(pilar -> {
+			assertThat(pilar.larguraSecao()).isGreaterThanOrEqualTo(new BigDecimal("0.10"));
+			assertThat(pilar.larguraSecao()).isLessThanOrEqualTo(new BigDecimal("0.30"));
+			assertThat(pilar.larguraSecao()).isEqualByComparingTo(pilar.alturaOuProfundidadeSecao());
+		});
+		assertThat(resultado.solicitacoes().limitesCargaPilares()).allSatisfy(limite ->
+			assertThat(limite.capacidadeSuficiente()).isTrue());
+	}
+
+	@Test
+	void deveRejeitarParcelaCompartilhadaIncompletaOuDuplicadaPorPisoIndividual() {
+		assertThatThrownBy(() -> analise.calcular(parede, List.of(), new BigDecimal("0.19"), true,
+			null, new BigDecimal("12"), null))
+			.hasMessageContaining("Informe as duas parcelas não negativas");
+		assertThatThrownBy(() -> analise.calcular(parede, List.of(), new BigDecimal("0.19"), true,
+			new AnaliseCasaAraucaria.EntradaPiso(new BigDecimal("3"), new BigDecimal("0.025"),
+				"RESIDENCIAL_GERAL", null), new BigDecimal("12"), new BigDecimal("18")))
+			.hasMessageContaining("sem duplicar o piso individual");
+	}
+
+	@Test
 	void deveConservarCargasDaVedacaoEDoPisoAteApoiosCorretos() {
 		var resultado = analise.calcular(parede, List.of(), new BigDecimal("0.12"),
 			new AnaliseCasaAraucaria.EntradaPiso(new BigDecimal("3.00"),
@@ -25,9 +133,9 @@ class AnaliseCasaAraucariaTest {
 		assertThat(resultado.inventarioEstrutura().pecasDoTipo(InventarioEstruturaMadeira.TipoPeca.FRECHAL))
 			.allSatisfy(frechal -> {
 				assertThat(frechal.larguraSecao()).isEqualByComparingTo("0.10");
-				assertThat(frechal.alturaOuProfundidadeSecao()).isEqualByComparingTo("0.34");
+				assertThat(frechal.alturaOuProfundidadeSecao()).isEqualByComparingTo("0.38");
 			});
-		assertThat(resultado.hipotese()).contains("10 × 34 cm").doesNotContain("6 × 16 cm");
+		assertThat(resultado.hipotese()).contains("10 × 38 cm").doesNotContain("6 × 16 cm");
 		assertThat(resultado.inventarioEstrutura().pecasDoTipo(InventarioEstruturaMadeira.TipoPeca.PILAR))
 			.hasSize(3);
 		assertThat(resultado.pisoSuperior().barrotes()).hasSize(16);
@@ -39,7 +147,7 @@ class AnaliseCasaAraucariaTest {
 		assertThat(resultado.pisoSuperior().volumeBarrotes()).isEqualByComparingTo("0.768");
 		assertThat(resultado.pisoSuperior().volumeAssoalho()).isEqualByComparingTo("0.600000");
 		assertThat(resultado.pisoSuperior().volumeTotal()).isEqualByComparingTo("1.368000");
-		assertThat(resultado.pisoSuperior().memoriaCalculo()).contains("8 × 20 cm");
+		assertThat(resultado.pisoSuperior().memoriaCalculo()).contains("altura inicial de 20 cm");
 		assertThat(resultado.solicitacoes().frechais()).allSatisfy(frechal ->
 			assertThat(frechal.resistenciaFlexao().secaoAtende()).isTrue());
 		BigDecimal cargaBarrotes = resultado.pisoSuperior().barrotes().stream()
@@ -98,7 +206,13 @@ class AnaliseCasaAraucariaTest {
 			assertThat(painel.vedacao().quantidadeTabuas()).isPositive();
 			assertThat(painel.vedacao().quantidadeMataJuntas()).isPositive();
 		});
+		// A seção inicial automática é 10 cm: cada painel reserva 0,10 m no esteio externo e 0,05 m no interno.
+		// Áreas: (4 - 0,10 - 0,05) × 3 = 11,55 m²; o segundo perde mais 1,2 m² do vão.
+		assertThat(resultado.paineis().get(0).vedacao().areaTabuas()).isEqualByComparingTo("11.55");
+		assertThat(resultado.paineis().get(1).vedacao().areaTabuas()).isEqualByComparingTo("10.35");
+		assertThat(resultado.paineis()).extracting(painel -> painel.vedacao().quantidadeTabuas())
+			.containsExactly(13, 12);
 		assertThat(resultado.paineis().stream().mapToInt(p -> p.vedacao().quantidadeTabuas()).sum())
-			.isEqualTo(resultado.paineis().stream().map(p -> p.vedacao().quantidadeTabuas()).reduce(0, Integer::sum));
+			.isEqualTo(25);
 	}
 }

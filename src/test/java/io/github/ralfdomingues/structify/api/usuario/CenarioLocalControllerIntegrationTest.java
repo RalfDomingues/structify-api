@@ -3,6 +3,7 @@ package io.github.ralfdomingues.structify.api.usuario;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -34,10 +35,21 @@ class CenarioLocalControllerIntegrationTest {
 	@Test
 	void arquivaProjetoComVersaoSalva() throws Exception {
 		UUID usuarioId = usuarios.saveAndFlush(new Usuario("Perfil para exclusão " + UUID.randomUUID())).getId();
-		UUID cenarioId = cenarios.criar(usuarioId, "Projeto para exclusão").getId();
+		String corpoCenario = objectMapper.writeValueAsString(new CenarioRequest("Projeto para exclusão"));
+		String respostaCenario = mockMvc.perform(post("/api/perfis-locais/{usuarioId}/projetos", usuarioId)
+				.contentType(org.springframework.http.MediaType.APPLICATION_JSON).content(corpoCenario))
+			.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+		UUID cenarioId = UUID.fromString(objectMapper.readTree(respostaCenario).path("id").asText());
+		UUID cenarioSubstitutoId = null;
 		try {
 			var snapshot = objectMapper.valueToTree(DadosTesteApi.snapshot(4).get("snapshot"));
-			UUID primeiraVersaoId = versoes.salvar(usuarioId, cenarioId, snapshot, null).getId();
+			var requisicaoVersao = new SalvarVersaoCenarioRequest(snapshot, null);
+			String respostaVersao = mockMvc.perform(post(
+					"/api/perfis-locais/{usuarioId}/projetos/{cenarioId}/versoes", usuarioId, cenarioId)
+					.contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+					.content(objectMapper.writeValueAsString(requisicaoVersao)))
+				.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+			UUID primeiraVersaoId = UUID.fromString(objectMapper.readTree(respostaVersao).path("id").asText());
 			versoes.salvar(usuarioId, cenarioId, snapshot, primeiraVersaoId);
 			mockMvc.perform(get("/api/perfis-locais/{usuarioId}/projetos/{cenarioId}/versoes/atual", usuarioId, cenarioId))
 				.andExpect(status().isOk())
@@ -48,10 +60,59 @@ class CenarioLocalControllerIntegrationTest {
 				.andExpect(status().isNoContent());
 			mockMvc.perform(get("/api/perfis-locais/{usuarioId}/projetos/{cenarioId}/versoes/atual", usuarioId, cenarioId))
 				.andExpect(status().isNotFound());
+			org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject(
+				"select arquivado from cenarios where id = ?", Boolean.class, cenarioId)).isTrue();
+			org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject(
+				"select count(*) from versoes_cenario where cenario_id = ?", Integer.class, cenarioId)).isEqualTo(2);
+			mockMvc.perform(get("/api/perfis-locais/{usuarioId}/projetos", usuarioId))
+				.andExpect(status().isOk())
+				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+					.string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString(cenarioId.toString()))));
+			cenarioSubstitutoId = cenarios.criar(usuarioId, "Projeto para exclusão").getId();
+			org.assertj.core.api.Assertions.assertThat(cenarioSubstitutoId).isNotEqualTo(cenarioId);
+			mockMvc.perform(get("/api/perfis-locais/{usuarioId}/projetos", usuarioId))
+				.andExpect(status().isOk())
+				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+					.string(org.hamcrest.Matchers.containsString(cenarioSubstitutoId.toString())));
 		} finally {
 			jdbc.update("update cenarios set versao_atual_id = null where id = ?", cenarioId);
 			jdbc.update("update versoes_cenario set versao_pai_id = null where cenario_id = ?", cenarioId);
 			jdbc.update("delete from versoes_cenario where cenario_id = ?", cenarioId);
+			if (cenarioSubstitutoId != null) jdbc.update("delete from cenarios where id = ?", cenarioSubstitutoId);
+			jdbc.update("delete from cenarios where id = ?", cenarioId);
+			jdbc.update("delete from usuarios where id = ?", usuarioId);
+		}
+	}
+
+	@Test
+	void arquivaProjetoPelaRotaDoFrontendPreservandoHistoricoELiberandoNome() throws Exception {
+		UUID usuarioId = usuarios.saveAndFlush(new Usuario("Perfil rota POST " + UUID.randomUUID())).getId();
+		String nome = "Projeto rota POST";
+		UUID cenarioId = cenarios.criar(usuarioId, nome).getId();
+		UUID substitutoId = null;
+		try {
+			var snapshot = objectMapper.valueToTree(DadosTesteApi.snapshot(4).get("snapshot"));
+			versoes.salvar(usuarioId, cenarioId, snapshot, null);
+			mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(
+					"/api/perfis-locais/{usuarioId}/projetos/{cenarioId}/arquivar", usuarioId, cenarioId))
+				.andExpect(status().isNoContent());
+			org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject(
+				"select arquivado from cenarios where id = ?", Boolean.class, cenarioId)).isTrue();
+			org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject(
+				"select count(*) from versoes_cenario where cenario_id = ?", Integer.class, cenarioId)).isEqualTo(1);
+			mockMvc.perform(get("/api/perfis-locais/{usuarioId}/projetos/{cenarioId}/versoes", usuarioId, cenarioId))
+				.andExpect(status().isNotFound());
+			mockMvc.perform(get("/api/perfis-locais/{usuarioId}/projetos", usuarioId))
+				.andExpect(status().isOk())
+				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+					.string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString(cenarioId.toString()))));
+			substitutoId = cenarios.criar(usuarioId, nome).getId();
+			org.assertj.core.api.Assertions.assertThat(substitutoId).isNotEqualTo(cenarioId);
+		} finally {
+			jdbc.update("update cenarios set versao_atual_id = null where id in (?, ?)", cenarioId, substitutoId);
+			jdbc.update("update versoes_cenario set versao_pai_id = null where cenario_id = ?", cenarioId);
+			jdbc.update("delete from versoes_cenario where cenario_id = ?", cenarioId);
+			if (substitutoId != null) jdbc.update("delete from cenarios where id = ?", substitutoId);
 			jdbc.update("delete from cenarios where id = ?", cenarioId);
 			jdbc.update("delete from usuarios where id = ?", usuarioId);
 		}
@@ -66,4 +127,5 @@ class CenarioLocalControllerIntegrationTest {
 			.andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:4200"))
 			.andExpect(header().string("Access-Control-Allow-Methods", org.hamcrest.Matchers.containsString("DELETE")));
 	}
+
 }

@@ -37,8 +37,4 @@ public record VigaRequest(
 		return cargaLajePorArea != null || areaInfluenciaLaje != null || vaoLaje != null || espessuraLaje != null
 			|| tipoUsoLaje != null || sobrecargaPersonalizadaLaje != null;
 	}
-
-	public boolean possuiDadosPrincipaisCompletos() {
-		return largura != null;
-	}
 }

@@ -33,6 +33,30 @@ class CalculadoraResistenciaLajeConcretoTest {
 	}
 
 	@Test
+	void transitaAoCruzarOLimiteDeCargaDaFaixa() {
+		BigDecimal limite = calculadora.calcular(bd("0.12"), bd("25"), bd("3"), bd("3"), bd("0.5"), bd("1.5"))
+			.limiteResistenteKN();
+		assertThat(limite).isCloseTo(bd("26.92493903"), org.assertj.core.data.Offset.offset(bd("0.00000002")));
+		BigDecimal cargaFatorizadaNoLimite = limite.divide(bd("3"), 20,
+			java.math.RoundingMode.HALF_UP);
+		// 1,35 × 3 + 1,50 × 0,5 = 4,8 kN/m antes da sobrecarga variável.
+		BigDecimal variavelNaFronteira = cargaFatorizadaNoLimite.subtract(bd("4.8"))
+			.divide(bd("1.5"), 20, java.math.RoundingMode.HALF_UP);
+		BigDecimal delta = bd("0.000001");
+		var abaixo = calculadora.calcular(bd("0.12"), bd("25"), bd("3"), bd("3"), bd("0.5"),
+			variavelNaFronteira.subtract(delta));
+		var acima = calculadora.calcular(bd("0.12"), bd("25"), bd("3"), bd("3"), bd("0.5"),
+			variavelNaFronteira.add(delta));
+
+		assertThat(abaixo.limiteResistenteKN()).isEqualByComparingTo(limite);
+		assertThat(acima.limiteResistenteKN()).isEqualByComparingTo(limite);
+		assertThat(abaixo.cargaSolicitanteKN()).isLessThan(limite);
+		assertThat(abaixo.capacidadeSuficiente()).isTrue();
+		assertThat(acima.cargaSolicitanteKN()).isGreaterThan(limite);
+		assertThat(acima.capacidadeSuficiente()).isFalse();
+	}
+
+	@Test
 	void deveInformarDadosInsuficientesQuandoClasseOuPerfilSairDoRecorte() {
 		assertThat(calculadora.calcular(bd("0.12"), bd("32"), bd("3"), bd("3"), bd("0"), bd("0")).estado())
 			.isEqualTo("DADOS_INSUFICIENTES");
@@ -46,6 +70,23 @@ class CalculadoraResistenciaLajeConcretoTest {
 			.isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Espessura");
 		assertThatThrownBy(() -> calculadora.calcular(bd("0.12"), bd("25"), bd("3"), bd("-1"), bd("0"), bd("0")))
 			.isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Peso próprio");
+	}
+
+	@Test
+	void deveRejeitarCadaParametroNuloPeloContratoDoCampo() {
+		assertThatThrownBy(() -> calculadora.calcular(null, bd("25"), bd("3"), bd("3"), bd("0"), bd("0")))
+			.isInstanceOf(IllegalArgumentException.class).hasMessage("Espessura deve ser positivo");
+		assertThatThrownBy(() -> calculadora.calcular(bd("0.12"), null, bd("3"), bd("3"), bd("0"), bd("0")))
+			.isInstanceOf(IllegalArgumentException.class).hasMessage("fck deve ser positivo");
+		assertThatThrownBy(() -> calculadora.calcular(bd("0.12"), bd("25"), null, bd("3"), bd("0"), bd("0")))
+			.isInstanceOf(IllegalArgumentException.class).hasMessage("Vão da faixa deve ser positivo");
+		assertThatThrownBy(() -> calculadora.calcular(bd("0.12"), bd("25"), bd("3"), null, bd("0"), bd("0")))
+			.isInstanceOf(IllegalArgumentException.class).hasMessage("Peso próprio deve ser não negativo");
+		assertThatThrownBy(() -> calculadora.calcular(bd("0.12"), bd("25"), bd("3"), bd("3"), null, bd("0")))
+			.isInstanceOf(IllegalArgumentException.class)
+			.hasMessage("Carga permanente adicional deve ser não negativo");
+		assertThatThrownBy(() -> calculadora.calcular(bd("0.12"), bd("25"), bd("3"), bd("3"), bd("0"), null))
+			.isInstanceOf(IllegalArgumentException.class).hasMessage("Carga variável deve ser não negativo");
 	}
 
 	private BigDecimal bd(String valor) { return new BigDecimal(valor); }

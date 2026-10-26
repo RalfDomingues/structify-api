@@ -34,16 +34,18 @@ class SolicitacaoElementoVaoIntegradaTest {
 		assertThat(solicitacao.limiteCarga().estado()).isEqualTo("CALCULADO_COMPARAVEL");
 		assertThat(solicitacao.limiteCarga().cargaSolicitanteKN()).isPositive();
 		assertThat(solicitacao.limiteCarga().limiteResistenteKN()).isPositive();
-		assertThat(solicitacao.limiteCarga().estado()).isEqualTo("CALCULADO_COMPARAVEL");
-		assertThat(solicitacao.limiteCarga().cargaSolicitanteKN()).isPositive();
-		assertThat(solicitacao.limiteCarga().limiteResistenteKN()).isPositive();
-		assertThat(solicitacao.limiteCarga().estado()).isEqualTo("CALCULADO_COMPARAVEL");
-		assertThat(solicitacao.limiteCarga().cargaSolicitanteKN()).isPositive();
-		assertThat(solicitacao.limiteCarga().limiteResistenteKN()).isPositive();
 		assertThat(contraverga.solicitacao().aplicavel()).isTrue();
-		assertThat(contraverga.solicitacao().cargaCaracteristicaTotal()).isPositive();
+		assertThat(contraverga.inicioHorizontal()).isEqualByComparingTo("1.0");
+		assertThat(contraverga.fimHorizontal()).isEqualByComparingTo("3.0");
+		assertThat(contraverga.comprimento()).isEqualByComparingTo("2.0");
+		assertThat(contraverga.base()).isEqualByComparingTo("0.7");
+		assertThat(contraverga.topo()).isEqualByComparingTo("0.8");
+		assertThat(contraverga.espessuraAdotada()).isEqualByComparingTo("0.10");
+		assertThat(contraverga.solicitacao().areaTributaria()).isEqualByComparingTo("0.20");
 		assertThat(contraverga.solicitacao().pesoPorArea()).isEqualByComparingTo("2.5");
+		assertThat(contraverga.solicitacao().cargaCaracteristicaTotal()).isEqualByComparingTo("0.500");
 		assertThat(contraverga.solicitacao().reacaoEsquerda()).isNull();
+		assertThat(contraverga.solicitacao().reacaoDireita()).isNull();
 		assertThat(contraverga.solicitacao().limiteCarga().estado()).isEqualTo("CALCULADO_COMPARAVEL");
 		assertThat(contraverga.solicitacao().limiteCarga().cargaSolicitanteKN()).isPositive();
 		assertThat(contraverga.solicitacao().limiteCarga().limiteResistenteKN()).isPositive();
@@ -82,10 +84,6 @@ class SolicitacaoElementoVaoIntegradaTest {
 		assertThat(resultado.elementosVao().getFirst().solicitacao().aplicavel()).isFalse();
 		assertThat(resultado.elementosVao().getFirst().solicitacao().memoriaCalculo())
 			.contains("Outra abertura intercepta");
-		assertThat(resultado.elementosVao().getFirst().solicitacao().limiteCarga().estado())
-			.isEqualTo("DADOS_INSUFICIENTES");
-		assertThat(resultado.elementosVao().getFirst().solicitacao().limiteCarga().estado())
-			.isEqualTo("DADOS_INSUFICIENTES");
 		assertThat(resultado.elementosVao().getFirst().solicitacao().limiteCarga().estado())
 			.isEqualTo("DADOS_INSUFICIENTES");
 	}
