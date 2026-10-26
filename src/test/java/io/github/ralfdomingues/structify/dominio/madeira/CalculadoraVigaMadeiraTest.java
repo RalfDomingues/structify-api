@@ -2,7 +2,6 @@ package io.github.ralfdomingues.structify.dominio.madeira;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -81,11 +80,28 @@ class CalculadoraVigaMadeiraTest {
 
 	@Test
 	void deveRejeitarVaoDeAcoesNuloOuNaoPositivo() {
-		var entrada = new CalculadoraVigaMadeira.Entrada(new BigDecimal("4"), new BigDecimal("0.06"),
-			new BigDecimal("0.16"), new BigDecimal("5.3955"), List.of(), BigDecimal.ZERO);
+		var entradaBase = new CalculadoraVigaMadeira.Entrada(new BigDecimal("4"), new BigDecimal("0.06"),
+			new BigDecimal("0.16"), new BigDecimal("5.3955"), List.of());
 
-		assertThatThrownBy(() -> new CalculadoraVigaMadeira().calcular(entrada))
+		assertThatThrownBy(() -> calculadora.calcular(new CalculadoraVigaMadeira.Entrada(
+			entradaBase.vao(), entradaBase.largura(), entradaBase.altura(), entradaBase.pesoEspecifico(),
+			entradaBase.cargasRecebidas(), null)))
 			.isInstanceOf(IllegalArgumentException.class)
 			.hasMessage("Vao das acoes deve ser positivo");
+		assertThatThrownBy(() -> calculadora.calcular(new CalculadoraVigaMadeira.Entrada(
+			entradaBase.vao(), entradaBase.largura(), entradaBase.altura(), entradaBase.pesoEspecifico(),
+			entradaBase.cargasRecebidas(), new BigDecimal("-0.01"))))
+			.isInstanceOf(IllegalArgumentException.class)
+			.hasMessage("Vao das acoes deve ser positivo");
+		assertThatThrownBy(() -> calculadora.calcular(new CalculadoraVigaMadeira.Entrada(
+			entradaBase.vao(), entradaBase.largura(), entradaBase.altura(), entradaBase.pesoEspecifico(),
+			entradaBase.cargasRecebidas(), BigDecimal.ZERO)))
+			.isInstanceOf(IllegalArgumentException.class)
+			.hasMessage("Vao das acoes deve ser positivo");
+
+		var valido = calculadora.calcular(new CalculadoraVigaMadeira.Entrada(
+			entradaBase.vao(), entradaBase.largura(), entradaBase.altura(), entradaBase.pesoEspecifico(),
+			entradaBase.cargasRecebidas(), new BigDecimal("4")));
+		assertThat(valido.cargaTotal()).isEqualByComparingTo("0.2071872");
 	}
 }

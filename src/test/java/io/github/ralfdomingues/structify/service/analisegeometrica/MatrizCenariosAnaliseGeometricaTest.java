@@ -60,6 +60,17 @@ class MatrizCenariosAnaliseGeometricaTest {
 	}
 
 	@Test
+	void deveUsarEspessuraSinapiAdotadaNaGeometriaEManterAvisoDaInformada() {
+		ResultadoAnaliseGeometrica resultado = service.analisar(
+			new BigDecimal("4.00"), new BigDecimal("3.00"), new BigDecimal("0.13"),
+			"BLOCO_CERAMICO", List.of());
+
+		assertThat(resultado.volume()).isEqualByComparingTo("1.6800");
+		assertThat(resultado.estimativaMaterial().espessuraReferenciaMetros()).isEqualByComparingTo("0.14");
+		assertThat(resultado.estimativaMaterial().aviso()).contains("13 cm", "14 cm");
+	}
+
+	@Test
 	void deveAceitarAberturasQueOcupamExatamenteTodoOComprimento() {
 		ResultadoAnaliseGeometrica resultado = service.analisar(
 			new BigDecimal("4.00"),

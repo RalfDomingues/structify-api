@@ -84,6 +84,39 @@ class RegraResistenciaParedeTest {
 	}
 
 	@Test
+	void alvenariaAplicaLimiteDeEsbeltezTrintaComIgualdadeInclusiva() {
+		var abaixo = regra.avaliar(new Parede(bd("8"), bd("2.999"), bd("0.10")),
+			Material.BLOCO_CERAMICO, bd("1.96"));
+		var limite = regra.avaliar(new Parede(bd("8"), bd("3.000"), bd("0.10")),
+			Material.BLOCO_CERAMICO, bd("1.96"));
+		var acima = regra.avaliar(new Parede(bd("8"), bd("3.001"), bd("0.10")),
+			Material.BLOCO_CERAMICO, bd("1.96"));
+
+		assertThat(abaixo.confiabilidadeRegra()).isEqualTo("ESTIMATIVA PARAMETRICA");
+		assertThat(limite.confiabilidadeRegra()).isEqualTo("ESTIMATIVA PARAMETRICA");
+		assertThat(limite.memoriaCalculo()).contains("lambda = 30.00", "NRd =");
+		assertThat(acima.confiabilidadeRegra()).isEqualTo("REFERENCIA BRUTA FORA DA FAIXA DE ESBELTEZ");
+		assertThat(acima.memoriaCalculo()).contains("lambda = 30.01", "NRd nao e formado");
+	}
+
+	@Test
+	void madeiraAplicaLimiteDeEsbeltezCentoEQuarentaNaFronteiraArredondada() {
+		var abaixo = regra.avaliar(new Parede(bd("8"), bd("1.01026"), bd("0.10")),
+			Material.TABUA_E_MATA_JUNTA, bd("0.60"));
+		var limite = regra.avaliar(new Parede(bd("8"), bd("1.010362971"), bd("0.10")),
+			Material.TABUA_E_MATA_JUNTA, bd("0.60"));
+		var acima = regra.avaliar(new Parede(bd("8"), bd("1.01046"), bd("0.10")),
+			Material.TABUA_E_MATA_JUNTA, bd("0.60"));
+
+		assertThat(abaixo.memoriaCalculo()).contains("Esbeltez geométrica H/(t/raiz(12)) = 139.99");
+		assertThat(abaixo.limitacoes()).contains("Os vínculos ainda não foram comprovados");
+		assertThat(limite.memoriaCalculo()).contains("Esbeltez geométrica H/(t/raiz(12)) = 140.00");
+		assertThat(limite.limitacoes()).contains("Os vínculos ainda não foram comprovados");
+		assertThat(acima.memoriaCalculo()).contains("Esbeltez geométrica H/(t/raiz(12)) = 140.01");
+		assertThat(acima.limitacoes()).contains("A esbeltez supera 140");
+	}
+
+	@Test
 	void limiteDaTabuaNaoMudaQuandoApenasASolicitacaoMuda() {
 		Parede parede = new Parede(bd("8"), bd("2.8"), bd("0.15"));
 		var cargaMenor = regra.avaliar(parede, Material.TABUA_E_MATA_JUNTA, bd("0.40"));

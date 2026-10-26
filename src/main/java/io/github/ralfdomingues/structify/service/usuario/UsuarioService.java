@@ -1,9 +1,9 @@
 package io.github.ralfdomingues.structify.service.usuario;
 
 import io.github.ralfdomingues.structify.dominio.usuario.Usuario;
+import io.github.ralfdomingues.structify.service.comum.TradutorConflitoUnicidadeLocal;
 import java.util.List;
 import java.util.UUID;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -29,11 +29,8 @@ public class UsuarioService {
 	public Usuario criar(String nome) {
 		String normalizado = normalizar(nome);
 		validarNomeDisponivel(normalizado);
-		try {
-			return repository.saveAndFlush(new Usuario(normalizado));
-		} catch (DataIntegrityViolationException exception) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "Já existe um perfil com esse nome", exception);
-		}
+		return TradutorConflitoUnicidadeLocal.executar(() -> repository.saveAndFlush(new Usuario(normalizado)),
+			"Já existe um perfil com esse nome");
 	}
 
 	@Transactional
@@ -43,11 +40,8 @@ public class UsuarioService {
 		if (usuario.getNome().equals(normalizado)) return usuario;
 		if (!usuario.getNome().equalsIgnoreCase(normalizado)) validarNomeDisponivel(normalizado);
 		usuario.renomear(normalizado);
-		try {
-			return repository.saveAndFlush(usuario);
-		} catch (DataIntegrityViolationException exception) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "Já existe um perfil com esse nome", exception);
-		}
+		return TradutorConflitoUnicidadeLocal.executar(() -> repository.saveAndFlush(usuario),
+			"Já existe um perfil com esse nome");
 	}
 
 	@Transactional
@@ -61,10 +55,8 @@ public class UsuarioService {
 	}
 
 	private String normalizar(String nome) {
-		if (nome == null || nome.trim().isEmpty() || nome.trim().length() > 80) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O nome do perfil deve ter entre 1 e 80 caracteres");
-		}
-		return nome.trim();
+		return NormalizadorNomeLocal.normalizar(nome, 80,
+			"O nome do perfil deve ter entre 1 e 80 caracteres");
 	}
 
 	private void validarNomeDisponivel(String nome) {

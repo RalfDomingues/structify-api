@@ -50,6 +50,24 @@ class CalculadoraResistenciaFlexaoMadeiraTest {
 	}
 
 	@Test
+	void deveClassificarFlexaoAbaixoNaIgualdadeEAcimaDoLimiteCalculadoIndependentemente() {
+		// MRd = (14 × 0,70 × 0,70 / 1,4) × (0,06 × 0,16² / 6) × 1000 = 1,2544 kN·m.
+		// Com somente momento variável, Mq,k = Md / 1,4.
+		var abaixo = calculadora.calcular(new BigDecimal("0.06"), new BigDecimal("0.16"),
+			BigDecimal.ZERO, new BigDecimal("0.895999"));
+		var igualdade = calculadora.calcular(new BigDecimal("0.06"), new BigDecimal("0.16"),
+			BigDecimal.ZERO, new BigDecimal("0.896"));
+		var acima = calculadora.calcular(new BigDecimal("0.06"), new BigDecimal("0.16"),
+			BigDecimal.ZERO, new BigDecimal("0.896001"));
+
+		assertThat(abaixo.momentoResistenteKNm()).isEqualByComparingTo("1.2544000000");
+		assertThat(abaixo.secaoAtende()).isTrue();
+		assertThat(igualdade.momentoSolicitanteKNm()).isEqualByComparingTo("1.2544");
+		assertThat(igualdade.secaoAtende()).isTrue();
+		assertThat(acima.secaoAtende()).isFalse();
+	}
+
+	@Test
 	void deveRejeitarGeometriaMomentoOuVaoInvalido() {
 		assertThatThrownBy(() -> calculadora.calcular(BigDecimal.ZERO, new BigDecimal("0.16"),
 			BigDecimal.ZERO, BigDecimal.ZERO)).isInstanceOf(IllegalArgumentException.class);

@@ -40,6 +40,27 @@ class CalculadoraVigaBiapoiadaTest {
 	}
 
 	@Test
+	void deveSelecionarLarguraAutomaticaMinimaQuandoAResistenciaForSuficiente() {
+		ResultadoViga resultado = calculadora.calcular(
+			new EntradaViga(null, new BigDecimal("25"), null, null, null), BigDecimal.ZERO, new BigDecimal("3"));
+
+		assertThat(resultado.largura()).isEqualByComparingTo("0.12");
+		assertThat(resultado.resistenciaFlexao().secaoAtende()).isTrue();
+		assertThat(resultado.memoriaCalculo()).contains("selecionada automaticamente");
+	}
+
+	@Test
+	void deveRetornarMaiorLarguraEAdvertirQuandoBuscaAutomaticaNaoAtender() {
+		ResultadoViga resultado = calculadora.calcular(
+			new EntradaViga(null, new BigDecimal("25"), null, null, null),
+			new BigDecimal("100000"), new BigDecimal("4"));
+
+		assertThat(resultado.largura()).isEqualByComparingTo("2.00");
+		assertThat(resultado.resistenciaFlexao().secaoAtende()).isFalse();
+		assertThat(resultado.memoriaCalculo()).contains("não encontrou, até 2,00 m");
+	}
+
+	@Test
 	void deveArredondarAlturaParaProximoMultiploDeCincoCentimetros() {
 		EntradaViga entrada = new EntradaViga(
 			new BigDecimal("0.12"), new BigDecimal("25"),

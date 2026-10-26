@@ -8,6 +8,13 @@ public record ParcelaSolicitacaoPilar(
 	BigDecimal valorCaracteristico,
 	BigDecimal coeficientePonderacao,
 	BigDecimal valorDeCalculo,
-	String unidade
+	String unidade,
+	String naturezaConsiderada,
+	boolean naturezaAssumida
 ) {
+	public ParcelaSolicitacaoPilar(String codigo, String descricao, BigDecimal valorCaracteristico,
+		BigDecimal coeficientePonderacao, BigDecimal valorDeCalculo, String unidade) {
+		this(codigo, descricao, valorCaracteristico, coeficientePonderacao, valorDeCalculo,
+			unidade, "PERMANENTE", true);
+	}
 }

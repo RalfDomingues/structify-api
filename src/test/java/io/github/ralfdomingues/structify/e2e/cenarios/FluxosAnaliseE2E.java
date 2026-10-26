@@ -19,7 +19,8 @@ class FluxosAnaliseE2E extends SuporteApiE2E {
 		assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.OK);
 		assertThat(resposta.getBody().path("areaBruta").asDouble()).isEqualTo(12);
 		assertThat(resposta.getBody().path("areaLiquida").asDouble()).isEqualTo(12);
-		assertThat(resposta.getBody().path("volume").asDouble()).isEqualTo(1.8);
+		// Oráculo: 12 m² × 0,14 m (espessura canônica para a entrada de 0,15 m) = 1,68 m³.
+		assertThat(resposta.getBody().path("volume").asDouble()).isEqualTo(1.68);
 	}
 
 	@Test
@@ -30,6 +31,20 @@ class FluxosAnaliseE2E extends SuporteApiE2E {
 		assertThat(api.criar(RotasApi.ANALISES, Map.of("comprimento", 4, "altura", 3,
 			"espessura", 0.15, "codigoMaterial", "INEXISTENTE"))
 			.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+	}
+
+	@Test
+	void aceitaVigaSemLarguraInformadaEPredimensionaAutomaticamentePorHttp() {
+		Map<String, Object> entrada = Map.of("comprimento", 4, "altura", 3, "espessura", 0.15,
+			"codigoMaterial", "BLOCO_CERAMICO", "aberturas", List.of(), "viga", Map.of("fck", 25));
+
+		ResponseEntity<JsonNode> resposta = api.criar(RotasApi.ANALISES, entrada);
+
+		assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.OK);
+		JsonNode viga = resposta.getBody().path("distribuicaoEstrutural").path("paineis").get(0).path("resultadoViga");
+		assertThat(viga.path("codigoRegraGeometrica").asText()).isEqualTo("VIGA-GEO-001");
+		assertThat(viga.path("largura").asDouble()).isEqualTo(0.12);
+		assertThat(viga.path("memoriaCalculo").asText()).contains("selecionada automaticamente");
 	}
 
 	@Test

@@ -107,7 +107,8 @@ class CalculadoraEstimativaMaterialTest {
 		assertThat(estimativa.aplicavel()).isTrue();
 		assertThat(estimativa.quantidade()).isEqualByComparingTo("671");
 		assertThat(estimativa.componentes()).hasSize(2);
-		assertThat(estimativa.aviso()).isBlank();
+		assertThat(estimativa.aviso()).contains("foge das espessuras construtivas", "adota 14 cm");
+		assertThat(estimativa.espessuraReferenciaMetros()).isEqualByComparingTo("0.14");
 		assertThat(estimativa.memoriaCalculo()).contains("Espessura informada 13 cm", "referência de quantitativo 14 cm");
 	}
 }

@@ -33,4 +33,17 @@ class ValidadorReservaVerticalLajeTest {
 			.isInstanceOf(AnaliseGeometricaInvalidaException.class)
 			.hasMessage("A abertura e sua zona técnica não podem atravessar a faixa ocupada pela laje");
 	}
+
+	@Test
+	void reservaDeVergaSoSeAplicaQuandoAParedeEDeAlvenaria() {
+		Abertura janela = new Abertura(TipoAbertura.JANELA, new BigDecimal("1.20"), new BigDecimal("1.00"),
+			1, new BigDecimal("2.00"), new BigDecimal("1.55"));
+
+		assertThatThrownBy(() -> validador.validar(new BigDecimal("2.80"), new BigDecimal("0.20"),
+			List.of(janela), true))
+			.isInstanceOf(AnaliseGeometricaInvalidaException.class)
+			.hasMessage("A abertura e sua zona técnica não podem atravessar a faixa ocupada pela laje");
+		assertThatCode(() -> validador.validar(new BigDecimal("2.80"), new BigDecimal("0.20"),
+			List.of(janela), false)).doesNotThrowAnyException();
+	}
 }

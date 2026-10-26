@@ -43,15 +43,28 @@ class CalculadoraElementosVaoTest {
 
 	@Test
 	void deveSinalizarQuandoElementoNaoCabeOuVaoExcedeFaixaControlada() {
-		Parede parede = new Parede(new BigDecimal("2.00"), new BigDecimal("3.00"), new BigDecimal("0.19"));
+		Parede parede = new Parede(new BigDecimal("4.00"), new BigDecimal("3.00"), new BigDecimal("0.19"));
 		Abertura janela = new Abertura(TipoAbertura.JANELA, new BigDecimal("1.60"), new BigDecimal("1.00"), 1,
-			new BigDecimal("1.00"), new BigDecimal("0.50"));
+			new BigDecimal("2.00"), new BigDecimal("0.50"));
 
 		List<ElementoVao> elementos = calculadora.calcular(parede, List.of(janela));
 
 		assertThat(elementos).allMatch(elemento -> !elemento.aplicavel());
 		assertThat(elementos).extracting(ElementoVao::estadoVerificacaoEstrutural).containsOnly("NAO_SE_APLICA");
-		assertThat(elementos).anyMatch(elemento -> !elemento.cabeNaParede());
+		assertThat(elementos).allMatch(ElementoVao::cabeNaParede);
 		assertThat(elementos.getFirst().espessuraAdotada()).isEqualByComparingTo("0.20");
+	}
+
+	@Test
+	void deveSepararEncaixeGeometricoDaAplicabilidadeDoVao() {
+		Parede parede = new Parede(new BigDecimal("4.00"), new BigDecimal("3.00"), new BigDecimal("0.19"));
+		Abertura janela = new Abertura(TipoAbertura.JANELA, new BigDecimal("1.20"), new BigDecimal("1.00"), 1,
+			new BigDecimal("0.15"), new BigDecimal("0.50"));
+
+		List<ElementoVao> elementos = calculadora.calcular(parede, List.of(janela));
+
+		assertThat(elementos).allMatch(ElementoVao::aplicavel);
+		assertThat(elementos).allMatch(elemento -> !elemento.cabeNaParede());
+		assertThat(elementos).extracting(ElementoVao::estadoVerificacaoEstrutural).containsOnly("NAO_VERIFICADO");
 	}
 }

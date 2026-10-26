@@ -30,6 +30,21 @@ class AnaliseCasaAraucariaHttpTest {
 	}
 
 	@Test
+	void deveCalcularEsteiosSemReceberLarguraNoContrato() throws Exception {
+		mockMvc.perform(post("/api/analises-geometricas")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"comprimento":8,"altura":3,"espessura":0.10,
+					 "codigoMaterial":"TABUA_E_MATA_JUNTA",
+					 "estruturaMadeira":{}}
+					"""))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.casaAraucaria.inventarioEstrutura.pecas[4].larguraSecao").value(0.10))
+			.andExpect(jsonPath("$.casaAraucaria.inventarioEstrutura.pecas[4].alturaOuProfundidadeSecao")
+				.value(0.10));
+	}
+
+	@Test
 	void deveExporEstruturaEPisoDeMadeiraSemConcreto() throws Exception {
 		mockMvc.perform(post("/api/analises-geometricas")
 				.contentType(MediaType.APPLICATION_JSON)
@@ -54,6 +69,8 @@ class AnaliseCasaAraucariaHttpTest {
 			.andExpect(jsonPath("$.casaAraucaria.solicitacoes.frechais[0].resistenciaFlexao.limiteCargaEquivalenteKN").isNumber())
 			.andExpect(jsonPath("$.casaAraucaria.pisoSuperior.barrotes[0].solicitacao.resistenciaFlexao.cargaSolicitanteEquivalenteKN").isNumber())
 			.andExpect(jsonPath("$.casaAraucaria.pisoSuperior.barrotes[0].solicitacao.resistenciaFlexao.limiteCargaEquivalenteKN").isNumber())
+			.andExpect(jsonPath("$.casaAraucaria.pisoSuperior.solicitacaoAssoalho.resistenciaFlexao.cargaSolicitanteEquivalenteKN").isNumber())
+			.andExpect(jsonPath("$.casaAraucaria.pisoSuperior.solicitacaoAssoalho.resistenciaFlexao.limiteCargaEquivalenteKN").isNumber())
 			.andExpect(jsonPath("$.casaAraucaria.solicitacoes.limitesCargaPilares[0].estado").value("CALCULADO_COMPARAVEL"))
 			.andExpect(jsonPath("$.casaAraucaria.solicitacoes.limitesCargaPilares[0].cargaSolicitanteKN").isNumber())
 			.andExpect(jsonPath("$.casaAraucaria.solicitacoes.limitesCargaPilares[0].limiteResistenteKN").isNumber())
@@ -63,6 +80,37 @@ class AnaliseCasaAraucariaHttpTest {
 			.andExpect(jsonPath("$.consolidacaoMateriais.totais[6].quantidade").value(16))
 			.andExpect(jsonPath("$.avaliacaoConfiguracao.estado").value("CONFIGURACAO_COERENTE"))
 			.andExpect(jsonPath("$.avaliacaoConfiguracao.impedimentos").isEmpty());
+	}
+
+	@Test
+	void deveConverterCargasCompartilhadasEmParcelasLinearesNoContratoHttp() throws Exception {
+		mockMvc.perform(post("/api/analises-geometricas")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"comprimento":8,"altura":3,"espessura":0.10,
+					 "codigoMaterial":"TABUA_E_MATA_JUNTA",
+					 "estruturaMadeira":{"larguraPilar":0.19,
+					   "cargaPisoCompartilhadoPermanente":12,
+					   "cargaPisoCompartilhadoVariavel":18}}
+					"""))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.casaAraucaria.solicitacoes.frechais[0].parcelasCarga[0].valorLinear")
+				.value(1.5))
+			.andExpect(jsonPath("$.casaAraucaria.solicitacoes.frechais[0].parcelasCarga[1].valorLinear")
+				.value(2.25));
+	}
+
+	@Test
+	void deveRejeitarParcelaCompartilhadaIncompletaNoContratoHttp() throws Exception {
+		mockMvc.perform(post("/api/analises-geometricas")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"comprimento":8,"altura":3,"espessura":0.10,
+					 "codigoMaterial":"TABUA_E_MATA_JUNTA",
+					 "estruturaMadeira":{"larguraPilar":0.19,
+					   "cargaPisoCompartilhadoPermanente":12}}
+					"""))
+			.andExpect(status().isBadRequest());
 	}
 
 	@Test

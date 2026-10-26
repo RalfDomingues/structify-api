@@ -17,7 +17,8 @@ final class AnalisadorCasaAraucaria {
 
 	ResultadoCasaAraucaria analisar(BigDecimal comprimento, BigDecimal altura, BigDecimal espessura,
 		String codigoMaterial, List<Abertura> aberturas, BigDecimal larguraPilar,
-		boolean incluirEsteiosIntermediarios, AnaliseCasaAraucaria.EntradaPiso piso) {
+		boolean incluirEsteiosIntermediarios, AnaliseCasaAraucaria.EntradaPiso piso,
+		BigDecimal cargaPermanente, BigDecimal cargaVariavel, List<BigDecimal> apoiosIntermediarios) {
 		if (Material.buscarPorCodigo(codigoMaterial).orElseThrow(() ->
 			new MaterialNaoEncontradoException(codigoMaterial)) != Material.TABUA_E_MATA_JUNTA) {
 			throw new AnaliseGeometricaInvalidaException("Estrutura de madeira exige vedação de tábuas e mata-juntas");
@@ -25,6 +26,7 @@ final class AnalisadorCasaAraucaria {
 		Parede parede = new Parede(comprimento, altura, espessura);
 		parede.validarEncaixeAberturas(aberturas, false);
 		GeometriaMadeira.validarVaosResolvidos(parede, aberturas);
-		return analise.calcular(parede, aberturas, larguraPilar, incluirEsteiosIntermediarios, piso);
+		return analise.calcular(parede, aberturas, larguraPilar, incluirEsteiosIntermediarios, piso,
+			cargaPermanente, cargaVariavel, apoiosIntermediarios);
 	}
 }

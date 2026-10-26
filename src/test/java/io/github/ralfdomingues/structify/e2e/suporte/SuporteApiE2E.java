@@ -14,12 +14,19 @@ import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-	properties = "structify.perfis-locais.enabled=true")
+	properties = {
+		"structify.perfis-locais.enabled=true",
+		"structify.cors.allowed-origins[0]=http://localhost:4200",
+		"structify.cors.allowed-origins[1]=http://127.0.0.1:4200",
+		"spring.http.client.factory=simple"
+	})
+@Import(ConfiguracaoServidorApiE2E.class)
 public abstract class SuporteApiE2E {
 	@Autowired private TestRestTemplate cliente;
 	@Autowired private JdbcTemplate banco;

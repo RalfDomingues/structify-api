@@ -53,14 +53,44 @@ class CalculadoraEstruturaMadeiraTest {
 			assertThat(limite.cargaSolicitanteKN()).isPositive();
 			assertThat(limite.limiteResistenteKN()).isPositive();
 		});
-		var primeiroEsteio = inventario.pecas().stream()
-			.filter(peca -> peca.tipo() == InventarioEstruturaMadeira.TipoPeca.PILAR).findFirst().orElseThrow();
-		var solicitacaoEsperada = primeiroEsteio.pesoProprio().multiply(new BigDecimal("1.3"))
-			.add(resultado.baldrames().getFirst().reacaoApoioA().multiply(new BigDecimal("1.3")))
-			.add(frechal.reacaoPermanenteCaracteristica().multiply(new BigDecimal("1.3")))
-			.add(frechal.reacaoVariavelCaracteristica().multiply(new BigDecimal("1.4")));
+		// Oráculo independente: q_viga = 0,06 x 0,16 x 5,3955 = 0,0517968 kN/m.
+		// Baldrame: q_G = q_viga + 2/4 = 0,5517968; R_G = q_G x 4/2 = 1,1035936 kN.
+		// Frechal: q_G = q_viga + 1,20/4 = 0,3517968; R_G = 0,7035936 kN.
+		// Piso variável: q_Q = 0,80/4 = 0,20; R_Q = 0,40 kN. Pilar próprio = 3 x 0,12² x 5,3955.
+		assertThat(resultado.baldrames().getFirst().reacaoPermanenteCaracteristica())
+			.isEqualByComparingTo("1.1035936000");
+		assertThat(frechal.reacaoPermanenteCaracteristica()).isEqualByComparingTo("0.7035936000");
+		assertThat(frechal.reacaoVariavelCaracteristica()).isEqualByComparingTo("0.4000000000");
 		assertThat(resultado.limitesCargaPilares().getFirst().cargaSolicitanteKN())
 			.as("a reação qL/2 já representa o apoio e não pode ser dividida novamente")
-			.isEqualByComparingTo(solicitacaoEsperada);
+			.isEqualByComparingTo("3.21235464000");
+		assertThat(resultado.limitesCargaPilares().getLast().cargaSolicitanteKN())
+			.isEqualByComparingTo("3.21235464000");
+	}
+
+	@Test
+	void deveSomarParcelasIndependentesNosPilaresExtremosEIntermediarioEmDoisPaineis() {
+		var parametros = new InventarioEstruturaMadeira.Parametros(new BigDecimal("0.06"),
+			new BigDecimal("0.16"), new BigDecimal("0.12"), new BigDecimal("0.12"), new BigDecimal("5.3955"));
+		var inventario = InventarioEstruturaMadeira.calcular(new BigDecimal("4"), new BigDecimal("3"), 2, parametros);
+		var resultado = new CalculadoraEstruturaMadeira().calcular(inventario,
+			List.of(new BigDecimal("2"), new BigDecimal("2")),
+			List.of(new BigDecimal("1.20"), new BigDecimal("1.20")),
+			List.of(new BigDecimal("0.80"), new BigDecimal("0.80")));
+
+		// Cada painel tem L=2 m. q_G do baldrame = 0,0517968 + 2/2;
+		// q_G do frechal = 0,0517968 + 1,20/2; q_Q do frechal = 0,80/2.
+		assertThat(resultado.baldrames()).allSatisfy(viga ->
+			assertThat(viga.reacaoPermanenteCaracteristica()).isEqualByComparingTo("1.0517968000"));
+		assertThat(resultado.frechais()).allSatisfy(viga -> {
+			assertThat(viga.reacaoPermanenteCaracteristica()).isEqualByComparingTo("0.6517968000");
+			assertThat(viga.reacaoVariavelCaracteristica()).isEqualByComparingTo("0.4000000000");
+		});
+		assertThat(resultado.cargasAxiaisPilares()).containsExactly(
+			new BigDecimal("2.3366792000"), new BigDecimal("4.4402728000"), new BigDecimal("2.3366792000"));
+		assertThat(resultado.limitesCargaPilares()).extracting(
+			io.github.ralfdomingues.structify.dominio.analisegeometrica.ResultadoLimiteCarga::cargaSolicitanteKN)
+			.containsExactly(new BigDecimal("3.07768296000"), new BigDecimal("5.85235464000"),
+				new BigDecimal("3.07768296000"));
 	}
 }

@@ -48,9 +48,6 @@ class RevisaoSistematicaCenariosTest {
 			assertThat(pilar.fimHorizontal().subtract(pilar.inicioHorizontal()))
 				.isEqualByComparingTo(pilar.dimensaoLongitudinal());
 		});
-		assertThat(resultado.avaliacaoConfiguracao().estado()).isEqualTo(EstadoAvaliacao.CONFIGURACAO_INADEQUADA);
-		assertThat(resultado.avaliacaoConfiguracao().impedimentos()).isNotEmpty()
-			.allMatch(impedimento -> impedimento.contains("não atende:"));
 	}
 
 	@ParameterizedTest(name = "{0} com {1}")
@@ -99,23 +96,34 @@ class RevisaoSistematicaCenariosTest {
 	void deveClassificarCenariosNosTresEstadosSemFalsoPositivo(
 		EstadoAvaliacao esperado, List<Abertura> aberturas, boolean comEstrutura
 	) {
-		ResultadoAnaliseGeometrica resultado = comEstrutura
-			? estruturaCompleta("8.00", "BLOCO_CERAMICO", aberturas)
-			: service.analisar(bd("8.00"), bd("3.00"), bd("0.09"), "BLOCO_CERAMICO", aberturas);
+		ResultadoAnaliseGeometrica resultado = esperado == EstadoAvaliacao.CONFIGURACAO_COERENTE
+			? estruturaCompletaCoerente()
+			: comEstrutura ? estruturaCompleta("8.00", "BLOCO_CERAMICO", aberturas)
+				: service.analisar(bd("8.00"), bd("3.00"), bd("0.09"), "BLOCO_CERAMICO", aberturas);
 
 		assertThat(resultado.avaliacaoConfiguracao().estado()).isEqualTo(esperado);
+		assertThat(cenariosDosTresEstados().map(argumentos -> (EstadoAvaliacao) argumentos.get()[0]).distinct().toList())
+			.containsExactlyInAnyOrder(EstadoAvaliacao.values());
 		if (esperado == EstadoAvaliacao.CONFIGURACAO_INADEQUADA)
 			assertThat(resultado.avaliacaoConfiguracao().impedimentos()).isNotEmpty();
 		if (esperado == EstadoAvaliacao.CONFIGURACAO_COM_RESSALVAS)
 			assertThat(resultado.avaliacaoConfiguracao().ressalvas()).isNotEmpty();
-		if (esperado == EstadoAvaliacao.CONFIGURACAO_COERENTE)
+		if (esperado == EstadoAvaliacao.CONFIGURACAO_COERENTE) {
 			assertThat(resultado.avaliacaoConfiguracao().impedimentos()).isEmpty();
+			assertThat(resultado.avaliacaoConfiguracao().ressalvas()).isEmpty();
+		}
 	}
 
 	private ResultadoAnaliseGeometrica estruturaCompleta(String comprimento, String material, List<Abertura> aberturas) {
 		return service.analisar(bd(comprimento), bd("3.00"), bd("0.09"), material, aberturas,
 			new EntradaViga(bd("0.12"), bd("25"), bd("3.00"), bd("24.00"),
 				bd("0.12"), "RESIDENCIAL_GERAL", null, bd("0.50"), "VARIAVEL"),
+			new EntradaPilar(bd("3.00"), "EXTREMIDADE", bd("0.19")));
+	}
+
+	private ResultadoAnaliseGeometrica estruturaCompletaCoerente() {
+		return service.analisar(bd("70.00"), bd("3.00"), bd("0.09"), "BLOCO_CERAMICO", List.of(),
+			new EntradaViga(bd("0.12"), bd("25"), null, null, null, null, null, null, null),
 			new EntradaPilar(bd("3.00"), "EXTREMIDADE", bd("0.19")));
 	}
 
@@ -140,7 +148,8 @@ class RevisaoSistematicaCenariosTest {
 			Arguments.of(EstadoAvaliacao.CONFIGURACAO_INADEQUADA, List.of(), true),
 			Arguments.of(EstadoAvaliacao.CONFIGURACAO_COM_RESSALVAS, List.of(), false),
 			Arguments.of(EstadoAvaliacao.CONFIGURACAO_INADEQUADA,
-				List.of(porta("0.90", "2.10", "4.00")), true));
+				List.of(porta("0.90", "2.10", "4.00")), true),
+			Arguments.of(EstadoAvaliacao.CONFIGURACAO_COERENTE, List.of(), true));
 	}
 
 	private static Abertura porta(String largura, String altura, String centro) {

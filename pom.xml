@@ -166,6 +166,7 @@
 						<groupId>org.apache.maven.plugins</groupId>
 						<artifactId>maven-surefire-plugin</artifactId>
 						<configuration>
+							<argLine>${argLine} -Dsun.net.http.allowRestrictedHeaders=true</argLine>
 							<includes><include>**/*E2E.java</include></includes>
 						</configuration>
 					</plugin>
@@ -180,6 +181,8 @@
 						<groupId>org.apache.maven.plugins</groupId>
 						<artifactId>maven-surefire-plugin</artifactId>
 						<configuration>
+							<!-- HttpURLConnection removes Origin unless test JVM permits browser headers. -->
+							<argLine>${argLine} -Dsun.net.http.allowRestrictedHeaders=true</argLine>
 							<includes>
 								<include>**/*Test.java</include>
 								<include>**/*Tests.java</include>
