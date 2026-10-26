@@ -30,6 +30,21 @@ class AnaliseCasaAraucariaHttpTest {
 	}
 
 	@Test
+	void deveCalcularEsteiosSemReceberLarguraNoContrato() throws Exception {
+		mockMvc.perform(post("/api/analises-geometricas")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"comprimento":8,"altura":3,"espessura":0.10,
+					 "codigoMaterial":"TABUA_E_MATA_JUNTA",
+					 "estruturaMadeira":{}}
+					"""))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.casaAraucaria.inventarioEstrutura.pecas[4].larguraSecao").value(0.10))
+			.andExpect(jsonPath("$.casaAraucaria.inventarioEstrutura.pecas[4].alturaOuProfundidadeSecao")
+				.value(0.10));
+	}
+
+	@Test
 	void deveExporEstruturaEPisoDeMadeiraSemConcreto() throws Exception {
 		mockMvc.perform(post("/api/analises-geometricas")
 				.contentType(MediaType.APPLICATION_JSON)
@@ -54,6 +69,8 @@ class AnaliseCasaAraucariaHttpTest {
 			.andExpect(jsonPath("$.casaAraucaria.solicitacoes.frechais[0].resistenciaFlexao.limiteCargaEquivalenteKN").isNumber())
 			.andExpect(jsonPath("$.casaAraucaria.pisoSuperior.barrotes[0].solicitacao.resistenciaFlexao.cargaSolicitanteEquivalenteKN").isNumber())
 			.andExpect(jsonPath("$.casaAraucaria.pisoSuperior.barrotes[0].solicitacao.resistenciaFlexao.limiteCargaEquivalenteKN").isNumber())
+			.andExpect(jsonPath("$.casaAraucaria.pisoSuperior.solicitacaoAssoalho.resistenciaFlexao.cargaSolicitanteEquivalenteKN").isNumber())
+			.andExpect(jsonPath("$.casaAraucaria.pisoSuperior.solicitacaoAssoalho.resistenciaFlexao.limiteCargaEquivalenteKN").isNumber())
 			.andExpect(jsonPath("$.casaAraucaria.solicitacoes.limitesCargaPilares[0].estado").value("CALCULADO_COMPARAVEL"))
 			.andExpect(jsonPath("$.casaAraucaria.solicitacoes.limitesCargaPilares[0].cargaSolicitanteKN").isNumber())
 			.andExpect(jsonPath("$.casaAraucaria.solicitacoes.limitesCargaPilares[0].limiteResistenteKN").isNumber())

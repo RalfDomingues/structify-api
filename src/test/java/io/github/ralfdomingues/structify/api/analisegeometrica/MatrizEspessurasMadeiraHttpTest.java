@@ -9,6 +9,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.ralfdomingues.structify.service.analisegeometrica.AnaliseGeometricaService;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.http.MediaType;
@@ -20,6 +21,23 @@ class MatrizEspessurasMadeiraHttpTest {
 	private final MockMvc api = MockMvcBuilders.standaloneSetup(
 		new AnaliseGeometricaController(new AnaliseGeometricaService())).build();
 	private final ObjectMapper json = new ObjectMapper();
+
+	@Test
+	void deveManterTodaARespostaIgualComOuSemLarguraLegadaDoEsteio() throws Exception {
+		String semLarguraLegada = resposta("""
+			{"comprimento":8,"altura":2.8,"espessura":0.10,
+			 "codigoMaterial":"TABUA_E_MATA_JUNTA","estruturaMadeira":{}}
+			""");
+		String larguraLegada = resposta("""
+			{"comprimento":8,"altura":2.8,"espessura":0.10,
+			 "codigoMaterial":"TABUA_E_MATA_JUNTA",
+			 "estruturaMadeira":{"larguraPilar":0.25}}
+			""");
+
+		assertThat(json.readTree(larguraLegada))
+			.as("larguraPilar é legado: não pode alterar geometria, cargas, resistências ou quantitativos")
+			.isEqualTo(json.readTree(semLarguraLegada));
+	}
 
 	@ParameterizedTest(name = "parede {0} m, tábua {1} m")
 	@CsvSource({"0.10, 0.025, 0.19, 7.7041", "0.15, 0.0375, 0.22, 26.0012",
@@ -60,7 +78,9 @@ class MatrizEspessurasMadeiraHttpTest {
 				.path("cargaLinearMedia").decimalValue());
 		for (JsonNode peca : casa.path("inventarioEstrutura").path("pecas"))
 			if ("PILAR".equals(peca.path("tipo").asText()))
-				assertThat(peca.path("larguraSecao").decimalValue()).isEqualByComparingTo(larguraEsteio);
+				assertThat(peca.path("larguraSecao").decimalValue())
+					.as("A largura legada %s não governa a seção automática", larguraEsteio)
+					.isEqualByComparingTo("0.10");
 		for (String tipo : new String[] {"baldrames", "frechais"})
 			for (JsonNode viga : casa.path("solicitacoes").path(tipo))
 				assertThat(viga.path("resistenciaFlexao").path("limiteCargaEquivalenteKN").decimalValue())
@@ -80,5 +100,11 @@ class MatrizEspessurasMadeiraHttpTest {
 		for (JsonNode regra : analise.path("resultadosRegrasTecnicas"))
 			if (codigo.equals(regra.path("codigoRegra").asText())) return regra;
 		throw new AssertionError("Regra ausente: " + codigo);
+	}
+
+	private String resposta(String corpo) throws Exception {
+		return api.perform(post("/api/analises-geometricas")
+			.contentType(MediaType.APPLICATION_JSON).content(corpo))
+			.andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
 	}
 }

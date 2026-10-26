@@ -14,26 +14,30 @@ final class MontadorPecasInventarioMadeira {
 			BigDecimal inicio = eixos.get(indice);
 			BigDecimal fim = eixos.get(indice + 1);
 			pecas.add(criarViga(InventarioEstruturaMadeira.TipoPeca.BALDRAME, indice + 1,
-				inicio, fim, parametros));
+				inicio, fim, parametros, parametros.larguraViga()));
 			pecas.add(criarViga(InventarioEstruturaMadeira.TipoPeca.FRECHAL, indice + 1,
-				inicio, fim, parametros));
+				inicio, fim, parametros, parametros.larguraFrechal(indice + 1)));
 		}
 		for (int indice = 0; indice <= quantidadePaineis; indice++) {
 			BigDecimal eixo = eixos.get(indice);
-			BigDecimal volume = altura.multiply(parametros.larguraPilar()).multiply(parametros.profundidadePilar());
+			BigDecimal largura = parametros.larguraPilar(indice + 1);
+			BigDecimal profundidade = parametros.largurasPilares().isEmpty()
+				? parametros.profundidadePilar() : largura;
+			BigDecimal volume = altura.multiply(largura).multiply(profundidade);
 			pecas.add(new InventarioEstruturaMadeira.Peca(InventarioEstruturaMadeira.TipoPeca.PILAR,
-				indice + 1, eixo, eixo, BigDecimal.ZERO, altura, parametros.larguraPilar(),
-				parametros.profundidadePilar(), volume, volume.multiply(parametros.pesoEspecifico())));
+				indice + 1, eixo, eixo, BigDecimal.ZERO, altura, largura,
+				profundidade, volume, volume.multiply(parametros.pesoEspecifico())));
 		}
 		return List.copyOf(pecas);
 	}
 
 	private InventarioEstruturaMadeira.Peca criarViga(InventarioEstruturaMadeira.TipoPeca tipo,
-		int indice, BigDecimal inicio, BigDecimal fim, InventarioEstruturaMadeira.Parametros parametros) {
+		int indice, BigDecimal inicio, BigDecimal fim, InventarioEstruturaMadeira.Parametros parametros,
+		BigDecimal largura) {
 		BigDecimal comprimento = fim.subtract(inicio);
-		BigDecimal volume = comprimento.multiply(parametros.larguraViga()).multiply(parametros.alturaViga());
+		BigDecimal volume = comprimento.multiply(largura).multiply(parametros.alturaViga());
 		return new InventarioEstruturaMadeira.Peca(tipo, indice, inicio, fim, comprimento, BigDecimal.ZERO,
-			parametros.larguraViga(), parametros.alturaViga(), volume,
+			largura, parametros.alturaViga(), volume,
 			volume.multiply(parametros.pesoEspecifico()));
 	}
 }

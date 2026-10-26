@@ -11,6 +11,21 @@ class CalculadoraPisoMadeiraTest {
 	private final CalculadoraPisoMadeira calculadora = new CalculadoraPisoMadeira();
 
 	@Test
+	void estimaFlexaoDaFaixaDeAssoalhoPorMetroNoEspacamentoMaximoDosBarrotes() {
+		var faixa = calcularComUso("RESIDENCIAL_GERAL", null).solicitacaoAssoalho();
+
+		// Faixa de 1 m, vão de 0,50 m, espessura de 25 mm; qG = 0,025 × 5,3955.
+		// Md = 1,3 × (qG × L²/8) + 1,4 × (1,5 × L²/8) = 0,0711048047 kN·m.
+		assertThat(faixa.momentoPermanenteCaracteristico()).isEqualByComparingTo("0.004215234375");
+		assertThat(faixa.momentoVariavelCaracteristico()).isEqualByComparingTo("0.0468750000");
+		assertThat(faixa.resistenciaFlexao().momentoSolicitanteKNm())
+			.isEqualByComparingTo("0.0711048046875");
+		assertThat(faixa.resistenciaFlexao().momentoResistenteKNm())
+			.isEqualByComparingTo("0.5104168300000");
+		assertThat(faixa.resistenciaFlexao().secaoAtende()).isTrue();
+	}
+
+	@Test
 	void deveManterReacaoExternaNoExtremoFinalQuandoHaApoioIntermediario() {
 		var resultado = calcular(List.of(new BigDecimal("2")));
 
@@ -41,6 +56,22 @@ class CalculadoraPisoMadeiraTest {
 		assertThat(reacoes).isEqualByComparingTo("14.460348");
 		assertThat(resultado.pesoBarrotesTotal()).isEqualByComparingTo(
 			resultado.volumeBarrotes().multiply(new BigDecimal("5.3955")));
+	}
+
+	@Test
+	void aumentaAlturaDeCadaBarroteQuandoAFlexaoDaSecaoInicialNaoAtende() {
+		var resultado = calculadora.calcular(new BigDecimal("8"), new BigDecimal("6"),
+			new BigDecimal("0.025"), "RESIDENCIAL_GERAL", null,
+			List.of(BigDecimal.ZERO, new BigDecimal("8")));
+
+		assertThat(resultado.barrotes()).hasSize(16);
+		assertThat(resultado.barrotes()).allSatisfy(barrote -> {
+			assertThat(barrote.solicitacao().largura()).isEqualByComparingTo("0.08");
+			assertThat(barrote.solicitacao().altura()).isEqualByComparingTo("0.30");
+			assertThat(barrote.trechos()).allSatisfy(trecho ->
+				assertThat(trecho.solicitacao().resistenciaFlexao().secaoAtende()).isTrue());
+		});
+		assertThat(resultado.volumeBarrotes()).isGreaterThan(new BigDecimal("0.768"));
 	}
 
 	@Test

@@ -11,7 +11,7 @@ import java.util.List;
 final class MontadorPaineisCasaAraucaria {
 	private final CalculadorPainelCasaAraucaria calculadorPainel = new CalculadorPainelCasaAraucaria();
 
-	Resultado montar(Parede parede, List<Abertura> aberturas, BigDecimal larguraPilar,
+	Resultado montar(Parede parede, List<Abertura> aberturas, List<BigDecimal> largurasPilares,
 		List<BigDecimal> eixos) {
 		List<ResultadoCasaAraucaria.Painel> paineis = new ArrayList<>();
 		List<BigDecimal> pesos = new ArrayList<>();
@@ -21,7 +21,8 @@ final class MontadorPaineisCasaAraucaria {
 		for (int indice = 0; indice < quantidade; indice++) {
 			BigDecimal inicio = eixos.get(indice);
 			BigDecimal fim = eixos.get(indice + 1);
-			var painel = calculadorPainel.calcular(parede, aberturas, larguraPilar, vaos,
+			var painel = calculadorPainel.calcular(parede, aberturas, largurasPilares.get(indice),
+				largurasPilares.get(indice + 1), vaos,
 				inicio, fim, indice, quantidade);
 			paineis.add(painel.painel());
 			pesos.add(painel.peso());

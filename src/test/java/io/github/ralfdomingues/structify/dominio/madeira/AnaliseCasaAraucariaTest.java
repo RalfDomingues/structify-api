@@ -76,6 +76,43 @@ class AnaliseCasaAraucariaTest {
 	}
 
 	@Test
+	void deveAumentarAutomaticamenteLarguraDosFrechaisReprovadosPeloPiso() {
+		var paredeExemplo = new Parede(new BigDecimal("8"), new BigDecimal("2.8"), new BigDecimal("0.10"));
+		var resultado = analise.calcular(paredeExemplo, List.of(), new BigDecimal("0.19"), true,
+			new AnaliseCasaAraucaria.EntradaPiso(new BigDecimal("6"), new BigDecimal("0.025"),
+				"RESIDENCIAL_GERAL", null));
+
+		assertThat(resultado.solicitacoes().frechais()).hasSize(2).allSatisfy(frechal -> {
+			assertThat(frechal.largura()).isGreaterThan(new BigDecimal("0.10"));
+			assertThat(frechal.largura()).isLessThanOrEqualTo(new BigDecimal("0.30"));
+			assertThat(frechal.resistenciaFlexao().secaoAtende()).isTrue();
+		});
+		assertThat(resultado.inventarioEstrutura().pecasDoTipo(InventarioEstruturaMadeira.TipoPeca.FRECHAL))
+			.extracting(InventarioEstruturaMadeira.Peca::larguraSecao)
+			.containsExactlyElementsOf(resultado.solicitacoes().frechais().stream()
+				.map(CalculadoraVigaMadeira.Resultado::largura).toList());
+		assertThat(resultado.hipotese()).contains("ajustada automaticamente");
+	}
+
+	@Test
+	void deveDimensionarCadaEsteioPelaCargaAxialQueRecebe() {
+		var resultado = analise.calcular(parede, List.of(), null, true,
+			null, new BigDecimal("300"), BigDecimal.ZERO);
+		var pilares = resultado.inventarioEstrutura().pecasDoTipo(InventarioEstruturaMadeira.TipoPeca.PILAR);
+
+		assertThat(pilares).hasSize(3);
+		assertThat(pilares.get(1).larguraSecao()).isGreaterThan(pilares.get(0).larguraSecao());
+		assertThat(pilares.get(0).larguraSecao()).isEqualByComparingTo(pilares.get(2).larguraSecao());
+		assertThat(pilares).allSatisfy(pilar -> {
+			assertThat(pilar.larguraSecao()).isGreaterThanOrEqualTo(new BigDecimal("0.10"));
+			assertThat(pilar.larguraSecao()).isLessThanOrEqualTo(new BigDecimal("0.30"));
+			assertThat(pilar.larguraSecao()).isEqualByComparingTo(pilar.alturaOuProfundidadeSecao());
+		});
+		assertThat(resultado.solicitacoes().limitesCargaPilares()).allSatisfy(limite ->
+			assertThat(limite.capacidadeSuficiente()).isTrue());
+	}
+
+	@Test
 	void deveRejeitarParcelaCompartilhadaIncompletaOuDuplicadaPorPisoIndividual() {
 		assertThatThrownBy(() -> analise.calcular(parede, List.of(), new BigDecimal("0.19"), true,
 			null, new BigDecimal("12"), null))
@@ -110,7 +147,7 @@ class AnaliseCasaAraucariaTest {
 		assertThat(resultado.pisoSuperior().volumeBarrotes()).isEqualByComparingTo("0.768");
 		assertThat(resultado.pisoSuperior().volumeAssoalho()).isEqualByComparingTo("0.600000");
 		assertThat(resultado.pisoSuperior().volumeTotal()).isEqualByComparingTo("1.368000");
-		assertThat(resultado.pisoSuperior().memoriaCalculo()).contains("8 × 20 cm");
+		assertThat(resultado.pisoSuperior().memoriaCalculo()).contains("altura inicial de 20 cm");
 		assertThat(resultado.solicitacoes().frechais()).allSatisfy(frechal ->
 			assertThat(frechal.resistenciaFlexao().secaoAtende()).isTrue());
 		BigDecimal cargaBarrotes = resultado.pisoSuperior().barrotes().stream()
@@ -169,10 +206,10 @@ class AnaliseCasaAraucariaTest {
 			assertThat(painel.vedacao().quantidadeTabuas()).isPositive();
 			assertThat(painel.vedacao().quantidadeMataJuntas()).isPositive();
 		});
-		// Cada painel reserva 0,19 m no esteio externo e 0,095 m no esteio interno.
-		// Áreas: (4 - 0,19 - 0,095) × 3 = 11,145 m²; o segundo perde mais 1,2 m² do vão.
-		assertThat(resultado.paineis().get(0).vedacao().areaTabuas()).isEqualByComparingTo("11.145");
-		assertThat(resultado.paineis().get(1).vedacao().areaTabuas()).isEqualByComparingTo("9.945");
+		// A seção inicial automática é 10 cm: cada painel reserva 0,10 m no esteio externo e 0,05 m no interno.
+		// Áreas: (4 - 0,10 - 0,05) × 3 = 11,55 m²; o segundo perde mais 1,2 m² do vão.
+		assertThat(resultado.paineis().get(0).vedacao().areaTabuas()).isEqualByComparingTo("11.55");
+		assertThat(resultado.paineis().get(1).vedacao().areaTabuas()).isEqualByComparingTo("10.35");
 		assertThat(resultado.paineis()).extracting(painel -> painel.vedacao().quantidadeTabuas())
 			.containsExactly(13, 12);
 		assertThat(resultado.paineis().stream().mapToInt(p -> p.vedacao().quantidadeTabuas()).sum())

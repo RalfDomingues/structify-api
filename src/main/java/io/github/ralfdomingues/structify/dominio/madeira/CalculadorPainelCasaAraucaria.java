@@ -15,11 +15,13 @@ import java.util.List;
 final class CalculadorPainelCasaAraucaria {
 	private static final BigDecimal PESO_ESPECIFICO = new BigDecimal("5.3955");
 
-	Resultado calcular(Parede parede, List<Abertura> aberturas, BigDecimal larguraPilar,
+	Resultado calcular(Parede parede, List<Abertura> aberturas, BigDecimal larguraPilarInicio,
+		BigDecimal larguraPilarFim,
 		List<GeometriaMadeira.Vao> vaos, BigDecimal inicio, BigDecimal fim, int indice, int quantidade) {
-		BigDecimal metadePilar = larguraPilar.divide(BigDecimal.valueOf(2), 12, RoundingMode.HALF_UP);
-		BigDecimal inicioVedacao = inicio.add(indice == 0 ? larguraPilar : metadePilar);
-		BigDecimal fimVedacao = fim.subtract(indice == quantidade - 1 ? larguraPilar : metadePilar);
+		BigDecimal inicioVedacao = inicio.add(indice == 0 ? larguraPilarInicio
+			: larguraPilarInicio.divide(BigDecimal.valueOf(2), 12, RoundingMode.HALF_UP));
+		BigDecimal fimVedacao = fim.subtract(indice == quantidade - 1 ? larguraPilarFim
+			: larguraPilarFim.divide(BigDecimal.valueOf(2), 12, RoundingMode.HALF_UP));
 		if (inicioVedacao.compareTo(fimVedacao) >= 0) {
 			throw new AnaliseGeometricaInvalidaException(
 				"A largura dos pilares não deixa espaço para a vedação; reduza a seção ou revise o comprimento");

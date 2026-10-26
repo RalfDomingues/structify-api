@@ -46,8 +46,6 @@ class AnaliseGeometricaRequestsAninhadasHttpTest {
 				"pilar.menorDimensao"),
 			caso(BASE.replace("\"fck\":25", "\"fck\":25},\"estruturaMadeira\":{\"larguraPilar\":0}"),
 				"estruturaMadeira.larguraPilar"),
-			caso(BASE.replace("\"fck\":25", "\"fck\":25},\"estruturaMadeira\":{\"larguraPilar\":null}"),
-				"estruturaMadeira.larguraPilar"),
 			caso(BASE.replace("\"fck\":25", "\"fck\":25},\"estruturaMadeira\":{\"larguraPilar\":0.10,"
 				+ "\"pisoSuperior\":{\"profundidade\":0,\"espessura\":0.03}}"),
 				"estruturaMadeira.pisoSuperior.profundidade"),

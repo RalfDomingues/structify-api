@@ -40,6 +40,14 @@ public final class InventarioEstruturaMadeira {
 				throw new IllegalArgumentException("Eixos dos paineis devem ser estritamente crescentes");
 			}
 		}
+		if (!parametros.largurasFrechais().isEmpty()
+			&& parametros.largurasFrechais().size() != eixos.size() - 1) {
+			throw new IllegalArgumentException("Deve haver uma largura calculada para cada frechal");
+		}
+		if (!parametros.largurasPilares().isEmpty()
+			&& parametros.largurasPilares().size() != eixos.size()) {
+			throw new IllegalArgumentException("Deve haver uma largura calculada para cada pilar");
+		}
 		List<Peca> pecas = MONTADOR_PECAS.montar(eixos, altura, parametros);
 		var totais = AGREGADOR_TOTAIS.calcular(pecas);
 		return new Resultado(pecas, totais.volume(), totais.peso(),
@@ -55,13 +63,38 @@ public final class InventarioEstruturaMadeira {
 	public enum TipoPeca { BALDRAME, FRECHAL, PILAR }
 
 	public record Parametros(BigDecimal larguraViga, BigDecimal alturaViga,
-		BigDecimal larguraPilar, BigDecimal profundidadePilar, BigDecimal pesoEspecifico) {
+		BigDecimal larguraPilar, BigDecimal profundidadePilar, BigDecimal pesoEspecifico,
+		List<BigDecimal> largurasFrechais, List<BigDecimal> largurasPilares) {
+		public Parametros(BigDecimal larguraViga, BigDecimal alturaViga,
+			BigDecimal larguraPilar, BigDecimal profundidadePilar, BigDecimal pesoEspecifico) {
+			this(larguraViga, alturaViga, larguraPilar, profundidadePilar, pesoEspecifico, List.of(), List.of());
+		}
+
+		public Parametros(BigDecimal larguraViga, BigDecimal alturaViga,
+			BigDecimal larguraPilar, BigDecimal profundidadePilar, BigDecimal pesoEspecifico,
+			List<BigDecimal> largurasFrechais) {
+			this(larguraViga, alturaViga, larguraPilar, profundidadePilar, pesoEspecifico,
+				largurasFrechais, List.of());
+		}
+
 		public Parametros {
 			validarPositivo(larguraViga, "Largura da viga");
 			validarPositivo(alturaViga, "Altura da viga");
 			validarPositivo(larguraPilar, "Largura do pilar");
 			validarPositivo(profundidadePilar, "Profundidade do pilar");
 			validarPositivo(pesoEspecifico, "Peso especifico");
+			largurasFrechais = largurasFrechais == null ? List.of() : List.copyOf(largurasFrechais);
+			largurasFrechais.forEach(largura -> validarPositivo(largura, "Largura do frechal"));
+			largurasPilares = largurasPilares == null ? List.of() : List.copyOf(largurasPilares);
+			largurasPilares.forEach(largura -> validarPositivo(largura, "Largura do pilar"));
+		}
+
+		BigDecimal larguraFrechal(int indice) {
+			return largurasFrechais.isEmpty() ? larguraViga : largurasFrechais.get(indice - 1);
+		}
+
+		BigDecimal larguraPilar(int indice) {
+			return largurasPilares.isEmpty() ? larguraPilar : largurasPilares.get(indice - 1);
 		}
 	}
 

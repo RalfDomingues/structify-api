@@ -19,7 +19,7 @@ final class MontadorTotaisPisoMadeira {
 					piso.fonte(), "Hipótese comercial provisória, sem reaproveitamento de cortes."))),
 			new TotalMaterial("Barrotes do piso superior", "un", BigDecimal.valueOf(piso.barrotes().size()),
 				piso.barrotes().stream().map(barrote -> new ParcelaMaterial("Barrote " + barrote.indice(), BigDecimal.ONE,
-					"Uma peça geométrica de 8 × 20 cm vencendo a profundidade do piso.", piso.fonte(),
+					"Uma peça geométrica com seção escolhida por barrote, vencendo a profundidade do piso.", piso.fonte(),
 					"Peça geométrica sem emendas ou plano de corte comercial.")).toList())
 		);
 	}
