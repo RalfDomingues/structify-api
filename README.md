@@ -17,12 +17,29 @@ DB_URL=jdbc:postgresql://localhost:5432/structify
 DB_USERNAME=structify
 DB_PASSWORD=senha_local
 CORS_ALLOWED_ORIGINS=http://localhost:4200,http://127.0.0.1:4200
-LOCAL_PROFILES_ENABLED=true
+LOCAL_PROFILES_ENABLED=false
+SESSION_COOKIE_SECURE=false
+SESSION_COOKIE_SAME_SITE=lax
 ```
 
 `CORS_ALLOWED_ORIGINS` aceita uma lista separada por vírgulas. Em produção, informe somente as origens que hospedam o frontend.
 
-`LOCAL_PROFILES_ENABLED=true` libera as rotas locais sem senha para perfis (`GET/POST /api/perfis-locais`, `PUT /api/perfis-locais/{id}`) e projetos (`GET/POST /api/perfis-locais/{id}/projetos`, `PUT/POST /api/perfis-locais/{id}/projetos/{projetoId}`). Salvar cria uma versão imutável em `POST /api/perfis-locais/{perfilId}/projetos/{projetoId}/versoes`; a versão atual é carregada por `GET .../versoes/atual`. Mantenha `false` em qualquer servidor compartilhado: selecionar um perfil não autentica o usuário nem protege seus dados.
+Contas novas usam `POST /api/autenticacao/cadastro`, `POST /api/autenticacao/login`, `GET /api/autenticacao/sessao`, `POST /api/autenticacao/logout` e `PUT /api/autenticacao/senha`. Projetos e versões da conta ficam em `/api/projetos`; o proprietário é sempre a identidade da sessão, sem ID de perfil na rota. O navegador obtém o CSRF por `GET /api/autenticacao/csrf` e envia `X-XSRF-TOKEN` nas operações de escrita. A sessão expira após 30 minutos de inatividade. A senha deve ter pelo menos 12 caracteres e não exceder 72 bytes em UTF-8, limite do BCrypt usado pela aplicação.
+
+O cookie de sessão é `HttpOnly`; `SESSION_COOKIE_SECURE=true` é o padrão para HTTPS. Defina `false` somente no desenvolvimento HTTP local. `SESSION_COOKIE_SAME_SITE=lax` atende origens no mesmo site; para frontend e API em sites diferentes sob HTTPS, configure `none` e valide cookies e CORS no navegador. `CORS_ALLOWED_ORIGINS` deve conter somente origens explícitas.
+
+Após três falhas de login para o mesmo e-mail normalizado dentro de uma janela de 15 minutos, novas tentativas são bloqueadas por 10 minutos e recebem `429` com `Retry-After`. O contador vive na memória do processo e não usa `X-Forwarded-For`; essa configuração atende uma instância única para demonstração, mas não compartilha limites entre réplicas e reinicia junto com a API. Como o bloqueio por conta pode ser abusado para impedir o próprio titular de entrar, antes de expor a aplicação publicamente avalie também limites por origem de rede no proxy confiável e monitoramento; não confie diretamente em cabeçalhos encaminhados. Antes de escalar, troque o contador por armazenamento compartilhado.
+
+`LOCAL_PROFILES_ENABLED=true` libera as rotas sem senha de perfis e projetos somente com o perfil Spring `local` (ou `test` durante testes), por exemplo `SPRING_PROFILES_ACTIVE=local` na máquina de desenvolvimento. Nunca ative o perfil `local` nem perfis sem senha em instalação pública. Os perfis e cenários anteriores permanecem no banco, mas não são associados automaticamente a contas; uma migração de propriedade exigirá regra de identificação verificada.
+
+### Antes de hospedar
+
+- Use HTTPS na URL pública e mantenha `SESSION_COOKIE_SECURE=true`; o `.env.example` define `false` apenas para desenvolvimento HTTP local. Use `SameSite=Lax` quando frontend e API forem same-site; domínios realmente cross-site podem exigir `SameSite=None; Secure` e uma validação real no navegador.
+- Configure `CORS_ALLOWED_ORIGINS` com as origens públicas exatas do frontend. Não use origem curinga com credenciais.
+- Mantenha `.env` e credenciais fora do Git; use segredo forte e exclusivo para a conta de banco da aplicação. Restrinja o PostgreSQL à rede privada da aplicação e conceda ao usuário do banco somente os privilégios necessários.
+- Não ative `LOCAL_PROFILES_ENABLED` nem o perfil `local`. Restrinja portas administrativas e do banco; exponha apenas o necessário pelo provedor.
+- O limite de login atual é process-local e pode ser abusado para bloquear temporariamente uma conta-alvo. A configuração do proxy/IP e limites no ponto de entrada precisam ser definidos com o provedor antes de acesso público; não aceite `X-Forwarded-For` diretamente. Réplicas exigem contador compartilhado.
+- Configure limite de tamanho e taxa de requisições no proxy para cadastro e rotas públicas de cálculo. Defina os cabeçalhos de segurança da aplicação estática, incluindo uma CSP compatível com a interface. Essas regras dependem do provedor de hospedagem.
 
 ## Execução e testes
 

@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
+import org.springframework.context.annotation.Profile;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/perfis-locais")
 @ConditionalOnProperty(name = "structify.perfis-locais.enabled", havingValue = "true")
+@Profile({"local", "test"})
 public class UsuarioLocalController {
 
 	private final UsuarioService service;

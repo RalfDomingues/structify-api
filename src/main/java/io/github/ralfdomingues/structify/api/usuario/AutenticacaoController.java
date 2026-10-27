@@ -1,0 +1,109 @@
+package io.github.ralfdomingues.structify.api.usuario;
+
+import io.github.ralfdomingues.structify.dominio.usuario.Conta;
+import io.github.ralfdomingues.structify.service.usuario.ContaService;
+import io.github.ralfdomingues.structify.service.usuario.TentativasLoginLimitador;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+@RestController
+@RequestMapping("/api/autenticacao")
+public class AutenticacaoController {
+    private final ContaService contas;
+    private final AuthenticationManager autenticador;
+    private final SecurityContextRepository contextos;
+    private final CsrfTokenRepository csrfRepository;
+    private final TentativasLoginLimitador tentativasLogin;
+
+    public AutenticacaoController(ContaService contas, AuthenticationManager autenticador,
+            SecurityContextRepository contextos, CsrfTokenRepository csrfRepository,
+            TentativasLoginLimitador tentativasLogin) {
+        this.contas = contas;
+        this.autenticador = autenticador;
+        this.contextos = contextos;
+        this.csrfRepository = csrfRepository;
+        this.tentativasLogin = tentativasLogin;
+    }
+
+    @GetMapping("/csrf")
+    public java.util.Map<String, String> csrf(CsrfToken token,
+            HttpServletRequest request, HttpServletResponse response) {
+        csrfRepository.saveToken(token, request, response);
+        return java.util.Map.of("token", token.getToken());
+    }
+
+    @PostMapping("/cadastro")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ContaResponse cadastrar(@Valid @RequestBody CadastroContaRequest request,
+            HttpServletRequest servletRequest, HttpServletResponse servletResponse) {
+        Conta conta = contas.cadastrar(request.nome(), request.email(), request.senha());
+        iniciarSessao(conta.getUsuarioId(), servletRequest, servletResponse);
+        return ContaResponse.de(conta);
+    }
+
+    @PostMapping("/login")
+    public ContaResponse login(@Valid @RequestBody LoginRequest request,
+            HttpServletRequest servletRequest, HttpServletResponse servletResponse) {
+        long segundosAguardar = tentativasLogin.segundosAguardar(request.email());
+        if (segundosAguardar > 0) {
+            servletResponse.setHeader("Retry-After", Long.toString(segundosAguardar));
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "E-mail ou senha inválidos");
+        }
+        if (ContaService.excedeLimiteBcrypt(request.senha())) {
+            tentativasLogin.registrarFalha(request.email());
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "E-mail ou senha inválidos");
+        }
+        try {
+            Authentication autenticacao = autenticador.authenticate(
+                new UsernamePasswordAuthenticationToken(request.email(), request.senha()));
+            UUID usuarioId = UUID.fromString(autenticacao.getName());
+            tentativasLogin.registrarSucesso(request.email());
+            iniciarSessao(usuarioId, servletRequest, servletResponse);
+            return ContaResponse.de(contas.obter(usuarioId));
+        } catch (BadCredentialsException erro) {
+            tentativasLogin.registrarFalha(request.email());
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "E-mail ou senha inválidos");
+        }
+    }
+
+    @GetMapping("/sessao")
+    public ContaResponse sessao(Authentication autenticacao) {
+        return ContaResponse.de(contas.obter(UUID.fromString(autenticacao.getName())));
+    }
+
+    @PostMapping("/logout")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void logout(HttpServletRequest request) {
+        SecurityContextHolder.clearContext();
+        if (request.getSession(false) != null) request.getSession(false).invalidate();
+    }
+
+    @PutMapping("/senha")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void trocarSenha(Authentication autenticacao, @Valid @RequestBody TrocaSenhaRequest request) {
+        contas.trocarSenha(UUID.fromString(autenticacao.getName()), request.senhaAtual(), request.novaSenha());
+    }
+
+    private void iniciarSessao(UUID usuarioId, HttpServletRequest request, HttpServletResponse response) {
+        if (request.getSession(false) != null) request.changeSessionId();
+        SecurityContext contexto = SecurityContextHolder.createEmptyContext();
+        contexto.setAuthentication(new UsernamePasswordAuthenticationToken(usuarioId.toString(), null,
+            java.util.List.of(() -> "USUARIO")));
+        SecurityContextHolder.setContext(contexto);
+        contextos.saveContext(contexto, request, response);
+    }
+}

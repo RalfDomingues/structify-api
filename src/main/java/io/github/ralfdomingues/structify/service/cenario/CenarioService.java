@@ -7,14 +7,12 @@ import io.github.ralfdomingues.structify.service.usuario.NormalizadorNomeLocal;
 import io.github.ralfdomingues.structify.service.comum.TradutorConflitoUnicidadeLocal;
 import java.util.List;
 import java.util.UUID;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
-@ConditionalOnProperty(name = "structify.perfis-locais.enabled", havingValue = "true")
 public class CenarioService {
 	private final CenarioRepository cenarios;
 	private final LocalizadorAcessoCenario localizador;

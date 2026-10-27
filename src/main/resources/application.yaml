@@ -18,6 +18,15 @@ spring:
   flyway:
     enabled: true
 
+server:
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        http-only: true
+        secure: ${SESSION_COOKIE_SECURE:true}
+        same-site: ${SESSION_COOKIE_SAME_SITE:lax}
+
 structify:
   perfis-locais:
     enabled: ${LOCAL_PROFILES_ENABLED:false}
