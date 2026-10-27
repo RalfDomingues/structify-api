@@ -2,7 +2,6 @@ package io.github.ralfdomingues.structify.config;
 
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
@@ -18,15 +17,20 @@ public class CorsConfig implements WebMvcConfigurer {
 
 	@Override
 	public void addCorsMappings(CorsRegistry registry) {
+		registry.addMapping("/api/autenticacao/**")
+			.allowedOrigins(corsProperties.allowedOriginsArray())
+			.allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
+			.allowedHeaders("Content-Type", "X-XSRF-TOKEN")
+			.allowCredentials(true);
+		registry.addMapping("/api/projetos/**")
+			.allowedOrigins(corsProperties.allowedOriginsArray())
+			.allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
+			.allowedHeaders("Content-Type", "X-XSRF-TOKEN")
+			.allowCredentials(true);
 		registry.addMapping("/api/**")
 			.allowedOrigins(corsProperties.allowedOriginsArray())
-			.allowedMethods(
-				HttpMethod.GET.name(),
-				HttpMethod.POST.name(),
-				HttpMethod.PUT.name(),
-				HttpMethod.DELETE.name(),
-				HttpMethod.OPTIONS.name()
-			)
-			.allowedHeaders("*");
+			.allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
+			.allowedHeaders("Content-Type", "X-XSRF-TOKEN")
+			.allowCredentials(false);
 	}
 }

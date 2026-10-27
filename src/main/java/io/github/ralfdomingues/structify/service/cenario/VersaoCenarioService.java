@@ -6,14 +6,12 @@ import io.github.ralfdomingues.structify.dominio.cenario.VersaoCenario;
 import io.github.ralfdomingues.structify.service.usuario.UsuarioRepository;
 import java.util.UUID;
 import java.util.List;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
-@ConditionalOnProperty(name = "structify.perfis-locais.enabled", havingValue = "true")
 public class VersaoCenarioService {
 	private final CenarioRepository cenarios;
 	private final VersaoCenarioRepository versoes;
