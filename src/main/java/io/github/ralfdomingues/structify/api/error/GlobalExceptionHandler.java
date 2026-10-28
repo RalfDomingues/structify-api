@@ -37,7 +37,7 @@ public class GlobalExceptionHandler {
 		return new RespostaErroApi(
 			HttpStatus.BAD_REQUEST.value(),
 			HttpStatus.BAD_REQUEST.getReasonPhrase(),
-			exception.getMessage(),
+			"Material não reconhecido",
 			List.of()
 		);
 	}

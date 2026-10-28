@@ -28,6 +28,11 @@ server:
         same-site: ${SESSION_COOKIE_SAME_SITE:lax}
 
 structify:
+  security:
+    session:
+      absolute-timeout: ${STRUCTIFY_SESSION_ABSOLUTE_TIMEOUT:12h}
+  http:
+    max-body-bytes: ${STRUCTIFY_MAX_BODY_BYTES:2097152}
   perfis-locais:
     enabled: ${LOCAL_PROFILES_ENABLED:false}
   cors:

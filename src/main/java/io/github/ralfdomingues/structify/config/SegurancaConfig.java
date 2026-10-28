@@ -5,6 +5,7 @@ import io.github.ralfdomingues.structify.service.usuario.ContaService;
 import jakarta.servlet.DispatcherType;
 import java.util.Arrays;
 import org.springframework.context.annotation.Bean;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 import org.springframework.http.HttpMethod;
@@ -62,7 +63,8 @@ public class SegurancaConfig {
     @Bean
     SecurityFilterChain seguranca(HttpSecurity http, Environment ambiente,
             SecurityContextRepository repositorioContextoSeguranca,
-            CsrfTokenRepository repositorioCsrf) throws Exception {
+            CsrfTokenRepository repositorioCsrf,
+            ObjectProvider<ValidarSessaoAutenticadaFilter> validarSessao) throws Exception {
         boolean modoLocal = Arrays.stream(ambiente.getActiveProfiles())
             .anyMatch(perfil -> perfil.equals("local") || perfil.equals("test"))
             && ambiente.getProperty("structify.perfis-locais.enabled", Boolean.class, false);
@@ -87,6 +89,8 @@ public class SegurancaConfig {
             })
             .exceptionHandling(excecao -> excecao.authenticationEntryPoint((request, response, erro) ->
                 response.sendError(401, "Autenticação necessária")));
+        validarSessao.ifAvailable(filtro -> http.addFilterAfter(filtro,
+            org.springframework.security.web.context.SecurityContextHolderFilter.class));
         return http.build();
     }
 }

@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.ralfdomingues.structify.e2e.factory.DadosTesteApi;
 import java.util.Map;
+import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +24,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @SpringBootTest
 @AutoConfigureMockMvc
 class AutenticacaoControllerIntegracaoTest {
+	private static final String ATRIBUTO_AUTENTICADO_EM = "structify.autenticado-em";
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired JdbcTemplate banco;
@@ -148,6 +150,67 @@ class AutenticacaoControllerIntegracaoTest {
             banco.update("delete from usuarios where id = ?", id);
         }
     }
+
+	@Test
+	void trocaDeSenhaRevogaOutrasSessoesDaConta() throws Exception {
+		Sessao primeira = new Sessao();
+		Sessao segunda = new Sessao();
+		String email = "revogacao-" + UUID.randomUUID() + "@exemplo.test";
+		UUID id = UUID.fromString(id(primeira.enviar("POST", "/api/autenticacao/cadastro",
+			Map.of("nome", "Conta de teste", "email", email, "senha", "senha-ficticia-123"))));
+		try {
+			assertThat(segunda.enviar("POST", "/api/autenticacao/login",
+				Map.of("email", email, "senha", "senha-ficticia-123")).getResponse().getStatus()).isEqualTo(200);
+			assertThat(primeira.enviar("PUT", "/api/autenticacao/senha",
+				Map.of("senhaAtual", "senha-ficticia-123", "novaSenha", "nova-ficticia-12345"))
+				.getResponse().getStatus()).isEqualTo(204);
+			assertThat(segunda.enviar("GET", "/api/projetos", null).getResponse().getStatus()).isEqualTo(401);
+		} finally {
+			banco.update("delete from contas where usuario_id = ?", id);
+			banco.update("delete from usuarios where id = ?", id);
+		}
+	}
+
+	@Test
+	void sessaoExpiraNoPrazoAbsolutoMesmoComAtividade() throws Exception {
+		Sessao navegador = new Sessao();
+		String email = "expiracao-" + UUID.randomUUID() + "@exemplo.test";
+		UUID id = UUID.fromString(id(navegador.enviar("POST", "/api/autenticacao/cadastro",
+			Map.of("nome", "Conta de teste", "email", email, "senha", "senha-ficticia-123"))));
+		try {
+			navegador.sessao.setAttribute(ATRIBUTO_AUTENTICADO_EM, Instant.now().minusSeconds(13 * 60 * 60));
+			assertThat(navegador.enviar("GET", "/api/projetos", null).getResponse().getStatus()).isEqualTo(401);
+		} finally {
+			banco.update("delete from contas where usuario_id = ?", id);
+			banco.update("delete from usuarios where id = ?", id);
+		}
+	}
+
+	@Test
+	void limitaTentativasDaSenhaAtualSemAlterarSenhaOriginal() throws Exception {
+		Sessao navegador = new Sessao();
+		String email = "troca-limite-" + UUID.randomUUID() + "@exemplo.test";
+		UUID id = UUID.fromString(id(navegador.enviar("POST", "/api/autenticacao/cadastro",
+			Map.of("nome", "Conta de teste", "email", email, "senha", "senha-ficticia-123"))));
+		try {
+			for (int tentativa = 1; tentativa <= 3; tentativa++) {
+				assertThat(navegador.enviar("PUT", "/api/autenticacao/senha",
+					Map.of("senhaAtual", "incorreta-" + tentativa, "novaSenha", "nova-ficticia-12345"))
+					.getResponse().getStatus()).isEqualTo(400);
+			}
+			var bloqueada = navegador.enviar("PUT", "/api/autenticacao/senha",
+				Map.of("senhaAtual", "incorreta-4", "novaSenha", "nova-ficticia-12345")).getResponse();
+			assertThat(bloqueada.getStatus()).isEqualTo(429);
+			assertThat(bloqueada.getHeader("Retry-After")).isNotBlank();
+			assertThat(navegador.enviar("POST", "/api/autenticacao/logout", Map.of()).getResponse().getStatus())
+				.isEqualTo(204);
+			assertThat(navegador.enviar("POST", "/api/autenticacao/login",
+				Map.of("email", email, "senha", "senha-ficticia-123")).getResponse().getStatus()).isEqualTo(200);
+		} finally {
+			banco.update("delete from contas where usuario_id = ?", id);
+			banco.update("delete from usuarios where id = ?", id);
+		}
+	}
 
     @Test
     void limitaTentativasRepetidasDeLoginComRetryAfter() throws Exception {

@@ -7,11 +7,13 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.util.List;
 
 public record SolicitacoesVigasCompartilhadasRequest(
-	@NotEmpty List<@NotNull @Valid TramoRequest> tramos
+	@NotEmpty @Size(max = 100, message = "a solicitação não pode exceder 100 tramos")
+	List<@NotNull @Valid TramoRequest> tramos
 ) {
 	public List<CalculadoraSolicitacoesVigaCompartilhada.EntradaTramo> paraDominio() {
 		return tramos.stream().map(TramoRequest::paraDominio).toList();
@@ -23,7 +25,8 @@ public record SolicitacoesVigasCompartilhadasRequest(
 		@NotNull @Positive BigDecimal largura,
 		@NotNull @Positive BigDecimal altura,
 		@NotNull @DecimalMin("20.0") BigDecimal fck,
-		@NotEmpty List<@NotNull @Valid TrechoRequest> trechos
+		@NotEmpty @Size(max = 100, message = "um tramo não pode exceder 100 trechos")
+		List<@NotNull @Valid TrechoRequest> trechos
 	) {
 		public CalculadoraSolicitacoesVigaCompartilhada.EntradaTramo paraDominio() {
 			return new CalculadoraSolicitacoesVigaCompartilhada.EntradaTramo(identificador, comprimento,

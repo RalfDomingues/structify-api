@@ -3,9 +3,7 @@ package io.github.ralfdomingues.structify.service.usuario;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
-import java.util.Map;
 import org.springframework.stereotype.Component;
 
 /** Limite process-local por e-mail normalizado, sem depender de cabeçalhos de proxy. */
@@ -25,8 +23,12 @@ public class TentativasLoginLimitador {
 
     public synchronized long segundosAguardar(String email) {
         Instant agora = relogio.instant();
-        limparExpirados(agora);
-        Estado estado = estados.get(chave(email));
+        String chave = chave(email);
+        Estado estado = estados.get(chave);
+        if (estado != null && expirado(estado, agora)) {
+            estados.remove(chave);
+            estado = null;
+        }
         if (estado == null || estado.bloqueadoAte() == null) return 0;
         long milissegundos = Duration.between(agora, estado.bloqueadoAte()).toMillis();
         return Math.max(1, (milissegundos + 999) / 1000);
@@ -34,16 +36,21 @@ public class TentativasLoginLimitador {
 
     public synchronized void registrarFalha(String email) {
         Instant agora = relogio.instant();
-        limparExpirados(agora);
         String chave = chave(email);
         Estado atual = estados.get(chave);
+        if (atual != null && expirado(atual, agora)) {
+            estados.remove(chave);
+            atual = null;
+        }
         int falhas = atual == null ? 1 : atual.falhas() + 1;
         Instant inicio = atual == null ? agora : atual.inicioJanela();
         Instant bloqueadoAte = falhas >= FALHAS_ATE_BLOQUEIO ? agora.plus(DURACAO_BLOQUEIO) : null;
 
         if (atual == null && estados.size() >= MAXIMO_CHAVES) {
-            Iterator<String> maisAntiga = estados.keySet().iterator();
-            if (maisAntiga.hasNext()) { estados.remove(maisAntiga.next()); }
+            // O mapa é access-order: remove a chave menos recentemente consultada em O(1).
+            // Entradas expiradas são removidas quando voltam a ser consultadas.
+            String menosRecente = estados.keySet().iterator().next();
+            estados.remove(menosRecente);
         }
         estados.put(chave, new Estado(falhas, inicio, bloqueadoAte));
     }
@@ -52,12 +59,9 @@ public class TentativasLoginLimitador {
         estados.remove(chave(email));
     }
 
-    private void limparExpirados(Instant agora) {
-        estados.entrySet().removeIf(entrada -> {
-            Estado estado = entrada.getValue();
-            return !agora.isBefore(estado.inicioJanela().plus(JANELA))
-                || estado.bloqueadoAte() != null && !agora.isBefore(estado.bloqueadoAte());
-        });
+    private boolean expirado(Estado estado, Instant agora) {
+        return !agora.isBefore(estado.inicioJanela().plus(JANELA))
+            || estado.bloqueadoAte() != null && !agora.isBefore(estado.bloqueadoAte());
     }
 
     private String chave(String email) { return ContaService.normalizarEmail(email); }

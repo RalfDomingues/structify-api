@@ -434,7 +434,7 @@ class AnaliseGeometricaControllerTest {
 					}
 					"""))
 			.andExpect(status().isBadRequest())
-			.andExpect(jsonPath("$.mensagem").value("Material não encontrado: MATERIAL_INVALIDO"));
+			.andExpect(jsonPath("$.mensagem").value("Material não reconhecido"));
 	}
 
 	@Test
@@ -455,6 +455,40 @@ class AnaliseGeometricaControllerTest {
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.campos[0].campo").value("aberturas[0].quantidade"))
 			.andExpect(jsonPath("$.campos[0].mensagem").value("quantidade da abertura deve ser maior que zero"));
+
+		verifyNoInteractions(analiseGeometricaService);
+	}
+
+	@Test
+	void deveRejeitarQuantidadeDeAberturasAcimaDoLimiteAntesDoCalculo() throws Exception {
+		mockMvc.perform(post("/api/analises-geometricas")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{
+					  "comprimento": 4,
+					  "altura": 3,
+					  "espessura": 0.15,
+					  "codigoMaterial": "BLOCO_CERAMICO",
+					  "aberturas": [
+					    { "tipo": "PORTA", "largura": 0.8, "altura": 2.1, "quantidade": 101 }
+					  ]
+					}
+					"""))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.campos[0].campo").value("aberturas[0].quantidade"));
+
+		verifyNoInteractions(analiseGeometricaService);
+	}
+
+	@Test
+	void deveRejeitarComprimentoQueExcedeOTetoAntesDoCalculo() throws Exception {
+		mockMvc.perform(post("/api/analises-geometricas")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"comprimento":1001,"altura":3,"espessura":0.15,"codigoMaterial":"BLOCO_CERAMICO"}
+					"""))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.campos[0].campo").value("comprimento"));
 
 		verifyNoInteractions(analiseGeometricaService);
 	}

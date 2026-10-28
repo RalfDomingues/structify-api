@@ -3,6 +3,7 @@ package io.github.ralfdomingues.structify.api.analisegeometrica;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.Abertura;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.TipoAbertura;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import java.math.BigDecimal;
@@ -21,6 +22,7 @@ public record AberturaRequest(
 
 	@NotNull(message = "quantidade da abertura é obrigatória")
 	@Min(value = 1, message = "quantidade da abertura deve ser maior que zero")
+	@Max(value = 100, message = "quantidade da abertura não pode exceder 100")
 	Integer quantidade,
 
 	@Positive(message = "posição horizontal da abertura deve ser maior que zero")

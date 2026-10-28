@@ -7,6 +7,11 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
@@ -38,6 +43,28 @@ class TentativasLoginLimitadorTest {
         for (int tentativa = 0; tentativa < 3; tentativa++) limitador.registrarFalha("pessoa@exemplo.com");
 
         assertThat(limitador.segundosAguardar("pessoa@exemplo.com")).isEqualTo(600);
+    }
+
+    @Test
+    void conservaBloqueiosComTrintaContasEmTentativasConcorrentes() throws Exception {
+        TentativasLoginLimitador limitador = new TentativasLoginLimitador(
+            new RelogioFalso(Instant.parse("2026-10-27T12:00:00Z")));
+        var inicio = new CountDownLatch(1);
+        try (var trabalhadores = Executors.newFixedThreadPool(30)) {
+            List<java.util.concurrent.Future<?>> tarefas = new ArrayList<>();
+            for (int conta = 0; conta < 30; conta++) {
+                String email = "concorrente-" + conta + "@exemplo.test";
+                tarefas.add(trabalhadores.submit(() -> {
+                    inicio.await();
+                    for (int tentativa = 0; tentativa < 3; tentativa++) limitador.registrarFalha(email);
+                    return null;
+                }));
+            }
+            inicio.countDown();
+            for (var tarefa : tarefas) tarefa.get(5, TimeUnit.SECONDS);
+        }
+        for (int conta = 0; conta < 30; conta++)
+            assertThat(limitador.segundosAguardar("concorrente-" + conta + "@exemplo.test")).isEqualTo(600);
     }
 
     private static final class RelogioFalso extends Clock {
