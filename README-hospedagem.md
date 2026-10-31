@@ -8,13 +8,20 @@ Mantenha os dois repositórios privados lado a lado dentro de `/home/ubuntu/stru
 
 - `/home/ubuntu/structify/api`: repositório `structify-api`
 - `/home/ubuntu/structify/web`: repositório `structify-web`
-- `/home/ubuntu/structify/.env`: variáveis secretas e valores específicos do ambiente, fora do Git
+- `/home/ubuntu/structify/.env`: valores secretos e específicos do ambiente; este arquivo permanece fora do Git
 
-O arquivo `.env` precisa conter `POSTGRES_USER`, `POSTGRES_PASSWORD` e `CORS_ALLOWED_ORIGINS` com a origem HTTPS pública exata. Restrinja suas permissões no host.
+O modelo versionado em `staging.env.example` documenta os nomes das variáveis esperadas. O `.env` usado pelo Compose contém `POSTGRES_USER`, `POSTGRES_PASSWORD` e `CORS_ALLOWED_ORIGINS`. Para o endereço público atual, CORS deve corresponder exatamente a `https://structify.duckdns.org`.
+
+**Na instância já configurada, não substitua nem recrie o `.env`.** Preserve os valores atuais do banco; trocar usuário ou senha sem atualizar o PostgreSQL pode interromper a aplicação. Em uma instalação nova, copie o modelo para o diretório pai, preencha credenciais próprias e restrinja as permissões:
+
+```bash
+cp staging.env.example ../.env
+chmod 600 ../.env
+```
 
 ## Aplicar atualização no servidor
 
-Depois de atualizar os dois repositórios para a revisão desejada, rode a partir de `/home/ubuntu/structify/api`:
+Depois de atualizar os dois repositórios para as revisões desejadas, rode a partir de `/home/ubuntu/structify/api`:
 
 ```bash
 docker compose --env-file ../.env -f compose.staging.yaml config
@@ -27,7 +34,7 @@ Confira os serviços com:
 docker compose --env-file ../.env -f compose.staging.yaml ps
 ```
 
-A configuração do Compose não transfere nem cria o `.env`; mantenha os segredos existentes e faça backup antes de qualquer alteração destrutiva.
+A configuração do Compose não transfere nem cria o `.env`; faça backup seguro desse arquivo antes de alterações operacionais.
 
 ## Limites conhecidos
 
