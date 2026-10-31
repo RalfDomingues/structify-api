@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
+import java.math.BigDecimal;
 import io.github.ralfdomingues.structify.e2e.factory.DadosTesteApi;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -30,6 +31,15 @@ class ValidadorSnapshotCenarioTest {
 		((ObjectNode) valores.path("viga")).put("tipoUsoLaje", "RESIDENCIAL_GERAL");
 		((ObjectNode) valores.path("viga")).put("naturezaCargaAdicional", "PERMANENTE");
 		assertDoesNotThrow(() -> validador.validar(snapshot));
+	}
+
+	@Test
+	void rejeitaPrecisaoNumericaPatologicaEmSnapshot() {
+		ObjectNode snapshot = base();
+		((ObjectNode) snapshot.path("valores")).put("comprimento", new BigDecimal("1E-999999999"));
+		ResponseStatusException erro = assertThrows(ResponseStatusException.class,
+			() -> validador.validar(snapshot));
+		assertEquals(HttpStatus.BAD_REQUEST, erro.getStatusCode());
 	}
 
 	@ParameterizedTest(name = "{0}")

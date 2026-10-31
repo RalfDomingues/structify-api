@@ -5,6 +5,7 @@ import io.github.ralfdomingues.structify.dominio.usuario.Usuario;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.UUID;
+import java.time.Instant;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -46,14 +47,24 @@ public class ContaService {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sessão inválida"));
     }
 
-    @Transactional
-    public void trocarSenha(UUID usuarioId, String senhaAtual, String novaSenha) {
+    @Transactional(noRollbackFor = SenhaAtualIncorretaException.class)
+    public int trocarSenha(UUID usuarioId, String senhaAtual, String novaSenha) {
         validarTamanhoBcrypt(novaSenha);
-        Conta conta = obter(usuarioId);
+        Conta conta = contas.findPorIdParaAtualizar(usuarioId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sessão inválida"));
+        Instant agora = Instant.now();
+        Instant bloqueioAte = conta.getBloqueioTrocaSenhaAte();
+        if (bloqueioAte != null && agora.isBefore(bloqueioAte)) {
+            long segundos = Math.max(1, (bloqueioAte.toEpochMilli() - agora.toEpochMilli() + 999) / 1000);
+            throw new TrocaSenhaBloqueadaException(segundos);
+        }
         if (!senhas.matches(senhaAtual, conta.getSenhaHash())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Senha atual incorreta");
+            conta.registrarFalhaTrocaSenha(agora);
+            throw new SenhaAtualIncorretaException();
         }
         conta.trocarSenha(senhas.encode(novaSenha));
+        conta.limparFalhasTrocaSenha();
+        return conta.invalidarSessoes();
     }
 
     public static String normalizarEmail(String email) {

@@ -70,7 +70,7 @@ class GlobalExceptionHandlerTest {
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.status").value(400))
 			.andExpect(jsonPath("$.erro").value("Bad Request"))
-			.andExpect(jsonPath("$.mensagem").value("Material não encontrado: TESTE"))
+			.andExpect(jsonPath("$.mensagem").value("Material não reconhecido"))
 			.andExpect(jsonPath("$.campos.length()").value(0));
 
 		mockMvc.perform(get("/teste-analise-invalida"))

@@ -27,6 +27,15 @@ public class Conta {
     @Column(name = "criado_em", nullable = false)
     private Instant criadoEm;
 
+    @Column(name = "versao_sessao", nullable = false)
+    private int versaoSessao;
+
+    @Column(name = "falhas_troca_senha", nullable = false)
+    private int falhasTrocaSenha;
+
+    @Column(name = "bloqueio_troca_senha_ate")
+    private Instant bloqueioTrocaSenhaAte;
+
     protected Conta() {}
 
     public Conta(UUID usuarioId, String email, String senhaHash, String nome) {
@@ -43,5 +52,20 @@ public class Conta {
     public String getEmail() { return email; }
     public String getSenhaHash() { return senhaHash; }
     public String getNome() { return nome; }
+    public int getVersaoSessao() { return versaoSessao; }
     public void trocarSenha(String novoHash) { senhaHash = novoHash; }
+    public int invalidarSessoes() { return ++versaoSessao; }
+    public Instant getBloqueioTrocaSenhaAte() { return bloqueioTrocaSenhaAte; }
+    public void registrarFalhaTrocaSenha(Instant agora) {
+        if (bloqueioTrocaSenhaAte != null && !agora.isBefore(bloqueioTrocaSenhaAte)) {
+            falhasTrocaSenha = 0;
+            bloqueioTrocaSenhaAte = null;
+        }
+        falhasTrocaSenha++;
+        if (falhasTrocaSenha >= 3) bloqueioTrocaSenhaAte = agora.plusSeconds(600);
+    }
+    public void limparFalhasTrocaSenha() {
+        falhasTrocaSenha = 0;
+        bloqueioTrocaSenhaAte = null;
+    }
 }

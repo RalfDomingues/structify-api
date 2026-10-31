@@ -3,10 +3,13 @@ package io.github.ralfdomingues.structify.api.usuario;
 import io.github.ralfdomingues.structify.dominio.usuario.Conta;
 import io.github.ralfdomingues.structify.service.usuario.ContaService;
 import io.github.ralfdomingues.structify.service.usuario.TentativasLoginLimitador;
+import io.github.ralfdomingues.structify.service.usuario.SenhaAtualIncorretaException;
+import io.github.ralfdomingues.structify.service.usuario.TrocaSenhaBloqueadaException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import java.util.UUID;
+import java.time.Instant;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -23,6 +26,8 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping("/api/autenticacao")
 public class AutenticacaoController {
+    public static final String ATRIBUTO_VERSAO_SESSAO = "structify.versao-sessao";
+    public static final String ATRIBUTO_AUTENTICADO_EM = "structify.autenticado-em";
     private final ContaService contas;
     private final AuthenticationManager autenticador;
     private final SecurityContextRepository contextos;
@@ -51,7 +56,7 @@ public class AutenticacaoController {
     public ContaResponse cadastrar(@Valid @RequestBody CadastroContaRequest request,
             HttpServletRequest servletRequest, HttpServletResponse servletResponse) {
         Conta conta = contas.cadastrar(request.nome(), request.email(), request.senha());
-        iniciarSessao(conta.getUsuarioId(), servletRequest, servletResponse);
+        iniciarSessao(conta, servletRequest, servletResponse);
         return ContaResponse.de(conta);
     }
 
@@ -72,8 +77,9 @@ public class AutenticacaoController {
                 new UsernamePasswordAuthenticationToken(request.email(), request.senha()));
             UUID usuarioId = UUID.fromString(autenticacao.getName());
             tentativasLogin.registrarSucesso(request.email());
-            iniciarSessao(usuarioId, servletRequest, servletResponse);
-            return ContaResponse.de(contas.obter(usuarioId));
+            Conta conta = contas.obter(usuarioId);
+            iniciarSessao(conta, servletRequest, servletResponse);
+            return ContaResponse.de(conta);
         } catch (BadCredentialsException erro) {
             tentativasLogin.registrarFalha(request.email());
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "E-mail ou senha inválidos");
@@ -94,14 +100,29 @@ public class AutenticacaoController {
 
     @PutMapping("/senha")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void trocarSenha(Authentication autenticacao, @Valid @RequestBody TrocaSenhaRequest request) {
-        contas.trocarSenha(UUID.fromString(autenticacao.getName()), request.senhaAtual(), request.novaSenha());
+    public void trocarSenha(Authentication autenticacao, @Valid @RequestBody TrocaSenhaRequest request,
+            HttpServletRequest servletRequest, HttpServletResponse servletResponse) {
+        final int versao;
+        try {
+            versao = contas.trocarSenha(UUID.fromString(autenticacao.getName()), request.senhaAtual(), request.novaSenha());
+        } catch (SenhaAtualIncorretaException incorreta) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Senha atual incorreta");
+        } catch (TrocaSenhaBloqueadaException bloqueada) {
+            servletResponse.setHeader("Retry-After", Long.toString(bloqueada.getSegundosAguardar()));
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
+                "Muitas tentativas. Tente novamente mais tarde.");
+        }
+        if (servletRequest.getSession(false) != null)
+            servletRequest.getSession(false).setAttribute(ATRIBUTO_VERSAO_SESSAO, versao);
     }
 
-    private void iniciarSessao(UUID usuarioId, HttpServletRequest request, HttpServletResponse response) {
+    private void iniciarSessao(Conta conta, HttpServletRequest request, HttpServletResponse response) {
         if (request.getSession(false) != null) request.changeSessionId();
+        var sessao = request.getSession(true);
+        sessao.setAttribute(ATRIBUTO_VERSAO_SESSAO, conta.getVersaoSessao());
+        sessao.setAttribute(ATRIBUTO_AUTENTICADO_EM, Instant.now());
         SecurityContext contexto = SecurityContextHolder.createEmptyContext();
-        contexto.setAuthentication(new UsernamePasswordAuthenticationToken(usuarioId.toString(), null,
+        contexto.setAuthentication(new UsernamePasswordAuthenticationToken(conta.getUsuarioId().toString(), null,
             java.util.List.of(() -> "USUARIO")));
         SecurityContextHolder.setContext(contexto);
         contextos.saveContext(contexto, request, response);
