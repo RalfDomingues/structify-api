@@ -8,11 +8,13 @@ import io.github.ralfdomingues.structify.service.pilar.PilarCompartilhadoService
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(PilarCompartilhadoController.class)
+@AutoConfigureMockMvc(addFilters = false)
 @Import(PilarCompartilhadoService.class)
 class PilarCompartilhadoControllerIntegracaoTest {
 	@Autowired private MockMvc mockMvc;

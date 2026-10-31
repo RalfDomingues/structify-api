@@ -1,4 +1,6 @@
 spring:
+  profiles:
+    active: test
   application:
     name: structify-api-testes
   datasource:
@@ -13,6 +15,11 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/test-migration
+server:
+  servlet:
+    session:
+      cookie:
+        secure: false
 
 structify:
   perfis-locais:

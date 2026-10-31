@@ -10,6 +10,11 @@ final class ValidadorNumeroSnapshot {
 	private ValidadorNumeroSnapshot() { }
 
 	static boolean dentroDoLimite(JsonNode valor) {
-		return valor.isNumber() && valor.decimalValue().abs().compareTo(LIMITE) <= 0;
+		if (!valor.isNumber()) return false;
+		BigDecimal numero = valor.decimalValue();
+		// Escala limitada evita que números minúsculos com expoentes extremos
+		// disparen trabajo y asignaciones enormes en operaciones posteriores.
+		return numero.scale() >= -100 && numero.scale() <= 100
+			&& numero.abs().compareTo(LIMITE) <= 0;
 	}
 }

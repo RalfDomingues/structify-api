@@ -7,11 +7,13 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
+import org.springframework.context.annotation.Profile;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/perfis-locais/{usuarioId}/projetos")
 @ConditionalOnProperty(name = "structify.perfis-locais.enabled", havingValue = "true")
+@Profile({"local", "test"})
 public class CenarioLocalController {
 	private final CenarioService service;
 	private final VersaoCenarioService versoes;

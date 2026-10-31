@@ -11,6 +11,7 @@ final class ValidadorCamposSnapshot {
 	void validarConfiguracaoParede(JsonNode parede, String prefixo) {
 		validarCampos(parede.path("valores"), EsquemaCamposSnapshot.PAREDE, prefixo + "valores");
 		if (!parede.path("aberturas").isArray()) throw invalido(prefixo + "aberturas");
+		if (parede.path("aberturas").size() > 100) throw invalido(prefixo + "aberturas");
 		for (int indice = 0; indice < parede.path("aberturas").size(); indice++)
 			validarCampos(parede.path("aberturas").get(indice), EsquemaCamposSnapshot.ABERTURA,
 				prefixo + "aberturas[" + indice + "]");
