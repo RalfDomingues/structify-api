@@ -258,7 +258,7 @@ class AutenticacaoControllerIntegracaoTest {
                       .header("Access-Control-Request-Method", "POST"))
               .andReturn()
               .getResponse();
-      assertThat(calculo.getHeader("Access-Control-Allow-Credentials")).isNotEqualTo("true");
+      assertThat(calculo.getHeader("Access-Control-Allow-Credentials")).isEqualTo("true");
       var proibida =
           mvc.perform(
                   options("/api/projetos")

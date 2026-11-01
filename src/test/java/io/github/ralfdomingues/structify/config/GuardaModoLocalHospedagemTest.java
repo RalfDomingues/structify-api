@@ -19,6 +19,17 @@ class GuardaModoLocalHospedagemTest {
   }
 
   @Test
+  void recusaRotasLocaisNaHospedagemPublicaMesmoSemPerfilProd() {
+    var ambiente = new MockEnvironment();
+    ambiente.setProperty("structify.hosting.public", "true");
+    ambiente.setProperty("structify.perfis-locais.enabled", "true");
+
+    assertThatThrownBy(() -> new GuardaModoLocalHospedagem(ambiente).afterPropertiesSet())
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("hospedagem pública");
+  }
+
+  @Test
   void permiteModoLocalForaDaHospedagemPublica() {
     var ambiente = new MockEnvironment();
     ambiente.setActiveProfiles("local");

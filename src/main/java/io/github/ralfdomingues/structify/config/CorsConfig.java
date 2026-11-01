@@ -29,6 +29,19 @@ public class CorsConfig implements WebMvcConfigurer {
         .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
         .allowedHeaders("Content-Type", "X-XSRF-TOKEN")
         .allowCredentials(true);
+    for (String caminho :
+        new String[] {
+          "/api/analises-geometricas/**",
+          "/api/vigas-compartilhadas/**",
+          "/api/pilares-compartilhados/**"
+        }) {
+      registry
+          .addMapping(caminho)
+          .allowedOrigins(corsProperties.allowedOriginsArray())
+          .allowedMethods("POST", "OPTIONS")
+          .allowedHeaders("Content-Type", "X-XSRF-TOKEN")
+          .allowCredentials(true);
+    }
     registry
         .addMapping("/api/**")
         .allowedOrigins(corsProperties.allowedOriginsArray())

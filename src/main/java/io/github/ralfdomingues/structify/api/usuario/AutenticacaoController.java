@@ -2,6 +2,7 @@ package io.github.ralfdomingues.structify.api.usuario;
 
 import io.github.ralfdomingues.structify.dominio.usuario.Conta;
 import io.github.ralfdomingues.structify.service.usuario.ContaService;
+import io.github.ralfdomingues.structify.service.usuario.LimitePreAutenticacaoPorOrigem;
 import io.github.ralfdomingues.structify.service.usuario.SenhaAtualIncorretaException;
 import io.github.ralfdomingues.structify.service.usuario.TentativasLoginLimitador;
 import io.github.ralfdomingues.structify.service.usuario.TrocaSenhaBloqueadaException;
@@ -10,6 +11,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import java.time.Instant;
 import java.util.UUID;
+import org.springframework.core.env.Environment;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -33,18 +35,24 @@ public class AutenticacaoController {
   private final SecurityContextRepository contextos;
   private final CsrfTokenRepository csrfRepository;
   private final TentativasLoginLimitador tentativasLogin;
+  private final LimitePreAutenticacaoPorOrigem limitePorOrigem;
+  private final boolean hospedagemPublica;
 
   public AutenticacaoController(
       ContaService contas,
       AuthenticationManager autenticador,
       SecurityContextRepository contextos,
       CsrfTokenRepository csrfRepository,
-      TentativasLoginLimitador tentativasLogin) {
+      TentativasLoginLimitador tentativasLogin,
+      LimitePreAutenticacaoPorOrigem limitePorOrigem,
+      Environment ambiente) {
     this.contas = contas;
     this.autenticador = autenticador;
     this.contextos = contextos;
     this.csrfRepository = csrfRepository;
     this.tentativasLogin = tentativasLogin;
+    this.limitePorOrigem = limitePorOrigem;
+    this.hospedagemPublica = ambiente.getProperty("structify.hosting.public", Boolean.class, false);
   }
 
   @GetMapping("/csrf")
@@ -60,6 +68,7 @@ public class AutenticacaoController {
       @Valid @RequestBody CadastroContaRequest request,
       HttpServletRequest servletRequest,
       HttpServletResponse servletResponse) {
+    if (hospedagemPublica) limitePorOrigem.validarCadastro(origem(servletRequest));
     Conta conta = contas.cadastrar(request.nome(), request.email(), request.senha());
     iniciarSessao(conta, servletRequest, servletResponse);
     return ContaResponse.de(conta);
@@ -70,6 +79,7 @@ public class AutenticacaoController {
       @Valid @RequestBody LoginRequest request,
       HttpServletRequest servletRequest,
       HttpServletResponse servletResponse) {
+    if (hospedagemPublica) limitePorOrigem.validarLogin(origem(servletRequest));
     long segundosAguardar = tentativasLogin.segundosAguardar(request.email());
     if (segundosAguardar > 0) {
       servletResponse.setHeader("Retry-After", Long.toString(segundosAguardar));
@@ -141,5 +151,13 @@ public class AutenticacaoController {
             conta.getUsuarioId().toString(), null, java.util.List.of(() -> "USUARIO")));
     SecurityContextHolder.setContext(contexto);
     contextos.saveContext(contexto, request, response);
+  }
+
+  private String origem(HttpServletRequest request) {
+    String ipInformadoPeloProxy = request.getHeader("X-Structify-Client-IP");
+    if (ipInformadoPeloProxy != null
+        && !ipInformadoPeloProxy.isBlank()
+        && ipInformadoPeloProxy.length() <= 64) return ipInformadoPeloProxy.trim();
+    return request.getRemoteAddr();
   }
 }

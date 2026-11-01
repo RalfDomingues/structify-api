@@ -82,17 +82,21 @@ public class SegurancaConfig {
         Arrays.stream(ambiente.getActiveProfiles())
                 .anyMatch(perfil -> perfil.equals("local") || perfil.equals("test"))
             && ambiente.getProperty("structify.perfis-locais.enabled", Boolean.class, false);
-    String[] rotasSemEstado = {
+    String[] rotasCalculo = {
       "/api/analises-geometricas/**",
       "/api/vigas-compartilhadas/**",
       "/api/pilares-compartilhados/**"
     };
+    boolean hospedagemPublica =
+        ambiente.getProperty("structify.hosting.public", Boolean.class, false);
     String[] csrfDispensado =
-        modoLocal
-            ? new String[] {
-              rotasSemEstado[0], rotasSemEstado[1], rotasSemEstado[2], "/api/perfis-locais/**"
-            }
-            : rotasSemEstado;
+        hospedagemPublica
+            ? (modoLocal ? new String[] {"/api/perfis-locais/**"} : new String[0])
+            : (modoLocal
+                ? new String[] {
+                  rotasCalculo[0], rotasCalculo[1], rotasCalculo[2], "/api/perfis-locais/**"
+                }
+                : rotasCalculo);
     http.cors(Customizer.withDefaults())
         .csrf(
             csrf ->
@@ -109,13 +113,11 @@ public class SegurancaConfig {
                   .requestMatchers(
                       "/api/health",
                       "/api/materiais/**",
-                      "/api/analises-geometricas/**",
-                      "/api/vigas-compartilhadas/**",
-                      "/api/pilares-compartilhados/**",
                       "/api/autenticacao/csrf",
                       "/api/autenticacao/cadastro",
                       "/api/autenticacao/login")
                   .permitAll();
+              if (!hospedagemPublica) autorizacao.requestMatchers(rotasCalculo).permitAll();
               if (modoLocal) autorizacao.requestMatchers("/api/perfis-locais/**").permitAll();
               autorizacao.anyRequest().authenticated();
             })

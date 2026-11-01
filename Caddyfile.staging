@@ -9,7 +9,9 @@ structify.duckdns.org {
     }
 
     handle /api/* {
-        reverse_proxy api:8080
+        reverse_proxy api:8080 {
+            header_up X-Structify-Client-IP {remote_host}
+        }
     }
 
     handle {
