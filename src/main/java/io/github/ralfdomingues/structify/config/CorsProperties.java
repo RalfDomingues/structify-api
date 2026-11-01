@@ -6,7 +6,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "structify.cors")
 public record CorsProperties(List<String> allowedOrigins) {
 
-	public String[] allowedOriginsArray() {
-		return allowedOrigins.toArray(String[]::new);
-	}
+  public String[] allowedOriginsArray() {
+    return allowedOrigins.toArray(String[]::new);
+  }
 }

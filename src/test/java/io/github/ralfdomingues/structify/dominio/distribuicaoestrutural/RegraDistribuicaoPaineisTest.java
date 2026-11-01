@@ -8,18 +8,13 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class RegraDistribuicaoPaineisTest {
 
-	private final RegraDistribuicaoPaineis regra = new RegraDistribuicaoPaineis();
+  private final RegraDistribuicaoPaineis regra = new RegraDistribuicaoPaineis();
 
-	@ParameterizedTest
-	@CsvSource({
-		"3, 1",
-		"7, 1",
-		"8, 2",
-		"12, 3",
-		"20, 4",
-		"70, 16"
-	})
-	void deveEscolherPaineisProximosDoComprimentoEconomico(String comprimento, int quantidadeEsperada) {
-		assertThat(regra.calcularQuantidadePaineis(new BigDecimal(comprimento))).isEqualTo(quantidadeEsperada);
-	}
+  @ParameterizedTest
+  @CsvSource({"3, 1", "7, 1", "8, 2", "12, 3", "20, 4", "70, 16"})
+  void deveEscolherPaineisProximosDoComprimentoEconomico(
+      String comprimento, int quantidadeEsperada) {
+    assertThat(regra.calcularQuantidadePaineis(new BigDecimal(comprimento)))
+        .isEqualTo(quantidadeEsperada);
+  }
 }

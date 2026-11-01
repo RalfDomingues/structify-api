@@ -10,12 +10,17 @@ import java.util.List;
 
 /** Calcula a ação média de alvenaria atribuída a um painel estrutural. */
 final class CalculadorVedacaoAlvenariaPainel {
-	private final CalculadoraAcaoAlvenariaPorTrecho calculadoraAcao = new CalculadoraAcaoAlvenariaPorTrecho();
-	private final RegraCargaLinearAlvenaria regraCarga = new RegraCargaLinearAlvenaria();
+  private final CalculadoraAcaoAlvenariaPorTrecho calculadoraAcao =
+      new CalculadoraAcaoAlvenariaPorTrecho();
+  private final RegraCargaLinearAlvenaria regraCarga = new RegraCargaLinearAlvenaria();
 
-	BigDecimal calcular(Parede parede, List<Abertura> aberturas, Material material,
-		BigDecimal inicio, BigDecimal fim) {
-		BigDecimal pesoPorArea = regraCarga.pesoPorAreaNominal(parede, material);
-		return calculadoraAcao.acaoMedia(parede, aberturas, pesoPorArea, inicio, fim);
-	}
+  BigDecimal calcular(
+      Parede parede,
+      List<Abertura> aberturas,
+      Material material,
+      BigDecimal inicio,
+      BigDecimal fim) {
+    BigDecimal pesoPorArea = regraCarga.pesoPorAreaNominal(parede, material);
+    return calculadoraAcao.acaoMedia(parede, aberturas, pesoPorArea, inicio, fim);
+  }
 }

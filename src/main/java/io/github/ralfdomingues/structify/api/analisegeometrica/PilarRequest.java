@@ -6,11 +6,8 @@ import jakarta.validation.constraints.Positive;
 import java.math.BigDecimal;
 
 public record PilarRequest(
-	@NotNull(message = "altura livre do pilar é obrigatória")
-	@Positive(message = "altura livre do pilar deve ser maior que zero")
-	BigDecimal alturaLivre,
-
-	@DecimalMin(value = "0.14", message = "menor dimensão do pilar deve ser de pelo menos 0,14 m")
-	BigDecimal menorDimensao
-) {
-}
+    @NotNull(message = "altura livre do pilar é obrigatória")
+        @Positive(message = "altura livre do pilar deve ser maior que zero")
+        BigDecimal alturaLivre,
+    @DecimalMin(value = "0.14", message = "menor dimensão do pilar deve ser de pelo menos 0,14 m")
+        BigDecimal menorDimensao) {}

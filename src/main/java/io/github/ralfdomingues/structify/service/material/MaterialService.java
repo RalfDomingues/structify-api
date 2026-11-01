@@ -7,7 +7,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class MaterialService {
 
-	public List<Material> listarDisponiveis() {
-		return Material.listarDisponiveis();
-	}
+  public List<Material> listarDisponiveis() {
+    return Material.listarDisponiveis();
+  }
 }

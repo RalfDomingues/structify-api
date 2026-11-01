@@ -9,28 +9,31 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @EnableConfigurationProperties(CorsProperties.class)
 public class CorsConfig implements WebMvcConfigurer {
 
-	private final CorsProperties corsProperties;
+  private final CorsProperties corsProperties;
 
-	public CorsConfig(CorsProperties corsProperties) {
-		this.corsProperties = corsProperties;
-	}
+  public CorsConfig(CorsProperties corsProperties) {
+    this.corsProperties = corsProperties;
+  }
 
-	@Override
-	public void addCorsMappings(CorsRegistry registry) {
-		registry.addMapping("/api/autenticacao/**")
-			.allowedOrigins(corsProperties.allowedOriginsArray())
-			.allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
-			.allowedHeaders("Content-Type", "X-XSRF-TOKEN")
-			.allowCredentials(true);
-		registry.addMapping("/api/projetos/**")
-			.allowedOrigins(corsProperties.allowedOriginsArray())
-			.allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
-			.allowedHeaders("Content-Type", "X-XSRF-TOKEN")
-			.allowCredentials(true);
-		registry.addMapping("/api/**")
-			.allowedOrigins(corsProperties.allowedOriginsArray())
-			.allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
-			.allowedHeaders("Content-Type", "X-XSRF-TOKEN")
-			.allowCredentials(false);
-	}
+  @Override
+  public void addCorsMappings(CorsRegistry registry) {
+    registry
+        .addMapping("/api/autenticacao/**")
+        .allowedOrigins(corsProperties.allowedOriginsArray())
+        .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
+        .allowedHeaders("Content-Type", "X-XSRF-TOKEN")
+        .allowCredentials(true);
+    registry
+        .addMapping("/api/projetos/**")
+        .allowedOrigins(corsProperties.allowedOriginsArray())
+        .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
+        .allowedHeaders("Content-Type", "X-XSRF-TOKEN")
+        .allowCredentials(true);
+    registry
+        .addMapping("/api/**")
+        .allowedOrigins(corsProperties.allowedOriginsArray())
+        .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
+        .allowedHeaders("Content-Type", "X-XSRF-TOKEN")
+        .allowCredentials(false);
+  }
 }

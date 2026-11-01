@@ -18,25 +18,25 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class CenarioServiceTest {
-	@Mock CenarioRepository cenarios;
-	@Mock UsuarioRepository usuarios;
+  @Mock CenarioRepository cenarios;
+  @Mock UsuarioRepository usuarios;
 
-	@Test
-	void arquivaProjetoAtivoSemExcluirRegistro() {
-		UUID usuarioId = UUID.randomUUID();
-		UUID cenarioId = UUID.randomUUID();
-		Usuario usuario = new Usuario("Ana");
-		Cenario cenario = new Cenario(usuario, "Casa");
-		CenarioService service = new CenarioService(cenarios, usuarios);
-		when(usuarios.findByIdAndArquivadoFalse(usuarioId)).thenReturn(Optional.of(usuario));
-		when(cenarios.findByIdAndUsuario_IdAndArquivadoFalse(cenarioId, usuarioId))
-			.thenReturn(Optional.of(cenario));
+  @Test
+  void arquivaProjetoAtivoSemExcluirRegistro() {
+    UUID usuarioId = UUID.randomUUID();
+    UUID cenarioId = UUID.randomUUID();
+    Usuario usuario = new Usuario("Ana");
+    Cenario cenario = new Cenario(usuario, "Casa");
+    CenarioService service = new CenarioService(cenarios, usuarios);
+    when(usuarios.findByIdAndArquivadoFalse(usuarioId)).thenReturn(Optional.of(usuario));
+    when(cenarios.findByIdAndUsuario_IdAndArquivadoFalse(cenarioId, usuarioId))
+        .thenReturn(Optional.of(cenario));
 
-		service.arquivar(usuarioId, cenarioId);
+    service.arquivar(usuarioId, cenarioId);
 
-		assertTrue(cenario.isArquivado());
-		verify(usuarios).findByIdAndArquivadoFalse(usuarioId);
-		verify(cenarios).findByIdAndUsuario_IdAndArquivadoFalse(cenarioId, usuarioId);
-		verify(cenarios, never()).delete(any(Cenario.class));
-	}
+    assertTrue(cenario.isArquivado());
+    verify(usuarios).findByIdAndArquivadoFalse(usuarioId);
+    verify(cenarios).findByIdAndUsuario_IdAndArquivadoFalse(cenarioId, usuarioId);
+    verify(cenarios, never()).delete(any(Cenario.class));
+  }
 }

@@ -9,26 +9,32 @@ import org.springframework.web.server.ResponseStatusException;
 
 /** Centraliza a resolução de perfis e projetos ativos no escopo do usuário. */
 final class LocalizadorAcessoCenario {
-	private final CenarioRepository cenarios;
-	private final UsuarioRepository usuarios;
+  private final CenarioRepository cenarios;
+  private final UsuarioRepository usuarios;
 
-	LocalizadorAcessoCenario(CenarioRepository cenarios, UsuarioRepository usuarios) {
-		this.cenarios = cenarios;
-		this.usuarios = usuarios;
-	}
+  LocalizadorAcessoCenario(CenarioRepository cenarios, UsuarioRepository usuarios) {
+    this.cenarios = cenarios;
+    this.usuarios = usuarios;
+  }
 
-	Usuario usuarioAtivo(UUID usuarioId) {
-		return usuarios.findByIdAndArquivadoFalse(usuarioId)
-			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Perfil não encontrado"));
-	}
+  Usuario usuarioAtivo(UUID usuarioId) {
+    return usuarios
+        .findByIdAndArquivadoFalse(usuarioId)
+        .orElseThrow(
+            () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Perfil não encontrado"));
+  }
 
-	Cenario cenarioAtivo(UUID usuarioId, UUID cenarioId) {
-		return cenarios.findByIdAndUsuario_IdAndArquivadoFalse(cenarioId, usuarioId)
-			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Projeto não encontrado"));
-	}
+  Cenario cenarioAtivo(UUID usuarioId, UUID cenarioId) {
+    return cenarios
+        .findByIdAndUsuario_IdAndArquivadoFalse(cenarioId, usuarioId)
+        .orElseThrow(
+            () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Projeto não encontrado"));
+  }
 
-	Cenario bloquearCenarioAtivo(UUID usuarioId, UUID cenarioId) {
-		return cenarios.bloquearAtivoDoPerfil(usuarioId, cenarioId)
-			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Projeto não encontrado"));
-	}
+  Cenario bloquearCenarioAtivo(UUID usuarioId, UUID cenarioId) {
+    return cenarios
+        .bloquearAtivoDoPerfil(usuarioId, cenarioId)
+        .orElseThrow(
+            () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Projeto não encontrado"));
+  }
 }
