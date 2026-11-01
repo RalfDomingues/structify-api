@@ -5,6 +5,4 @@ import io.github.ralfdomingues.structify.dominio.madeira.ResultadoCasaAraucaria;
 
 /** Resultado composto da análise base e, quando solicitado, da Casa de Araucária. */
 public record ResultadoCasoUsoAnaliseGeometrica(
-	ResultadoAnaliseGeometrica analise,
-	ResultadoCasaAraucaria casaAraucaria
-) { }
+    ResultadoAnaliseGeometrica analise, ResultadoCasaAraucaria casaAraucaria) {}

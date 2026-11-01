@@ -6,8 +6,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class HealthController {
 
-	@GetMapping("/api/health")
-	public RespostaHealth verificar() {
-		return new RespostaHealth("UP", "structify-api");
-	}
+  @GetMapping("/api/health")
+  public RespostaHealth verificar() {
+    return new RespostaHealth("UP", "structify-api");
+  }
 }

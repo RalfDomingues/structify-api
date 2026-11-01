@@ -10,13 +10,20 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class PilarCompartilhadoService {
-	private final CalculadoraPilarConcreto calculadora = new CalculadoraPilarConcreto();
+  private final CalculadoraPilarConcreto calculadora = new CalculadoraPilarConcreto();
 
-	public ResultadoPilar calcular(PilarCompartilhadoRequest request) {
-		List<AcaoCaracteristicaPilar> acoes = request.acoes().stream().map(acao ->
-			new AcaoCaracteristicaPilar(acao.codigo(), acao.descricao(),
-				acao.valorCaracteristico(), acao.natureza())).toList();
-		return calculadora.calcular(new EntradaPilar(request.alturaLivre(), request.posicao(), null),
-			request.fck(), acoes);
-	}
+  public ResultadoPilar calcular(PilarCompartilhadoRequest request) {
+    List<AcaoCaracteristicaPilar> acoes =
+        request.acoes().stream()
+            .map(
+                acao ->
+                    new AcaoCaracteristicaPilar(
+                        acao.codigo(),
+                        acao.descricao(),
+                        acao.valorCaracteristico(),
+                        acao.natureza()))
+            .toList();
+    return calculadora.calcular(
+        new EntradaPilar(request.alturaLivre(), request.posicao(), null), request.fck(), acoes);
+  }
 }

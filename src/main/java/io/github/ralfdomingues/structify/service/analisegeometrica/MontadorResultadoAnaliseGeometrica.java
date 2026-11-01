@@ -11,25 +11,28 @@ import java.util.List;
 
 /** Monta a resposta estável da análise a partir dos resultados das etapas internas. */
 final class MontadorResultadoAnaliseGeometrica {
-	ResultadoAnaliseGeometrica montar(CalculadorGeometriaParede.Resultado geometria,
-		EstimativaMaterial estimativaMaterial, List<ResultadoRegraTecnica> regras,
-		ResultadoDistribuicaoEstrutural distribuicao, AvaliacaoConfiguracao avaliacao,
-		List<ElementoVao> elementosVao, ConsolidacaoMateriais consolidacaoMateriais) {
-		return new ResultadoAnaliseGeometrica(
-			geometria.areaBruta(),
-			geometria.volume(),
-			geometria.areaBruta(),
-			geometria.areaPortas(),
-			geometria.areaJanelas(),
-			geometria.areaAberturas(),
-			geometria.areaLiquida(),
-			geometria.memoriaCalculoAberturas(),
-			estimativaMaterial,
-			regras,
-			distribuicao,
-			avaliacao,
-			elementosVao,
-			consolidacaoMateriais
-		);
-	}
+  ResultadoAnaliseGeometrica montar(
+      CalculadorGeometriaParede.Resultado geometria,
+      EstimativaMaterial estimativaMaterial,
+      List<ResultadoRegraTecnica> regras,
+      ResultadoDistribuicaoEstrutural distribuicao,
+      AvaliacaoConfiguracao avaliacao,
+      List<ElementoVao> elementosVao,
+      ConsolidacaoMateriais consolidacaoMateriais) {
+    return new ResultadoAnaliseGeometrica(
+        geometria.areaBruta(),
+        geometria.volume(),
+        geometria.areaBruta(),
+        geometria.areaPortas(),
+        geometria.areaJanelas(),
+        geometria.areaAberturas(),
+        geometria.areaLiquida(),
+        geometria.memoriaCalculoAberturas(),
+        estimativaMaterial,
+        regras,
+        distribuicao,
+        avaliacao,
+        elementosVao,
+        consolidacaoMateriais);
+  }
 }

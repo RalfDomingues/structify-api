@@ -7,14 +7,20 @@ import java.util.List;
 
 /** Coordena a avaliação de conflitos entre aberturas e elementos estruturais locais. */
 final class VerificadorConflitosGeometricos {
-	private final VerificadorConflitosAberturas verificadorAberturas = new VerificadorConflitosAberturas();
-	private final VerificadorConflitosElementosVao verificadorElementos = new VerificadorConflitosElementosVao();
+  private final VerificadorConflitosAberturas verificadorAberturas =
+      new VerificadorConflitosAberturas();
+  private final VerificadorConflitosElementosVao verificadorElementos =
+      new VerificadorConflitosElementosVao();
 
-	void avaliar(List<Abertura> aberturas, List<ElementoVao> elementosVao,
-		ResultadoDistribuicaoEstrutural distribuicao, List<String> impedimentos,
-		List<String> ressalvas, List<String> atendidos) {
-		verificadorAberturas.avaliar(aberturas, distribuicao, impedimentos);
-		verificadorElementos.avaliar(elementosVao, aberturas, distribuicao,
-			impedimentos, ressalvas, atendidos);
-	}
+  void avaliar(
+      List<Abertura> aberturas,
+      List<ElementoVao> elementosVao,
+      ResultadoDistribuicaoEstrutural distribuicao,
+      List<String> impedimentos,
+      List<String> ressalvas,
+      List<String> atendidos) {
+    verificadorAberturas.avaliar(aberturas, distribuicao, impedimentos);
+    verificadorElementos.avaliar(
+        elementosVao, aberturas, distribuicao, impedimentos, ressalvas, atendidos);
+  }
 }

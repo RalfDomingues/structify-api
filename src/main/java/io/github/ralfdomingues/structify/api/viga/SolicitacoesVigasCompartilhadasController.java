@@ -10,15 +10,15 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/vigas-compartilhadas/solicitacoes")
 public class SolicitacoesVigasCompartilhadasController {
-	private final SolicitacoesVigasCompartilhadasService service;
+  private final SolicitacoesVigasCompartilhadasService service;
 
-	public SolicitacoesVigasCompartilhadasController(SolicitacoesVigasCompartilhadasService service) {
-		this.service = service;
-	}
+  public SolicitacoesVigasCompartilhadasController(SolicitacoesVigasCompartilhadasService service) {
+    this.service = service;
+  }
 
-	@PostMapping
-	public SolicitacoesVigasCompartilhadasResponse calcular(
-		@Valid @RequestBody SolicitacoesVigasCompartilhadasRequest request) {
-		return service.calcular(request);
-	}
+  @PostMapping
+  public SolicitacoesVigasCompartilhadasResponse calcular(
+      @Valid @RequestBody SolicitacoesVigasCompartilhadasRequest request) {
+    return service.calcular(request);
+  }
 }

@@ -11,10 +11,8 @@ import java.math.BigDecimal;
 import java.util.List;
 
 public record PilarCompartilhadoRequest(
-	@NotNull @Positive BigDecimal alturaLivre,
-	@NotNull @Positive BigDecimal fck,
-	@NotBlank @Pattern(regexp = "INTERMEDIARIO|EXTREMIDADE|CANTO") String posicao,
-	@NotEmpty @Size(max = 100, message = "o pilar não pode exceder 100 ações")
-	List<@NotNull @Valid AcaoPilarCompartilhadoRequest> acoes
-) {
-}
+    @NotNull @Positive BigDecimal alturaLivre,
+    @NotNull @Positive BigDecimal fck,
+    @NotBlank @Pattern(regexp = "INTERMEDIARIO|EXTREMIDADE|CANTO") String posicao,
+    @NotEmpty @Size(max = 100, message = "o pilar não pode exceder 100 ações")
+        List<@NotNull @Valid AcaoPilarCompartilhadoRequest> acoes) {}
