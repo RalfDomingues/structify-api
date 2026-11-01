@@ -12,17 +12,28 @@ import java.util.List;
 
 /** Consolida materiais estruturais em unidades e preserva os volumes sem composição. */
 final class ConsolidadorMateriaisCasaAraucaria {
-	private static final String MEMORIA = "Peças de madeira consolidadas em unidades inteiras; dimensões e volumes permanecem na memória. Sem plano otimizado de cortes ou verificação resistente.";
-	private final ConsolidadorMateriais consolidador = new ConsolidadorMateriais();
-	private final MontadorTotaisUnidadesMadeira montadorTotaisUnidades = new MontadorTotaisUnidadesMadeira();
+  private static final String MEMORIA =
+      "Peças de madeira consolidadas em unidades inteiras; dimensões e volumes permanecem na memória. Sem plano otimizado de cortes ou verificação resistente.";
+  private final ConsolidadorMateriais consolidador = new ConsolidadorMateriais();
+  private final MontadorTotaisUnidadesMadeira montadorTotaisUnidades =
+      new MontadorTotaisUnidadesMadeira();
 
-	ConsolidacaoMateriais consolidar(EstimativaMaterial estimativa,
-		ResultadoDistribuicaoEstrutural distribuicao, ResultadoCasaAraucaria casa) {
-		var base = consolidador.consolidar(estimativa, List.of(), distribuicao, null);
-		List<TotalMaterial> totais = new ArrayList<>(base.totais().stream()
-			.filter(total -> !total.material().equals(NomesComponentesMadeira.TABUAS_FECHAMENTO)
-				&& !total.material().equals(NomesComponentesMadeira.MATA_JUNTAS_DUAS_FACES)).toList());
-		totais.addAll(montadorTotaisUnidades.montar(casa));
-		return new ConsolidacaoMateriais(List.copyOf(totais), base.volumesSemComposicao(), MEMORIA);
-	}
+  ConsolidacaoMateriais consolidar(
+      EstimativaMaterial estimativa,
+      ResultadoDistribuicaoEstrutural distribuicao,
+      ResultadoCasaAraucaria casa) {
+    var base = consolidador.consolidar(estimativa, List.of(), distribuicao, null);
+    List<TotalMaterial> totais =
+        new ArrayList<>(
+            base.totais().stream()
+                .filter(
+                    total ->
+                        !total.material().equals(NomesComponentesMadeira.TABUAS_FECHAMENTO)
+                            && !total
+                                .material()
+                                .equals(NomesComponentesMadeira.MATA_JUNTAS_DUAS_FACES))
+                .toList());
+    totais.addAll(montadorTotaisUnidades.montar(casa));
+    return new ConsolidacaoMateriais(List.copyOf(totais), base.volumesSemComposicao(), MEMORIA);
+  }
 }

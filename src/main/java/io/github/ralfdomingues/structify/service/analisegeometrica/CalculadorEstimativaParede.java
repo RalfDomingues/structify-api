@@ -12,18 +12,26 @@ import java.util.List;
 
 /** Seleciona e executa o cálculo de estimativa correspondente ao sistema construtivo. */
 final class CalculadorEstimativaParede {
-	private final AnalisadorAlvenaria analisadorAlvenaria = new AnalisadorAlvenaria();
-	private final CalculadoraEstimativaMadeira calculadoraEstimativaMadeira = new CalculadoraEstimativaMadeira();
+  private final AnalisadorAlvenaria analisadorAlvenaria = new AnalisadorAlvenaria();
+  private final CalculadoraEstimativaMadeira calculadoraEstimativaMadeira =
+      new CalculadoraEstimativaMadeira();
 
-	Resultado calcular(Parede parede, List<Abertura> aberturas, Material material,
-		BigDecimal areaLiquida, BigDecimal espessura, BigDecimal espessuraInformada) {
-		if (material.sistemaConstrutivo() == SistemaConstrutivo.ALVENARIA) {
-			var resultadoAlvenaria = analisadorAlvenaria.analisar(parede, aberturas, material,
-				areaLiquida, espessura, espessuraInformada);
-			return new Resultado(resultadoAlvenaria.elementos(), resultadoAlvenaria.estimativa());
-		}
-	return new Resultado(List.of(), calculadoraEstimativaMadeira.estimar(parede, aberturas, material));
-	}
+  Resultado calcular(
+      Parede parede,
+      List<Abertura> aberturas,
+      Material material,
+      BigDecimal areaLiquida,
+      BigDecimal espessura,
+      BigDecimal espessuraInformada) {
+    if (material.sistemaConstrutivo() == SistemaConstrutivo.ALVENARIA) {
+      var resultadoAlvenaria =
+          analisadorAlvenaria.analisar(
+              parede, aberturas, material, areaLiquida, espessura, espessuraInformada);
+      return new Resultado(resultadoAlvenaria.elementos(), resultadoAlvenaria.estimativa());
+    }
+    return new Resultado(
+        List.of(), calculadoraEstimativaMadeira.estimar(parede, aberturas, material));
+  }
 
-	record Resultado(List<ElementoVao> elementos, EstimativaMaterial estimativa) { }
+  record Resultado(List<ElementoVao> elementos, EstimativaMaterial estimativa) {}
 }

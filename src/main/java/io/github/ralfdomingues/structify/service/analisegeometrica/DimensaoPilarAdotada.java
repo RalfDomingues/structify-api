@@ -5,11 +5,11 @@ import java.math.BigDecimal;
 
 /** Resolve a dimensão longitudinal adotada, incluindo o padrão do modelo atual. */
 final class DimensaoPilarAdotada {
-	private static final BigDecimal DIMENSAO_PADRAO = new BigDecimal("0.19");
+  private static final BigDecimal DIMENSAO_PADRAO = new BigDecimal("0.19");
 
-	private DimensaoPilarAdotada() { }
+  private DimensaoPilarAdotada() {}
 
-	static BigDecimal obter(EntradaPilar entradaPilar) {
-		return entradaPilar.menorDimensao() == null ? DIMENSAO_PADRAO : entradaPilar.menorDimensao();
-	}
+  static BigDecimal obter(EntradaPilar entradaPilar) {
+    return entradaPilar.menorDimensao() == null ? DIMENSAO_PADRAO : entradaPilar.menorDimensao();
+  }
 }

@@ -10,26 +10,40 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 
 public final class RequisicoesApi {
-	private final TestRestTemplate cliente;
+  private final TestRestTemplate cliente;
 
-	public RequisicoesApi(TestRestTemplate cliente) { this.cliente = cliente; }
+  public RequisicoesApi(TestRestTemplate cliente) {
+    this.cliente = cliente;
+  }
 
-	public ResponseEntity<JsonNode> consultar(String rota) { return enviar(HttpMethod.GET, rota, null, false); }
-	public ResponseEntity<JsonNode> criar(String rota, Object corpo) { return enviar(HttpMethod.POST, rota, corpo, false); }
-	public ResponseEntity<JsonNode> alterar(String rota, Object corpo) { return enviar(HttpMethod.PUT, rota, corpo, false); }
-	public ResponseEntity<JsonNode> excluir(String rota) { return enviar(HttpMethod.DELETE, rota, null, true); }
+  public ResponseEntity<JsonNode> consultar(String rota) {
+    return enviar(HttpMethod.GET, rota, null, false);
+  }
 
-	public ResponseEntity<JsonNode> preflight(String rota, HttpMethod metodo) {
-		HttpHeaders headers = new HttpHeaders();
-		headers.setOrigin(RotasApi.ORIGEM_FRONTEND);
-		headers.set("Access-Control-Request-Method", metodo.name());
-		return cliente.exchange(rota, HttpMethod.OPTIONS, new HttpEntity<>(headers), JsonNode.class);
-	}
+  public ResponseEntity<JsonNode> criar(String rota, Object corpo) {
+    return enviar(HttpMethod.POST, rota, corpo, false);
+  }
 
-	private ResponseEntity<JsonNode> enviar(HttpMethod metodo, String rota, Object corpo, boolean comOrigem) {
-		HttpHeaders headers = new HttpHeaders();
-		if (corpo != null) headers.setContentType(MediaType.APPLICATION_JSON);
-		if (comOrigem) headers.setOrigin(RotasApi.ORIGEM_FRONTEND);
-		return cliente.exchange(rota, metodo, new HttpEntity<>(corpo, headers), JsonNode.class);
-	}
+  public ResponseEntity<JsonNode> alterar(String rota, Object corpo) {
+    return enviar(HttpMethod.PUT, rota, corpo, false);
+  }
+
+  public ResponseEntity<JsonNode> excluir(String rota) {
+    return enviar(HttpMethod.DELETE, rota, null, true);
+  }
+
+  public ResponseEntity<JsonNode> preflight(String rota, HttpMethod metodo) {
+    HttpHeaders headers = new HttpHeaders();
+    headers.setOrigin(RotasApi.ORIGEM_FRONTEND);
+    headers.set("Access-Control-Request-Method", metodo.name());
+    return cliente.exchange(rota, HttpMethod.OPTIONS, new HttpEntity<>(headers), JsonNode.class);
+  }
+
+  private ResponseEntity<JsonNode> enviar(
+      HttpMethod metodo, String rota, Object corpo, boolean comOrigem) {
+    HttpHeaders headers = new HttpHeaders();
+    if (corpo != null) headers.setContentType(MediaType.APPLICATION_JSON);
+    if (comOrigem) headers.setOrigin(RotasApi.ORIGEM_FRONTEND);
+    return cliente.exchange(rota, metodo, new HttpEntity<>(corpo, headers), JsonNode.class);
+  }
 }

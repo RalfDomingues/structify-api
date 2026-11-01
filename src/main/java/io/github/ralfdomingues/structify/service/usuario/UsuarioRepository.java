@@ -6,7 +6,9 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface UsuarioRepository extends JpaRepository<Usuario, UUID> {
-	List<Usuario> findAllByArquivadoFalseOrderByNomeAsc();
-	java.util.Optional<Usuario> findByIdAndArquivadoFalse(UUID id);
-	boolean existsByNomeIgnoreCaseAndArquivadoFalse(String nome);
+  List<Usuario> findAllByArquivadoFalseOrderByNomeAsc();
+
+  java.util.Optional<Usuario> findByIdAndArquivadoFalse(UUID id);
+
+  boolean existsByNomeIgnoreCaseAndArquivadoFalse(String nome);
 }

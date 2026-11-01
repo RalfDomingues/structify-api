@@ -19,57 +19,63 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-	properties = {
-		"structify.perfis-locais.enabled=true",
-		"structify.cors.allowed-origins[0]=http://localhost:4200",
-		"structify.cors.allowed-origins[1]=http://127.0.0.1:4200",
-		"spring.http.client.factory=simple"
-	})
+@SpringBootTest(
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+    properties = {
+      "structify.perfis-locais.enabled=true",
+      "structify.cors.allowed-origins[0]=http://localhost:4200",
+      "structify.cors.allowed-origins[1]=http://127.0.0.1:4200",
+      "spring.http.client.factory=simple"
+    })
 @Import(ConfiguracaoServidorApiE2E.class)
 public abstract class SuporteApiE2E {
-	@Autowired private TestRestTemplate cliente;
-	@Autowired private JdbcTemplate banco;
-	protected RequisicoesApi api;
-	private final List<UUID> usuariosCriados = new ArrayList<>();
-	private final List<UUID> projetosCriados = new ArrayList<>();
+  @Autowired private TestRestTemplate cliente;
+  @Autowired private JdbcTemplate banco;
+  protected RequisicoesApi api;
+  private final List<UUID> usuariosCriados = new ArrayList<>();
+  private final List<UUID> projetosCriados = new ArrayList<>();
 
-	@BeforeEach
-	void prepararCliente() { api = new RequisicoesApi(cliente); }
+  @BeforeEach
+  void prepararCliente() {
+    api = new RequisicoesApi(cliente);
+  }
 
-	protected UUID criarPerfil() {
-		return criarPerfil("Perfil E2E " + UUID.randomUUID());
-	}
+  protected UUID criarPerfil() {
+    return criarPerfil("Perfil E2E " + UUID.randomUUID());
+  }
 
-	protected UUID criarPerfil(String nome) {
-		ResponseEntity<JsonNode> resposta = api.criar(RotasApi.PERFIS, DadosTesteApi.nome(nome));
-		assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.CREATED);
-		UUID id = idDaResposta(resposta);
-		usuariosCriados.add(id);
-		return id;
-	}
+  protected UUID criarPerfil(String nome) {
+    ResponseEntity<JsonNode> resposta = api.criar(RotasApi.PERFIS, DadosTesteApi.nome(nome));
+    assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+    UUID id = idDaResposta(resposta);
+    usuariosCriados.add(id);
+    return id;
+  }
 
-	protected UUID criarProjeto(UUID usuarioId, String nome) {
-		ResponseEntity<JsonNode> resposta = api.criar(RotasApi.projetos(usuarioId), DadosTesteApi.nome(nome));
-		assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.CREATED);
-		UUID id = idDaResposta(resposta);
-		projetosCriados.add(id);
-		return id;
-	}
+  protected UUID criarProjeto(UUID usuarioId, String nome) {
+    ResponseEntity<JsonNode> resposta =
+        api.criar(RotasApi.projetos(usuarioId), DadosTesteApi.nome(nome));
+    assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+    UUID id = idDaResposta(resposta);
+    projetosCriados.add(id);
+    return id;
+  }
 
-	protected UUID idDaResposta(ResponseEntity<JsonNode> resposta) {
-		assertThat(resposta.getBody()).isNotNull();
-		return UUID.fromString(resposta.getBody().path("id").asText());
-	}
+  protected UUID idDaResposta(ResponseEntity<JsonNode> resposta) {
+    assertThat(resposta.getBody()).isNotNull();
+    return UUID.fromString(resposta.getBody().path("id").asText());
+  }
 
-	@AfterEach
-	void removerDadosDeTeste() {
-		for (UUID projetoId : projetosCriados) {
-			banco.update("update cenarios set versao_atual_id = null where id = ?", projetoId);
-			banco.update("update versoes_cenario set versao_pai_id = null where cenario_id = ?", projetoId);
-			banco.update("delete from versoes_cenario where cenario_id = ?", projetoId);
-			banco.update("delete from cenarios where id = ?", projetoId);
-		}
-		for (UUID usuarioId : usuariosCriados) banco.update("delete from usuarios where id = ?", usuarioId);
-	}
+  @AfterEach
+  void removerDadosDeTeste() {
+    for (UUID projetoId : projetosCriados) {
+      banco.update("update cenarios set versao_atual_id = null where id = ?", projetoId);
+      banco.update(
+          "update versoes_cenario set versao_pai_id = null where cenario_id = ?", projetoId);
+      banco.update("delete from versoes_cenario where cenario_id = ?", projetoId);
+      banco.update("delete from cenarios where id = ?", projetoId);
+    }
+    for (UUID usuarioId : usuariosCriados)
+      banco.update("delete from usuarios where id = ?", usuarioId);
+  }
 }

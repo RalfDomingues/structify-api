@@ -8,63 +8,99 @@ import org.junit.jupiter.api.Test;
 
 class CalculadoraElementosVaoTest {
 
-	private final CalculadoraElementosVao calculadora = new CalculadoraElementosVao();
+  private final CalculadoraElementosVao calculadora = new CalculadoraElementosVao();
 
-	@Test
-	void deveGerarVergaEContravergaParaJanela() {
-		Parede parede = new Parede(new BigDecimal("4.00"), new BigDecimal("3.00"), new BigDecimal("0.09"));
-		Abertura janela = new Abertura(TipoAbertura.JANELA, new BigDecimal("1.20"), new BigDecimal("1.00"), 1,
-			new BigDecimal("2.00"), new BigDecimal("0.90"));
+  @Test
+  void deveGerarVergaEContravergaParaJanela() {
+    Parede parede =
+        new Parede(new BigDecimal("4.00"), new BigDecimal("3.00"), new BigDecimal("0.09"));
+    Abertura janela =
+        new Abertura(
+            TipoAbertura.JANELA,
+            new BigDecimal("1.20"),
+            new BigDecimal("1.00"),
+            1,
+            new BigDecimal("2.00"),
+            new BigDecimal("0.90"));
 
-		List<ElementoVao> elementos = calculadora.calcular(parede, List.of(janela));
+    List<ElementoVao> elementos = calculadora.calcular(parede, List.of(janela));
 
-		assertThat(elementos).hasSize(2);
-		assertThat(elementos).extracting(ElementoVao::tipoElemento)
-			.containsExactly(TipoElementoVao.VERGA, TipoElementoVao.CONTRAVERGA);
-		assertThat(elementos.getFirst().comprimento()).isEqualByComparingTo("1.40");
-		assertThat(elementos.getLast().comprimento()).isEqualByComparingTo("2.00");
-		assertThat(elementos.getFirst().espessuraAdotada()).isEqualByComparingTo("0.10");
-		assertThat(elementos).allMatch(ElementoVao::aplicavel).allMatch(ElementoVao::cabeNaParede);
-	}
+    assertThat(elementos).hasSize(2);
+    assertThat(elementos)
+        .extracting(ElementoVao::tipoElemento)
+        .containsExactly(TipoElementoVao.VERGA, TipoElementoVao.CONTRAVERGA);
+    assertThat(elementos.getFirst().comprimento()).isEqualByComparingTo("1.40");
+    assertThat(elementos.getLast().comprimento()).isEqualByComparingTo("2.00");
+    assertThat(elementos.getFirst().espessuraAdotada()).isEqualByComparingTo("0.10");
+    assertThat(elementos).allMatch(ElementoVao::aplicavel).allMatch(ElementoVao::cabeNaParede);
+  }
 
-	@Test
-	void deveGerarSomenteVergaParaPorta() {
-		Parede parede = new Parede(new BigDecimal("4.00"), new BigDecimal("3.00"), new BigDecimal("0.14"));
-		Abertura porta = new Abertura(TipoAbertura.PORTA, new BigDecimal("0.90"), new BigDecimal("2.10"), 1,
-			new BigDecimal("2.00"), BigDecimal.ZERO);
+  @Test
+  void deveGerarSomenteVergaParaPorta() {
+    Parede parede =
+        new Parede(new BigDecimal("4.00"), new BigDecimal("3.00"), new BigDecimal("0.14"));
+    Abertura porta =
+        new Abertura(
+            TipoAbertura.PORTA,
+            new BigDecimal("0.90"),
+            new BigDecimal("2.10"),
+            1,
+            new BigDecimal("2.00"),
+            BigDecimal.ZERO);
 
-		List<ElementoVao> elementos = calculadora.calcular(parede, List.of(porta));
+    List<ElementoVao> elementos = calculadora.calcular(parede, List.of(porta));
 
-		assertThat(elementos).singleElement().satisfies(verga -> {
-			assertThat(verga.tipoElemento()).isEqualTo(TipoElementoVao.VERGA);
-			assertThat(verga.espessuraAdotada()).isEqualByComparingTo("0.15");
-		});
-	}
+    assertThat(elementos)
+        .singleElement()
+        .satisfies(
+            verga -> {
+              assertThat(verga.tipoElemento()).isEqualTo(TipoElementoVao.VERGA);
+              assertThat(verga.espessuraAdotada()).isEqualByComparingTo("0.15");
+            });
+  }
 
-	@Test
-	void deveSinalizarQuandoElementoNaoCabeOuVaoExcedeFaixaControlada() {
-		Parede parede = new Parede(new BigDecimal("4.00"), new BigDecimal("3.00"), new BigDecimal("0.19"));
-		Abertura janela = new Abertura(TipoAbertura.JANELA, new BigDecimal("1.60"), new BigDecimal("1.00"), 1,
-			new BigDecimal("2.00"), new BigDecimal("0.50"));
+  @Test
+  void deveSinalizarQuandoElementoNaoCabeOuVaoExcedeFaixaControlada() {
+    Parede parede =
+        new Parede(new BigDecimal("4.00"), new BigDecimal("3.00"), new BigDecimal("0.19"));
+    Abertura janela =
+        new Abertura(
+            TipoAbertura.JANELA,
+            new BigDecimal("1.60"),
+            new BigDecimal("1.00"),
+            1,
+            new BigDecimal("2.00"),
+            new BigDecimal("0.50"));
 
-		List<ElementoVao> elementos = calculadora.calcular(parede, List.of(janela));
+    List<ElementoVao> elementos = calculadora.calcular(parede, List.of(janela));
 
-		assertThat(elementos).allMatch(elemento -> !elemento.aplicavel());
-		assertThat(elementos).extracting(ElementoVao::estadoVerificacaoEstrutural).containsOnly("NAO_SE_APLICA");
-		assertThat(elementos).allMatch(ElementoVao::cabeNaParede);
-		assertThat(elementos.getFirst().espessuraAdotada()).isEqualByComparingTo("0.20");
-	}
+    assertThat(elementos).allMatch(elemento -> !elemento.aplicavel());
+    assertThat(elementos)
+        .extracting(ElementoVao::estadoVerificacaoEstrutural)
+        .containsOnly("NAO_SE_APLICA");
+    assertThat(elementos).allMatch(ElementoVao::cabeNaParede);
+    assertThat(elementos.getFirst().espessuraAdotada()).isEqualByComparingTo("0.20");
+  }
 
-	@Test
-	void deveSepararEncaixeGeometricoDaAplicabilidadeDoVao() {
-		Parede parede = new Parede(new BigDecimal("4.00"), new BigDecimal("3.00"), new BigDecimal("0.19"));
-		Abertura janela = new Abertura(TipoAbertura.JANELA, new BigDecimal("1.20"), new BigDecimal("1.00"), 1,
-			new BigDecimal("0.15"), new BigDecimal("0.50"));
+  @Test
+  void deveSepararEncaixeGeometricoDaAplicabilidadeDoVao() {
+    Parede parede =
+        new Parede(new BigDecimal("4.00"), new BigDecimal("3.00"), new BigDecimal("0.19"));
+    Abertura janela =
+        new Abertura(
+            TipoAbertura.JANELA,
+            new BigDecimal("1.20"),
+            new BigDecimal("1.00"),
+            1,
+            new BigDecimal("0.15"),
+            new BigDecimal("0.50"));
 
-		List<ElementoVao> elementos = calculadora.calcular(parede, List.of(janela));
+    List<ElementoVao> elementos = calculadora.calcular(parede, List.of(janela));
 
-		assertThat(elementos).allMatch(ElementoVao::aplicavel);
-		assertThat(elementos).allMatch(elemento -> !elemento.cabeNaParede());
-		assertThat(elementos).extracting(ElementoVao::estadoVerificacaoEstrutural).containsOnly("NAO_VERIFICADO");
-	}
+    assertThat(elementos).allMatch(ElementoVao::aplicavel);
+    assertThat(elementos).allMatch(elemento -> !elemento.cabeNaParede());
+    assertThat(elementos)
+        .extracting(ElementoVao::estadoVerificacaoEstrutural)
+        .containsOnly("NAO_VERIFICADO");
+  }
 }

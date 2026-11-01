@@ -8,14 +8,17 @@ import java.util.List;
 
 /** Aplica o perfil de tábuas e mata-juntas à geometria informada da parede. */
 public final class CalculadoraEstimativaMadeira {
-	private final ComposicaoMadeiraTradicional composicao = new ComposicaoMadeiraTradicional();
+  private final ComposicaoMadeiraTradicional composicao = new ComposicaoMadeiraTradicional();
 
-	public EstimativaMaterial estimar(Parede parede, List<Abertura> aberturas, Material material) {
-		return composicao.estimar(parede, aberturas, material);
-	}
+  public EstimativaMaterial estimar(Parede parede, List<Abertura> aberturas, Material material) {
+    return composicao.estimar(parede, aberturas, material);
+  }
 
-	public EstimativaMaterial estimar(Parede parede, Material material,
-		InventarioVedacaoMadeira.Resultado inventario, String complementoMemoria) {
-		return composicao.estimar(parede, material, inventario, complementoMemoria);
-	}
+  public EstimativaMaterial estimar(
+      Parede parede,
+      Material material,
+      InventarioVedacaoMadeira.Resultado inventario,
+      String complementoMemoria) {
+    return composicao.estimar(parede, material, inventario, complementoMemoria);
+  }
 }

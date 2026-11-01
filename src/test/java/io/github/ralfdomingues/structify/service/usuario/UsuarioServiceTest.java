@@ -21,45 +21,49 @@ import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
 class UsuarioServiceTest {
-	@Mock UsuarioRepository repository;
-	UsuarioService service;
+  @Mock UsuarioRepository repository;
+  UsuarioService service;
 
-	@BeforeEach
-	void preparar() { service = new UsuarioService(repository); }
+  @BeforeEach
+  void preparar() {
+    service = new UsuarioService(repository);
+  }
 
-	@Test
-	void criaPerfilComNomeNormalizado() {
-		when(repository.saveAndFlush(any(Usuario.class))).thenAnswer(invocation -> invocation.getArgument(0));
-		assertEquals("Ana", service.criar("  Ana  ").getNome());
-		verify(repository).existsByNomeIgnoreCaseAndArquivadoFalse("Ana");
-	}
+  @Test
+  void criaPerfilComNomeNormalizado() {
+    when(repository.saveAndFlush(any(Usuario.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
+    assertEquals("Ana", service.criar("  Ana  ").getNome());
+    verify(repository).existsByNomeIgnoreCaseAndArquivadoFalse("Ana");
+  }
 
-	@Test
-	void rejeitaNomeRepetido() {
-		when(repository.existsByNomeIgnoreCaseAndArquivadoFalse("Ana")).thenReturn(true);
-		ResponseStatusException erro = assertThrows(ResponseStatusException.class, () -> service.criar("Ana"));
-		assertEquals(HttpStatus.CONFLICT, erro.getStatusCode());
-	}
+  @Test
+  void rejeitaNomeRepetido() {
+    when(repository.existsByNomeIgnoreCaseAndArquivadoFalse("Ana")).thenReturn(true);
+    ResponseStatusException erro =
+        assertThrows(ResponseStatusException.class, () -> service.criar("Ana"));
+    assertEquals(HttpStatus.CONFLICT, erro.getStatusCode());
+  }
 
-	@Test
-	void renomeiaPerfilExistente() {
-		UUID id = UUID.randomUUID();
-		Usuario usuario = new Usuario("Ana");
-		when(repository.findByIdAndArquivadoFalse(id)).thenReturn(Optional.of(usuario));
-		when(repository.saveAndFlush(usuario)).thenReturn(usuario);
-		assertEquals("Bia", service.renomear(id, " Bia ").getNome());
-	}
+  @Test
+  void renomeiaPerfilExistente() {
+    UUID id = UUID.randomUUID();
+    Usuario usuario = new Usuario("Ana");
+    when(repository.findByIdAndArquivadoFalse(id)).thenReturn(Optional.of(usuario));
+    when(repository.saveAndFlush(usuario)).thenReturn(usuario);
+    assertEquals("Bia", service.renomear(id, " Bia ").getNome());
+  }
 
-	@Test
-	void arquivaPerfilSemExcluirRegistro() {
-		UUID id = UUID.randomUUID();
-		Usuario usuario = new Usuario("Ana");
-		when(repository.findByIdAndArquivadoFalse(id)).thenReturn(Optional.of(usuario));
+  @Test
+  void arquivaPerfilSemExcluirRegistro() {
+    UUID id = UUID.randomUUID();
+    Usuario usuario = new Usuario("Ana");
+    when(repository.findByIdAndArquivadoFalse(id)).thenReturn(Optional.of(usuario));
 
-		service.arquivar(id);
+    service.arquivar(id);
 
-		assertTrue(usuario.isArquivado());
-		verify(repository).findByIdAndArquivadoFalse(id);
-		verify(repository, never()).delete(any(Usuario.class));
-	}
+    assertTrue(usuario.isArquivado());
+    verify(repository).findByIdAndArquivadoFalse(id);
+    verify(repository, never()).delete(any(Usuario.class));
+  }
 }

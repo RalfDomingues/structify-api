@@ -7,10 +7,11 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class SolicitacoesVigasCompartilhadasService {
-	private final CalculadoraSolicitacoesVigaCompartilhada calculadora =
-		new CalculadoraSolicitacoesVigaCompartilhada();
+  private final CalculadoraSolicitacoesVigaCompartilhada calculadora =
+      new CalculadoraSolicitacoesVigaCompartilhada();
 
-	public SolicitacoesVigasCompartilhadasResponse calcular(SolicitacoesVigasCompartilhadasRequest request) {
-		return SolicitacoesVigasCompartilhadasResponse.de(calculadora.calcular(request.paraDominio()));
-	}
+  public SolicitacoesVigasCompartilhadasResponse calcular(
+      SolicitacoesVigasCompartilhadasRequest request) {
+    return SolicitacoesVigasCompartilhadasResponse.de(calculadora.calcular(request.paraDominio()));
+  }
 }

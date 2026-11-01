@@ -12,13 +12,14 @@ import org.springframework.transaction.annotation.Transactional;
 @SpringBootTest
 @Transactional
 class UsuarioRepositoryIntegrationTest {
-	@Autowired UsuarioRepository repository;
+  @Autowired UsuarioRepository repository;
 
-	@Test
-	void persistePerfilComUuidNoBancoEmMemoria() {
-		Usuario salvo = repository.saveAndFlush(new Usuario("Perfil de integração"));
-		assertNotNull(salvo.getId());
-		assertNotNull(salvo.getCriadoEm());
-		assertEquals("Perfil de integração", repository.findById(salvo.getId()).orElseThrow().getNome());
-	}
+  @Test
+  void persistePerfilComUuidNoBancoEmMemoria() {
+    Usuario salvo = repository.saveAndFlush(new Usuario("Perfil de integração"));
+    assertNotNull(salvo.getId());
+    assertNotNull(salvo.getCriadoEm());
+    assertEquals(
+        "Perfil de integração", repository.findById(salvo.getId()).orElseThrow().getNome());
+  }
 }
