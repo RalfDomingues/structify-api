@@ -30,6 +30,18 @@ class GuardaModoLocalHospedagemTest {
   }
 
   @Test
+  void recusaPerfilSpringLocalQuandoHospedagemPublicaEstaAtiva() {
+    var ambiente = new MockEnvironment();
+    ambiente.setActiveProfiles("local");
+    ambiente.setProperty("structify.hosting.public", "true");
+    ambiente.setProperty("structify.perfis-locais.enabled", "false");
+
+    assertThatThrownBy(() -> new GuardaModoLocalHospedagem(ambiente).afterPropertiesSet())
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("Perfis Spring local/test");
+  }
+
+  @Test
   void permiteModoLocalForaDaHospedagemPublica() {
     var ambiente = new MockEnvironment();
     ambiente.setActiveProfiles("local");
