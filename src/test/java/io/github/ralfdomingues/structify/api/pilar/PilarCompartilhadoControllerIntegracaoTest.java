@@ -4,6 +4,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import io.github.ralfdomingues.structify.config.LimiteUsoCalculosPorConta;
 import io.github.ralfdomingues.structify.service.pilar.PilarCompartilhadoService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,7 +16,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(PilarCompartilhadoController.class)
 @AutoConfigureMockMvc(addFilters = false)
-@Import(PilarCompartilhadoService.class)
+@Import({PilarCompartilhadoService.class, LimiteUsoCalculosPorConta.class})
 class PilarCompartilhadoControllerIntegracaoTest {
   @Autowired private MockMvc mockMvc;
 
