@@ -11,11 +11,12 @@ import org.springframework.stereotype.Component;
 @Component
 public class LimiteUsoCalculosPorConta {
   static final int MAXIMO_CHAMADAS = 240;
+  static final int MAXIMO_LOTES = 60;
   static final Duration JANELA = Duration.ofMinutes(1);
   private static final int MAXIMO_CONTAS = 10_000;
 
   private final Clock relogio;
-  private final LinkedHashMap<String, Janela> janelas = new LinkedHashMap<>(16, 0.75f, true);
+  private final LinkedHashMap<String, EstadoConta> estados = new LinkedHashMap<>(16, 0.75f, true);
 
   public LimiteUsoCalculosPorConta() {
     this(Clock.systemUTC());
@@ -26,23 +27,38 @@ public class LimiteUsoCalculosPorConta {
   }
 
   public synchronized long validar(Authentication autenticacao) {
+    return validar(autenticacao, false);
+  }
+
+  public synchronized long validarLote(Authentication autenticacao) {
+    return validar(autenticacao, true);
+  }
+
+  private long validar(Authentication autenticacao, boolean lote) {
     Instant agora = relogio.instant();
     String contaId = autenticacao.getName();
-    Janela atual = janelas.get(contaId);
-    if (atual == null || !agora.isBefore(atual.inicio().plus(JANELA))) {
-      if (atual == null && janelas.size() >= MAXIMO_CONTAS)
-        janelas.remove(janelas.keySet().iterator().next());
-      janelas.put(contaId, new Janela(agora, 1));
-      return 0;
+    EstadoConta atual = estados.get(contaId);
+    if (atual == null) {
+      if (estados.size() >= MAXIMO_CONTAS) estados.remove(estados.keySet().iterator().next());
+      atual = new EstadoConta(agora, 0, 0);
+    } else if (!agora.isBefore(atual.ultimoPedido().plus(JANELA))) {
+      atual = new EstadoConta(agora, 0, 0);
     }
-    if (atual.chamadas() >= MAXIMO_CHAMADAS) {
-      long milissegundosAteLiberar =
-          Duration.between(agora, atual.inicio().plus(JANELA)).toMillis();
-      return Math.max(1, (milissegundosAteLiberar + 999) / 1000);
+
+    int chamadas = lote ? atual.lotes() : atual.chamadas();
+    int maximo = lote ? MAXIMO_LOTES : MAXIMO_CHAMADAS;
+    if (chamadas >= maximo) {
+      estados.put(contaId, new EstadoConta(agora, atual.chamadas(), atual.lotes()));
+      return JANELA.toSeconds();
     }
-    janelas.put(contaId, new Janela(atual.inicio(), atual.chamadas() + 1));
+
+    estados.put(
+        contaId,
+        lote
+            ? new EstadoConta(agora, atual.chamadas(), atual.lotes() + 1)
+            : new EstadoConta(agora, atual.chamadas() + 1, atual.lotes()));
     return 0;
   }
 
-  private record Janela(Instant inicio, int chamadas) {}
+  private record EstadoConta(Instant ultimoPedido, int chamadas, int lotes) {}
 }

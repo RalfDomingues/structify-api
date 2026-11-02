@@ -44,6 +44,55 @@ class LimiteUsoCalculosInterceptorTest {
     assertThat(resposta.getHeader("Retry-After")).isEqualTo("60");
   }
 
+  @Test
+  void aplicaCotaDeOperacoesAosLotesSeparadaDaCotaDeChamadasIndividuais() throws Exception {
+    var limite =
+        new LimiteUsoCalculosPorConta(new RelogioFalso(Instant.parse("2026-11-01T12:00:00Z")));
+    var conta =
+        UsernamePasswordAuthenticationToken.authenticated("conta-lote", null, java.util.List.of());
+    for (int chamada = 0; chamada < LimiteUsoCalculosPorConta.MAXIMO_LOTES; chamada++)
+      limite.validarLote(conta);
+    SecurityContextHolder.getContext().setAuthentication(conta);
+
+    var registro = new RegistroAcessivel();
+    new LimiteUsoCalculosInterceptor(limite).addInterceptors(registro);
+    var interceptor = (MappedInterceptor) registro.interceptors().get(0);
+    var resposta = new MockHttpServletResponse();
+    var requisicao = new MockHttpServletRequest("POST", "/api/analises-geometricas/lote");
+    var interceptorMvc = (HandlerInterceptor) interceptor.getInterceptor();
+
+    assertThatThrownBy(() -> interceptorMvc.preHandle(requisicao, resposta, new Object()))
+        .isInstanceOf(ResponseStatusException.class)
+        .hasMessageContaining("429 TOO_MANY_REQUESTS");
+    assertThat(resposta.getHeader("Retry-After")).isEqualTo("60");
+    assertThat(limite.validar(conta)).isZero();
+  }
+
+  @Test
+  void aplicaCotaDeLotesAoPredimensionamentoDosPilares() throws Exception {
+    var limite =
+        new LimiteUsoCalculosPorConta(new RelogioFalso(Instant.parse("2026-11-01T12:00:00Z")));
+    var conta =
+        UsernamePasswordAuthenticationToken.authenticated(
+            "conta-pilares-lote", null, java.util.List.of());
+    for (int chamada = 0; chamada < LimiteUsoCalculosPorConta.MAXIMO_LOTES; chamada++)
+      limite.validarLote(conta);
+    SecurityContextHolder.getContext().setAuthentication(conta);
+
+    var registro = new RegistroAcessivel();
+    new LimiteUsoCalculosInterceptor(limite).addInterceptors(registro);
+    var interceptor = (MappedInterceptor) registro.interceptors().get(0);
+    var resposta = new MockHttpServletResponse();
+    var requisicao =
+        new MockHttpServletRequest("POST", "/api/pilares-compartilhados/predimensionamento/lote");
+    var interceptorMvc = (HandlerInterceptor) interceptor.getInterceptor();
+
+    assertThatThrownBy(() -> interceptorMvc.preHandle(requisicao, resposta, new Object()))
+        .isInstanceOf(ResponseStatusException.class)
+        .hasMessageContaining("429 TOO_MANY_REQUESTS");
+    assertThat(resposta.getHeader("Retry-After")).isEqualTo("60");
+  }
+
   private static final class RelogioFalso extends java.time.Clock {
     private final Instant agora;
 

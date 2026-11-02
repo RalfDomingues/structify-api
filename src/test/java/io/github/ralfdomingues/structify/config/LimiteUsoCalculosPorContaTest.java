@@ -26,7 +26,7 @@ class LimiteUsoCalculosPorContaTest {
   }
 
   @Test
-  void liberaCotaDepoisDaJanelaDeUmMinuto() {
+  void liberaCotaDepoisDeUmMinutoSemAtividade() {
     var relogio = new RelogioFalso(Instant.parse("2026-11-01T12:00:00Z"));
     var limite = new LimiteUsoCalculosPorConta(relogio);
     var conta = autenticacao("conta-a");
@@ -38,16 +38,53 @@ class LimiteUsoCalculosPorContaTest {
   }
 
   @Test
-  void informaQuantoFaltaParaLiberarACota() {
+  void cadaTentativaBloqueadaReiniciaUmMinutoDeInatividade() {
     var relogio = new RelogioFalso(Instant.parse("2026-11-01T12:00:00Z"));
     var limite = new LimiteUsoCalculosPorConta(relogio);
     var conta = autenticacao("conta-a");
 
     for (int chamada = 0; chamada < LimiteUsoCalculosPorConta.MAXIMO_CHAMADAS; chamada++)
       limite.validar(conta);
-    relogio.avancar(Duration.ofSeconds(23));
+    relogio.avancar(Duration.ofSeconds(40));
+    assertThat(limite.validar(conta)).isEqualTo(60);
+    relogio.avancar(Duration.ofSeconds(40));
+    assertThat(limite.validar(conta)).isEqualTo(60);
+    relogio.avancar(Duration.ofSeconds(59));
+    assertThat(limite.validar(conta)).isEqualTo(60);
+    relogio.avancar(Duration.ofSeconds(60));
+    assertThat(limite.validar(conta)).isZero();
+  }
 
-    assertThat(limite.validar(conta)).isEqualTo(37);
+  @Test
+  void limitaOperacoesEmLoteSemConsumirACotaDeChamadasIndividuais() {
+    var relogio = new RelogioFalso(Instant.parse("2026-11-01T12:00:00Z"));
+    var limite = new LimiteUsoCalculosPorConta(relogio);
+    var conta = autenticacao("conta-lote");
+
+    for (int chamada = 0; chamada < LimiteUsoCalculosPorConta.MAXIMO_LOTES; chamada++)
+      assertThat(limite.validarLote(conta)).isZero();
+    assertThat(limite.validarLote(conta)).isBetween(1L, 60L);
+    assertThat(limite.validar(conta)).isZero();
+    relogio.avancar(Duration.ofMinutes(1));
+    assertThat(limite.validarLote(conta)).isZero();
+  }
+
+  @Test
+  void qualquerTipoDeRequisicaoReiniciaOPeriodoComumDeInatividade() {
+    var relogio = new RelogioFalso(Instant.parse("2026-11-01T12:00:00Z"));
+    var limite = new LimiteUsoCalculosPorConta(relogio);
+    var conta = autenticacao("conta-mista");
+
+    for (int chamada = 0; chamada < LimiteUsoCalculosPorConta.MAXIMO_CHAMADAS; chamada++)
+      limite.validar(conta);
+    relogio.avancar(Duration.ofSeconds(40));
+    assertThat(limite.validar(conta)).isEqualTo(60);
+    relogio.avancar(Duration.ofSeconds(40));
+    assertThat(limite.validarLote(conta)).isZero();
+    relogio.avancar(Duration.ofSeconds(40));
+    assertThat(limite.validar(conta)).isEqualTo(60);
+    relogio.avancar(Duration.ofSeconds(60));
+    assertThat(limite.validar(conta)).isZero();
   }
 
   private static UsernamePasswordAuthenticationToken autenticacao(String conta) {
