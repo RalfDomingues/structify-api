@@ -4,10 +4,8 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashMap;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
-import org.springframework.web.server.ResponseStatusException;
 
 /** Limita chamadas de cálculo por conta, sem compartilhar cota entre usuários. */
 @Component
@@ -27,7 +25,7 @@ public class LimiteUsoCalculosPorConta {
     this.relogio = relogio;
   }
 
-  public synchronized void validar(Authentication autenticacao) {
+  public synchronized long validar(Authentication autenticacao) {
     Instant agora = relogio.instant();
     String contaId = autenticacao.getName();
     Janela atual = janelas.get(contaId);
@@ -35,13 +33,15 @@ public class LimiteUsoCalculosPorConta {
       if (atual == null && janelas.size() >= MAXIMO_CONTAS)
         janelas.remove(janelas.keySet().iterator().next());
       janelas.put(contaId, new Janela(agora, 1));
-      return;
+      return 0;
     }
-    if (atual.chamadas() >= MAXIMO_CHAMADAS)
-      throw new ResponseStatusException(
-          HttpStatus.TOO_MANY_REQUESTS,
-          "Limite de análises por conta atingido; tente novamente em instantes.");
+    if (atual.chamadas() >= MAXIMO_CHAMADAS) {
+      long milissegundosAteLiberar =
+          Duration.between(agora, atual.inicio().plus(JANELA)).toMillis();
+      return Math.max(1, (milissegundosAteLiberar + 999) / 1000);
+    }
     janelas.put(contaId, new Janela(atual.inicio(), atual.chamadas() + 1));
+    return 0;
   }
 
   private record Janela(Instant inicio, int chamadas) {}

@@ -1,8 +1,10 @@
 package io.github.ralfdomingues.structify.config;
 
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -37,8 +39,15 @@ public class LimiteUsoCalculosInterceptor implements WebMvcConfigurer {
             && autenticacao.isAuthenticated()
             && !(autenticacao
                 instanceof
-                org.springframework.security.authentication.AnonymousAuthenticationToken))
-          limite.validar(autenticacao);
+                org.springframework.security.authentication.AnonymousAuthenticationToken)) {
+          long segundosAguardar = limite.validar(autenticacao);
+          if (segundosAguardar > 0) {
+            response.setHeader("Retry-After", Long.toString(segundosAguardar));
+            throw new ResponseStatusException(
+                HttpStatus.TOO_MANY_REQUESTS,
+                "Limite temporário de análises por conta; a chamada pode ser repetida.");
+          }
+        }
         return true;
       }
     };

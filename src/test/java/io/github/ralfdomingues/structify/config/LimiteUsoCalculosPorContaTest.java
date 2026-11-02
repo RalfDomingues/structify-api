@@ -1,6 +1,6 @@
 package io.github.ralfdomingues.structify.config;
 
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -10,7 +10,6 @@ import java.time.ZoneOffset;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.web.server.ResponseStatusException;
 
 class LimiteUsoCalculosPorContaTest {
   @Test
@@ -21,11 +20,9 @@ class LimiteUsoCalculosPorContaTest {
     var contaB = autenticacao("conta-b");
 
     for (int chamada = 0; chamada < LimiteUsoCalculosPorConta.MAXIMO_CHAMADAS; chamada++)
-      limite.validar(contaA);
-    assertThatThrownBy(() -> limite.validar(contaA))
-        .isInstanceOf(ResponseStatusException.class)
-        .hasMessageContaining("429 TOO_MANY_REQUESTS");
-    limite.validar(contaB);
+      assertThat(limite.validar(contaA)).isZero();
+    assertThat(limite.validar(contaA)).isBetween(1L, 60L);
+    assertThat(limite.validar(contaB)).isZero();
   }
 
   @Test
@@ -37,7 +34,20 @@ class LimiteUsoCalculosPorContaTest {
     for (int chamada = 0; chamada < LimiteUsoCalculosPorConta.MAXIMO_CHAMADAS; chamada++)
       limite.validar(conta);
     relogio.avancar(Duration.ofMinutes(1));
-    limite.validar(conta);
+    assertThat(limite.validar(conta)).isZero();
+  }
+
+  @Test
+  void informaQuantoFaltaParaLiberarACota() {
+    var relogio = new RelogioFalso(Instant.parse("2026-11-01T12:00:00Z"));
+    var limite = new LimiteUsoCalculosPorConta(relogio);
+    var conta = autenticacao("conta-a");
+
+    for (int chamada = 0; chamada < LimiteUsoCalculosPorConta.MAXIMO_CHAMADAS; chamada++)
+      limite.validar(conta);
+    relogio.avancar(Duration.ofSeconds(23));
+
+    assertThat(limite.validar(conta)).isEqualTo(37);
   }
 
   private static UsernamePasswordAuthenticationToken autenticacao(String conta) {
