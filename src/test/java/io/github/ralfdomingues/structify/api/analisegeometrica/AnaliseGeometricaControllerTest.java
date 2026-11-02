@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import io.github.ralfdomingues.structify.config.LimiteUsoCalculosPorConta;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.Abertura;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.AnaliseGeometricaInvalidaException;
 import io.github.ralfdomingues.structify.dominio.analisegeometrica.ResultadoAnaliseGeometrica;
@@ -28,12 +29,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(AnaliseGeometricaController.class)
 @AutoConfigureMockMvc(addFilters = false)
+@Import(LimiteUsoCalculosPorConta.class)
 class AnaliseGeometricaControllerTest {
 
   @Autowired private MockMvc mockMvc;
@@ -602,7 +605,7 @@ class AnaliseGeometricaControllerTest {
 					}
 					"""))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.campos[0].campo").value("aberturas[0].quantidade"));
+        .andExpect(jsonPath("$.campos[0].campo").value("quantidadeTotalAberturasValida"));
 
     verifyNoInteractions(analiseGeometricaService);
   }

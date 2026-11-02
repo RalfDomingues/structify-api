@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import io.github.ralfdomingues.structify.config.CorsConfig;
+import io.github.ralfdomingues.structify.config.LimiteUsoCalculosPorConta;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -18,7 +19,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(HealthController.class)
 @AutoConfigureMockMvc(addFilters = false)
-@Import(CorsConfig.class)
+@Import({CorsConfig.class, LimiteUsoCalculosPorConta.class})
 @TestPropertySource(properties = {"structify.cors.allowed-origins[0]=http://frontend-local.test"})
 class HealthControllerTest {
 
