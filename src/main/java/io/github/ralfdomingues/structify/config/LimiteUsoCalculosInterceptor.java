@@ -40,7 +40,12 @@ public class LimiteUsoCalculosInterceptor implements WebMvcConfigurer {
             && !(autenticacao
                 instanceof
                 org.springframework.security.authentication.AnonymousAuthenticationToken)) {
-          long segundosAguardar = limite.validar(autenticacao);
+          String caminho = request.getRequestURI();
+          boolean ehLote =
+              caminho.equals("/api/analises-geometricas/lote")
+                  || caminho.equals("/api/pilares-compartilhados/predimensionamento/lote");
+          long segundosAguardar =
+              ehLote ? limite.validarLote(autenticacao) : limite.validar(autenticacao);
           if (segundosAguardar > 0) {
             response.setHeader("Retry-After", Long.toString(segundosAguardar));
             throw new ResponseStatusException(
