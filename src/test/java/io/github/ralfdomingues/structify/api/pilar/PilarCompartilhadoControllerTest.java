@@ -114,6 +114,28 @@ class PilarCompartilhadoControllerTest {
     assertThat(service.chamadas).isEqualTo(1);
   }
 
+  @Test
+  void calculaLoteDePilaresNaOrdemRecebida() throws Exception {
+    String request =
+        """
+			{"analises":[
+			 {"alturaLivre":2.8,"fck":25,"posicao":"CANTO","acoes":[{"codigo":"LAJE","descricao":"Reação da laje","valorCaracteristico":1,"natureza":"VARIAVEL"}]},
+			 {"alturaLivre":3.0,"fck":30,"posicao":"INTERMEDIARIO","acoes":[{"codigo":"VIGA","descricao":"Reação da viga","valorCaracteristico":2,"natureza":"PERMANENTE"}]}
+			]}
+			""";
+
+    mockMvc
+        .perform(
+            post("/api/pilares-compartilhados/predimensionamento/lote")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(request))
+        .andExpect(status().isOk())
+        .andExpect(
+            org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath(
+                "$", org.hamcrest.Matchers.hasSize(2)));
+    assertThat(service.chamadas).isEqualTo(2);
+  }
+
   private static class ServicoContador extends PilarCompartilhadoService {
     private int chamadas;
 
