@@ -20,7 +20,8 @@ final class MontadorPecasInventarioMadeira {
               inicio,
               fim,
               parametros,
-              parametros.larguraViga()));
+              parametros.larguraViga(),
+              parametros.alturaViga()));
       pecas.add(
           criarViga(
               InventarioEstruturaMadeira.TipoPeca.FRECHAL,
@@ -28,7 +29,8 @@ final class MontadorPecasInventarioMadeira {
               inicio,
               fim,
               parametros,
-              parametros.larguraFrechal(indice + 1)));
+              parametros.larguraFrechal(indice + 1),
+              parametros.alturaFrechal(indice + 1)));
     }
     for (int indice = 0; indice <= quantidadePaineis; indice++) {
       BigDecimal eixo = eixos.get(indice);
@@ -58,9 +60,10 @@ final class MontadorPecasInventarioMadeira {
       BigDecimal inicio,
       BigDecimal fim,
       InventarioEstruturaMadeira.Parametros parametros,
-      BigDecimal largura) {
+      BigDecimal largura,
+      BigDecimal altura) {
     BigDecimal comprimento = fim.subtract(inicio);
-    BigDecimal volume = comprimento.multiply(largura).multiply(parametros.alturaViga());
+    BigDecimal volume = comprimento.multiply(largura).multiply(altura);
     return new InventarioEstruturaMadeira.Peca(
         tipo,
         indice,
@@ -69,7 +72,7 @@ final class MontadorPecasInventarioMadeira {
         comprimento,
         BigDecimal.ZERO,
         largura,
-        parametros.alturaViga(),
+        altura,
         volume,
         volume.multiply(parametros.pesoEspecifico()));
   }

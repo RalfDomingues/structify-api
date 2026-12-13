@@ -29,10 +29,31 @@ class CalculadoraElementosVaoTest {
     assertThat(elementos)
         .extracting(ElementoVao::tipoElemento)
         .containsExactly(TipoElementoVao.VERGA, TipoElementoVao.CONTRAVERGA);
-    assertThat(elementos.getFirst().comprimento()).isEqualByComparingTo("1.40");
+    assertThat(elementos.getFirst().comprimento()).isEqualByComparingTo("1.60");
     assertThat(elementos.getLast().comprimento()).isEqualByComparingTo("2.00");
+    assertThat(elementos).extracting(ElementoVao::quantidadePecas).containsExactly(1, 1);
     assertThat(elementos.getFirst().espessuraAdotada()).isEqualByComparingTo("0.10");
     assertThat(elementos).allMatch(ElementoVao::aplicavel).allMatch(ElementoVao::cabeNaParede);
+  }
+
+  @Test
+  void deveRepresentarDuasContravergasAcimaDeUmMetroEVinte() {
+    Parede parede =
+        new Parede(new BigDecimal("4.00"), new BigDecimal("3.00"), new BigDecimal("0.14"));
+    Abertura janela =
+        new Abertura(
+            TipoAbertura.JANELA,
+            new BigDecimal("1.21"),
+            new BigDecimal("1.00"),
+            1,
+            new BigDecimal("2.00"),
+            new BigDecimal("0.90"));
+
+    List<ElementoVao> elementos = calculadora.calcular(parede, List.of(janela));
+
+    assertThat(elementos.getLast().quantidadePecas()).isEqualTo(2);
+    assertThat(elementos.getLast().comprimento()).isEqualByComparingTo("2.01");
+    assertThat(elementos.getLast().memoriaCalculo()).contains("Duas peças pré-fabricadas");
   }
 
   @Test

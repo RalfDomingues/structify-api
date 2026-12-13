@@ -9,6 +9,8 @@ import java.math.BigDecimal;
 public final class PoliticaPosicionamentoAberturas {
 
   public static final BigDecimal AFASTAMENTO_OPERACIONAL = new BigDecimal("0.05");
+  /** Reserva mínima de parede acima do vão; regra geométrica do produto, não normativa. */
+  public static final BigDecimal ALTURA_MINIMA_ACIMA_ABERTURA = new BigDecimal("0.20");
 
   private PoliticaPosicionamentoAberturas() {}
 }

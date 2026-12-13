@@ -24,8 +24,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
     properties = {
       "structify.perfis-locais.enabled=true",
       "structify.cors.allowed-origins[0]=http://localhost:4200",
-      "structify.cors.allowed-origins[1]=http://127.0.0.1:4200",
-      "spring.http.client.factory=simple"
+      "structify.cors.allowed-origins[1]=http://127.0.0.1:4200"
     })
 @Import(ConfiguracaoServidorApiE2E.class)
 public abstract class SuporteApiE2E {

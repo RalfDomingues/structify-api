@@ -600,7 +600,8 @@ class AnaliseGeometricaControllerTest {
 					  "espessura": 0.15,
 					  "codigoMaterial": "BLOCO_CERAMICO",
 					  "aberturas": [
-					    { "tipo": "PORTA", "largura": 0.8, "altura": 2.1, "quantidade": 101 }
+					    { "tipo": "PORTA", "largura": 0.8, "altura": 2.1, "quantidade": 51 },
+					    { "tipo": "JANELA", "largura": 0.8, "altura": 1.2, "quantidade": 50 }
 					  ]
 					}
 					"""))

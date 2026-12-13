@@ -23,7 +23,7 @@ final class MontadorResultadoCasaAraucaria {
             .add(inventario.volumeTotal())
             .add(resultadoPiso == null ? BigDecimal.ZERO : resultadoPiso.volumeTotal()),
         "Szucs e Batista (2007); Batista (2007), seções 3.5.2–3.5.5; IPT, ficha pinho-do-paraná.",
-        "Baldrames 10 × 38 cm; largura dos frechais ajustada automaticamente em incrementos de 1 cm, de 10 a 30 cm, para atender à flexão preliminar quando calculável; altura mantida em 38 cm. Esteios quadrados dimensionados individualmente a partir da carga axial, de 10 a 30 cm, em incrementos de 1 cm. "
+        "Baldrames 10 × 38 cm; frechais ajustados individualmente em passos de 1 cm. O sistema aumenta a largura até 30 cm e depois a altura disponível até o topo das aberturas; se essa altura se esgotar, continua aumentando a largura até atender à flexão preliminar calculada. Esteios quadrados dimensionados individualmente a partir da carga axial, de 10 a 30 cm, em incrementos de 1 cm. "
             + (incluirEsteiosIntermediarios
                 ? "A faixa de vãos de 3 a 7 m e alvo de 4,5 m é somente referência de distribuição, não vão seguro para madeira."
                 : "Sem esteios intermediários, o vão completo permanece entre os dois apoios extremos e não representa vão seguro para madeira."),

@@ -50,6 +50,8 @@ Após três falhas de login para o mesmo e-mail normalizado dentro de uma janela
 
 Os cenários HTTP completos rodam separadamente com `.\mvnw.cmd -Papi-e2e test`, mesmo com a API parada. Para executar ambas as suítes e conferir o limite de cobertura, use `.\mvnw.cmd -Papi-completo verify`. Os testes iniciam uma instância temporária em porta aleatória e usam H2 em memória, sem tocar no PostgreSQL local. Consulte [a organização e os pré-requisitos dos testes de API](src/test/api-e2e/README.md).
 
+Três verificações de segurança são opt-in e não fazem parte do conjunto padrão: evidências controladas (`structify.provas`), concorrência (`structify.concorrencia`) e benchmark (`structify.benchmark`). São propriedades da JVM de testes, não configurações requeridas pela aplicação nem variáveis de `.env`. Execute uma de cada vez, por exemplo `.\mvnw.cmd test -Dstructify.provas=true`; os demais testes seguem desativados. Concorrência e benchmark geram medições locais e não representam teste de carga de produção.
+
 A API abre em `http://localhost:8080`. O health check é `GET /api/health`.
 
 ## Fluxo principal

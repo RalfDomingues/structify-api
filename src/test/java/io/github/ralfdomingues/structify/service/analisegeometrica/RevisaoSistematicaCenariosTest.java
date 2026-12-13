@@ -102,7 +102,11 @@ class RevisaoSistematicaCenariosTest {
       assertThat(resultado.elementosVao())
           .filteredOn(elemento -> elemento.tipoElemento().name().equals("CONTRAVERGA"))
           .singleElement()
-          .satisfies(elemento -> assertThat(elemento.memoriaCalculo()).contains("duas peças"));
+          .satisfies(
+              elemento -> {
+                assertThat(elemento.quantidadePecas()).isEqualTo(2);
+                assertThat(elemento.memoriaCalculo()).contains("Duas peças pré-fabricadas");
+              });
     }
     if (!aplicavel) {
       assertThat(resultado.avaliacaoConfiguracao().estado())
