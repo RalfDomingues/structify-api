@@ -9,7 +9,7 @@ public class CalculadoraElementosVao {
   private static final BigDecimal LIMITE_VAO = new BigDecimal("1.50");
   private static final BigDecimal LIMITE_DUAS_CONTRAVERGAS = new BigDecimal("1.20");
   private static final BigDecimal ALTURA_PECA = new BigDecimal("0.10");
-  private static final BigDecimal TRASPASSE_VERGA = new BigDecimal("0.10");
+  private static final BigDecimal TRASPASSE_VERGA = new BigDecimal("0.20");
   private static final BigDecimal TRASPASSE_CONTRAVERGA = new BigDecimal("0.40");
   private static final String FONTE =
       "SINAPI, Caderno Técnico de Vergas, Contravergas e Fixação de Alvenaria, AF_03/2024, páginas 13, 35, 54 a 65 e anexos 1 e 2.";
@@ -68,8 +68,13 @@ public class CalculadoraElementosVao {
     String observacao =
         tipo == TipoElementoVao.CONTRAVERGA
                 && abertura.largura().compareTo(LIMITE_DUAS_CONTRAVERGAS) > 0
-            ? " Para vãos acima de 1,20 m, a fonte recomenda duas peças pré-fabricadas posicionadas nos ângulos."
+            ? " Duas peças pré-fabricadas posicionadas nos ângulos, conforme recomendação SINAPI para vãos acima de 1,20 m."
             : "";
+    int quantidadePecas =
+        tipo == TipoElementoVao.CONTRAVERGA
+                && abertura.largura().compareTo(LIMITE_DUAS_CONTRAVERGAS) > 0
+            ? 2
+            : 1;
     String memoria =
         tipo
             + ": comprimento = "
@@ -101,6 +106,7 @@ public class CalculadoraElementosVao {
         ALTURA_PECA,
         espessuraAdotada,
         traspasse,
+        quantidadePecas,
         aplicavel,
         cabe,
         estado,

@@ -158,7 +158,7 @@ class ParedeTest {
         new Abertura(
             TipoAbertura.JANELA,
             new BigDecimal("1.00"),
-            new BigDecimal("0.80"),
+            new BigDecimal("0.60"),
             1,
             new BigDecimal("2.00"),
             new BigDecimal("2.15"));
@@ -195,6 +195,24 @@ class ParedeTest {
         .isInstanceOf(AnaliseGeometricaInvalidaException.class)
         .hasMessage(
             "A abertura deve manter 5 cm das laterais e do topo da parede; janelas também devem manter 5 cm do piso");
+  }
+
+  @Test
+  void deveRejeitarAberturaSemReservaMinimaAcimaDoVao() {
+    Parede parede =
+        new Parede(new BigDecimal("4.00"), new BigDecimal("3.00"), new BigDecimal("0.13"));
+    Abertura janela =
+        new Abertura(
+            TipoAbertura.JANELA,
+            new BigDecimal("1.00"),
+            new BigDecimal("1.00"),
+            1,
+            new BigDecimal("2.00"),
+            new BigDecimal("1.81"));
+
+    assertThatThrownBy(() -> parede.validarEncaixeAberturas(List.of(janela)))
+        .isInstanceOf(AnaliseGeometricaInvalidaException.class)
+        .hasMessage("A abertura deve manter pelo menos 20 cm de parede acima do vão");
   }
 
   @Test
@@ -252,7 +270,7 @@ class ParedeTest {
             new BigDecimal("0.90"),
             1,
             new BigDecimal("1.60"),
-            new BigDecimal("2.05"));
+            new BigDecimal("1.90"));
 
     parede.validarEncaixeAberturas(List.of(porta, janela));
   }

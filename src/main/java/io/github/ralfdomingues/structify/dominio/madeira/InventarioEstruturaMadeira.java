@@ -57,6 +57,10 @@ public final class InventarioEstruturaMadeira {
         && parametros.largurasPilares().size() != eixos.size()) {
       throw new IllegalArgumentException("Deve haver uma largura calculada para cada pilar");
     }
+    if (!parametros.alturasFrechais().isEmpty()
+        && parametros.alturasFrechais().size() != eixos.size() - 1) {
+      throw new IllegalArgumentException("Deve haver uma altura calculada para cada frechal");
+    }
     List<Peca> pecas = MONTADOR_PECAS.montar(eixos, altura, parametros);
     var totais = AGREGADOR_TOTAIS.calcular(pecas);
     return new Resultado(
@@ -86,7 +90,27 @@ public final class InventarioEstruturaMadeira {
       BigDecimal profundidadePilar,
       BigDecimal pesoEspecifico,
       List<BigDecimal> largurasFrechais,
-      List<BigDecimal> largurasPilares) {
+      List<BigDecimal> largurasPilares,
+      List<BigDecimal> alturasFrechais) {
+    public Parametros(
+        BigDecimal larguraViga,
+        BigDecimal alturaViga,
+        BigDecimal larguraPilar,
+        BigDecimal profundidadePilar,
+        BigDecimal pesoEspecifico,
+        List<BigDecimal> largurasFrechais,
+        List<BigDecimal> largurasPilares) {
+      this(
+          larguraViga,
+          alturaViga,
+          larguraPilar,
+          profundidadePilar,
+          pesoEspecifico,
+          largurasFrechais,
+          largurasPilares,
+          List.of());
+    }
+
     public Parametros(
         BigDecimal larguraViga,
         BigDecimal alturaViga,
@@ -99,6 +123,7 @@ public final class InventarioEstruturaMadeira {
           larguraPilar,
           profundidadePilar,
           pesoEspecifico,
+          List.of(),
           List.of(),
           List.of());
     }
@@ -117,6 +142,7 @@ public final class InventarioEstruturaMadeira {
           profundidadePilar,
           pesoEspecifico,
           largurasFrechais,
+          List.of(),
           List.of());
     }
 
@@ -130,6 +156,8 @@ public final class InventarioEstruturaMadeira {
       largurasFrechais.forEach(largura -> validarPositivo(largura, "Largura do frechal"));
       largurasPilares = largurasPilares == null ? List.of() : List.copyOf(largurasPilares);
       largurasPilares.forEach(largura -> validarPositivo(largura, "Largura do pilar"));
+      alturasFrechais = alturasFrechais == null ? List.of() : List.copyOf(alturasFrechais);
+      alturasFrechais.forEach(altura -> validarPositivo(altura, "Altura do frechal"));
     }
 
     BigDecimal larguraFrechal(int indice) {
@@ -138,6 +166,10 @@ public final class InventarioEstruturaMadeira {
 
     BigDecimal larguraPilar(int indice) {
       return largurasPilares.isEmpty() ? larguraPilar : largurasPilares.get(indice - 1);
+    }
+
+    BigDecimal alturaFrechal(int indice) {
+      return alturasFrechais.isEmpty() ? alturaViga : alturasFrechais.get(indice - 1);
     }
   }
 

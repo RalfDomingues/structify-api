@@ -14,6 +14,7 @@ public record ElementoVao(
     BigDecimal altura,
     BigDecimal espessuraAdotada,
     BigDecimal traspasse,
+    int quantidadePecas,
     boolean aplicavel,
     boolean cabeNaParede,
     String estadoVerificacaoEstrutural,

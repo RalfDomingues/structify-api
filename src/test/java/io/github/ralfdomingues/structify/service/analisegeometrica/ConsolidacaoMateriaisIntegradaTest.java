@@ -31,17 +31,17 @@ class ConsolidacaoMateriaisIntegradaTest {
 
     assertThat(resultado.areaLiquida()).isEqualByComparingTo("17.63");
     assertThat(resultado.estimativaMaterial().memoriaCalculo())
-        .contains("17.63 m²", "0.79 m²", "16.84 m²");
+        .contains("17.63 m²", "0.85 m²", "16.78 m²");
     var totais = resultado.consolidacaoMateriais().totais();
     assertThat(total(totais, "Blocos cerâmicos 9 x 19 x 19 cm").quantidade())
-        .isEqualByComparingTo("477");
+        .isEqualByComparingTo("476");
     assertThat(total(totais, "Argamassa de assentamento 1:2:8").quantidade())
-        .isEqualByComparingTo("165");
+        .isEqualByComparingTo("164.4");
     assertThat(total(totais, "Peça pré-moldada de concreto armado").quantidade())
-        .isEqualByComparingTo("79");
+        .isEqualByComparingTo("85");
     assertThat(total(totais, "Peça pré-moldada de concreto armado").unidade()).isEqualTo("L");
     assertThat(total(totais, "Argamassa de assentamento de peças 1:2:9").quantidade())
-        .isEqualByComparingTo("10.27");
+        .isEqualByComparingTo("11.05");
     assertThat(total(totais, "Peça pré-moldada de concreto armado").parcelas()).hasSize(5);
     assertThat(
             total(totais, "Peça pré-moldada de concreto armado").parcelas().stream()
@@ -62,7 +62,7 @@ class ConsolidacaoMateriaisIntegradaTest {
   }
 
   @ParameterizedTest
-  @CsvSource({"0.09, 0.01, 1.3, 105037", "0.15, 0.015, 1.5, 105036", "0.20, 0.015, 1.5, 105036"})
+  @CsvSource({"0.09, 0.012, 1.56, 105037", "0.15, 0.018, 1.8, 105036", "0.20, 0.018, 1.8, 105036"})
   void deveUsarComposicaoControladaDaVergaParaCadaEspessura(
       String espessura, String peca, String argamassa, String codigo) {
     var resultado =

@@ -459,7 +459,7 @@ class AnaliseGeometricaServiceTest {
                 new BigDecimal("0.60"),
                 1,
                 new BigDecimal("4.00"),
-                new BigDecimal("2.30")));
+                new BigDecimal("2.20")));
 
     ResultadoAnaliseGeometrica resultado =
         analiseGeometricaService.analisar(

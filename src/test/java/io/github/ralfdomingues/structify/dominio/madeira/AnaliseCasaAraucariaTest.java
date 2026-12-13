@@ -168,7 +168,65 @@ class AnaliseCasaAraucariaTest {
             resultado.solicitacoes().frechais().stream()
                 .map(CalculadoraVigaMadeira.Resultado::largura)
                 .toList());
-    assertThat(resultado.hipotese()).contains("ajustada automaticamente");
+    assertThat(resultado.hipotese()).contains("ajustados individualmente");
+  }
+
+  @Test
+  void deveAumentarAlturaDoFrechalQuandoLarguraMaximaNaoSuportaPisoCompartilhado() {
+    var paredeSeisMetros =
+        new Parede(new BigDecimal("6"), new BigDecimal("2.8"), new BigDecimal("0.10"));
+    var resultado =
+        analise.calcular(
+            paredeSeisMetros,
+            List.of(
+                new Abertura(
+                    TipoAbertura.PORTA,
+                    new BigDecimal("0.8"),
+                    new BigDecimal("2.25"),
+                    1,
+                    new BigDecimal("1.5"),
+                    BigDecimal.ZERO)),
+            new BigDecimal("0.25"),
+            false,
+            null,
+            new BigDecimal("5"),
+            new BigDecimal("43"));
+
+    var frechal = resultado.solicitacoes().frechais().getFirst();
+    var peca =
+        resultado
+            .inventarioEstrutura()
+            .pecasDoTipo(InventarioEstruturaMadeira.TipoPeca.FRECHAL)
+            .getFirst();
+    assertThat(frechal.largura()).isEqualByComparingTo("0.30");
+    assertThat(frechal.altura()).isGreaterThan(new BigDecimal("0.38"));
+    assertThat(frechal.altura()).isLessThanOrEqualTo(new BigDecimal("0.55"));
+    assertThat(frechal.resistenciaFlexao().secaoAtende()).isTrue();
+    assertThat(peca.alturaOuProfundidadeSecao()).isEqualByComparingTo(frechal.altura());
+    assertThat(peca.volume())
+        .isEqualByComparingTo(
+            peca.comprimento()
+                .multiply(peca.larguraSecao())
+                .multiply(peca.alturaOuProfundidadeSecao()));
+  }
+
+  @Test
+  void deveContinuarAumentandoLarguraAlemDeTrintaCentimetrosSeNecessario() {
+    var paredeSeisMetros =
+        new Parede(new BigDecimal("6"), new BigDecimal("2.8"), new BigDecimal("0.10"));
+    var resultado =
+        analise.calcular(
+            paredeSeisMetros,
+            List.of(),
+            new BigDecimal("0.25"),
+            false,
+            null,
+            BigDecimal.ZERO,
+            new BigDecimal("200"));
+
+    var frechal = resultado.solicitacoes().frechais().getFirst();
+    assertThat(frechal.altura()).isGreaterThan(new BigDecimal("0.60"));
+    assertThat(frechal.resistenciaFlexao().secaoAtende()).isTrue();
   }
 
   @Test

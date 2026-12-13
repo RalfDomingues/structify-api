@@ -90,7 +90,7 @@ class FachadaExemploMateriaisHttpTest {
 				{"comprimento":8,"altura":2.8,"espessura":0.09,"codigoMaterial":"%s",
 				 "aberturas":[
 				  {"tipo":"JANELA","largura":1.2,"altura":1.2,"quantidade":1,"centroHorizontal":1.775,"distanciaPiso":0.8},
-				  {"tipo":"PORTA","largura":0.9,"altura":2.1,"quantidade":1,"centroHorizontal":4.697},
+			 {"tipo":"PORTA","largura":0.9,"altura":2.1,"quantidade":1,"centroHorizontal":4.85},
 				  {"tipo":"JANELA","largura":1.2,"altura":1.2,"quantidade":1,"centroHorizontal":6.30,"distanciaPiso":0.8}],
 				 "viga":{"largura":0.36,"fck":25,"cargaLajePorArea":4,"areaInfluenciaLaje":8,"vaoLaje":2,
 				  "espessuraLaje":0.10,"tipoUsoLaje":"RESIDENCIAL_GERAL"},
@@ -171,7 +171,7 @@ class FachadaExemploMateriaisHttpTest {
               ? "Blocos cerâmicos 9 x 19 x 19 cm"
               : "Blocos de concreto 9 x 19 x 39 cm",
           "un",
-          material.equals("BLOCO_CERAMICO") ? bd("477") : bd("230"));
+          material.equals("BLOCO_CERAMICO") ? bd("476") : bd("229"));
     }
   }
 
@@ -419,7 +419,7 @@ class FachadaExemploMateriaisHttpTest {
 				  "codigoMaterial": "BLOCO_CERAMICO",
 				  "aberturas": [
 				    {"tipo":"JANELA","largura":1.2,"altura":1.2,"quantidade":1,"centroHorizontal":1.775,"distanciaPiso":0.8},
-				    {"tipo":"PORTA","largura":0.9,"altura":2.1,"quantidade":1,"centroHorizontal":4.697},
+				    {"tipo":"PORTA","largura":0.9,"altura":2.1,"quantidade":1,"centroHorizontal":4.85},
 				    {"tipo":"JANELA","largura":1.2,"altura":1.2,"quantidade":1,"centroHorizontal":6.30,"distanciaPiso":0.8}
 				  ],
 				  "viga":{"largura":0.36,"fck":25,"cargaLajePorArea":4,"areaInfluenciaLaje":8,"vaoLaje":2,
@@ -440,10 +440,10 @@ class FachadaExemploMateriaisHttpTest {
     BigDecimal areaLiquida = bd("8").multiply(bd("2.8")).subtract(areaAberturas);
     BigDecimal areaPecas =
         bd("0.10")
-            .multiply(bd("1.4").multiply(bd("2")).add(bd("2.0").multiply(bd("2"))).add(bd("1.1")));
+            .multiply(bd("1.6").multiply(bd("2")).add(bd("2.0").multiply(bd("2"))).add(bd("1.3")));
     BigDecimal areaBlocos = areaLiquida.subtract(areaPecas);
     assertThat(areaLiquida).isEqualByComparingTo("17.63");
-    assertThat(areaBlocos).isEqualByComparingTo("16.84");
+    assertThat(areaBlocos).isEqualByComparingTo("16.78");
     conferirTotal(
         totais,
         "Blocos cerâmicos 9 x 19 x 19 cm",
@@ -454,19 +454,19 @@ class FachadaExemploMateriaisHttpTest {
         "Argamassa de assentamento 1:2:8",
         "L",
         areaBlocos.multiply(bd("0.0098")).setScale(4, RoundingMode.HALF_UP).multiply(LITROS));
-    JsonNode pecas = conferirTotal(totais, "Peça pré-moldada de concreto armado", "L", bd("79"));
+    JsonNode pecas = conferirTotal(totais, "Peça pré-moldada de concreto armado", "L", bd("85"));
     JsonNode argamassaPecas =
-        conferirTotal(totais, "Argamassa de assentamento de peças 1:2:9", "L", bd("10.27"));
+        conferirTotal(totais, "Argamassa de assentamento de peças 1:2:9", "L", bd("11.05"));
     Map<String, BigDecimal> comprimentos =
         Map.of(
             "Verga 1",
-            bd("1.4"),
+            bd("1.6"),
             "Contraverga 1",
             bd("2.0"),
             "Verga 2",
-            bd("1.1"),
+            bd("1.3"),
             "Verga 3",
-            bd("1.4"),
+            bd("1.6"),
             "Contraverga 3",
             bd("2.0"));
     assertThat(pecas.path("parcelas")).hasSize(comprimentos.size());
