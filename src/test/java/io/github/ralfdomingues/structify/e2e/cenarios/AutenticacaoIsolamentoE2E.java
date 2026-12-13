@@ -21,8 +21,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 @SpringBootTest(
-    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-    properties = "spring.http.client.factory=simple")
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class AutenticacaoIsolamentoE2E {
   @LocalServerPort int porta;
   @Autowired ObjectMapper json;

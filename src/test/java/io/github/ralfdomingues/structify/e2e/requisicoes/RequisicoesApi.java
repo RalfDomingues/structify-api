@@ -2,18 +2,25 @@ package io.github.ralfdomingues.structify.e2e.requisicoes;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import io.github.ralfdomingues.structify.e2e.constantes.RotasApi;
+import java.net.http.HttpClient;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 
 public final class RequisicoesApi {
+  private static final HttpClient CLIENTE_HTTP = HttpClient.newHttpClient();
+
   private final TestRestTemplate cliente;
 
   public RequisicoesApi(TestRestTemplate cliente) {
     this.cliente = cliente;
+    this.cliente
+        .getRestTemplate()
+        .setRequestFactory(new JdkClientHttpRequestFactory(CLIENTE_HTTP));
   }
 
   public ResponseEntity<JsonNode> consultar(String rota) {

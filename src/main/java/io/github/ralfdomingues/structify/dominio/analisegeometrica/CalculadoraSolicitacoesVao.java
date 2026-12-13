@@ -45,6 +45,7 @@ public class CalculadoraSolicitacoesVao {
               elemento.altura(),
               elemento.espessuraAdotada(),
               elemento.traspasse(),
+              elemento.quantidadePecas(),
               elemento.aplicavel(),
               elemento.cabeNaParede(),
               elemento.estadoVerificacaoEstrutural(),

@@ -365,11 +365,11 @@ class MatrizCombinacoesEstruturaisHttpTest {
     JsonNode pecas = totalPorMaterial(totais, "Peça pré-moldada de concreto armado");
     assertThat(pecas.path("material").asText()).isEqualTo("Peça pré-moldada de concreto armado");
     assertThat(pecas.path("unidade").asText()).isEqualTo("L");
-    assertThat(pecas.path("quantidade").decimalValue()).isEqualByComparingTo("34");
+    assertThat(pecas.path("quantidade").decimalValue()).isEqualByComparingTo("36");
     assertThat(pecas.path("parcelas")).hasSize(2);
     assertThat(pecas.path("parcelas").get(0).path("origem").asText()).isEqualTo("Verga 1");
     assertThat(pecas.path("parcelas").get(0).path("quantidade").decimalValue())
-        .isEqualByComparingTo("14");
+        .isEqualByComparingTo("16");
     assertThat(pecas.path("parcelas").get(0).path("fonte").asText()).contains("105037");
     assertThat(pecas.path("parcelas").get(1).path("origem").asText()).isEqualTo("Contraverga 1");
     assertThat(pecas.path("parcelas").get(1).path("quantidade").decimalValue())
@@ -380,12 +380,12 @@ class MatrizCombinacoesEstruturaisHttpTest {
     assertThat(argamassaPecas.path("material").asText())
         .isEqualTo("Argamassa de assentamento de peças 1:2:9");
     assertThat(argamassaPecas.path("unidade").asText()).isEqualTo("L");
-    assertThat(argamassaPecas.path("quantidade").decimalValue()).isEqualByComparingTo("4.42");
+    assertThat(argamassaPecas.path("quantidade").decimalValue()).isEqualByComparingTo("4.68");
     assertThat(argamassaPecas.path("parcelas")).hasSize(2);
     assertThat(argamassaPecas.path("parcelas").get(0).path("quantidade").decimalValue())
-        .isEqualByComparingTo("1.82");
+        .isEqualByComparingTo("2.08");
     assertThat(argamassaPecas.path("parcelas").get(0).path("memoriaCalculo").asText())
-        .contains("1.40 m", "0.0013 m³/m");
+        .contains("1.60 m", "0.0013 m³/m");
     assertThat(argamassaPecas.path("parcelas").get(1).path("quantidade").decimalValue())
         .isEqualByComparingTo("2.60");
     assertThat(argamassaPecas.path("parcelas").get(1).path("memoriaCalculo").asText())

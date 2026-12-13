@@ -18,6 +18,13 @@ final class ValidadorPosicoesAberturas {
             "A distância da janela ao piso é obrigatória para analisar sua posição");
       }
       BigDecimal baseMinima = abertura.tipo() == TipoAbertura.PORTA ? BigDecimal.ZERO : afastamento;
+      if (abertura.topo()
+          .compareTo(
+              parede.altura().subtract(PoliticaPosicionamentoAberturas.ALTURA_MINIMA_ACIMA_ABERTURA))
+          > 0) {
+        throw new AnaliseGeometricaInvalidaException(
+            "A abertura deve manter pelo menos 20 cm de parede acima do v\u00e3o");
+      }
       if (abertura.inicioHorizontal().compareTo(afastamento) < 0
           || abertura.fimHorizontal().compareTo(parede.comprimento().subtract(afastamento)) > 0
           || abertura.base().compareTo(baseMinima) < 0
